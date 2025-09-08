@@ -20,6 +20,7 @@ async function enableMocking() {
 
 const root = createRoot(document.getElementById('root')!);
 
+// npm run dev 환경에서 msw 적용 / 실제 빌드시에는 자동으로 적용되지 않음.
 enableMocking().then(() => {
   root.render(
     <StrictMode>
@@ -29,3 +30,12 @@ enableMocking().then(() => {
     </StrictMode>,
   );
 });
+
+// 만약 npm rin dev 환경에서 실제 서버데이터 호출이 필요할 경우 아래의 코드 주석해제 및 윗부분 코드 주석
+// root.render(
+//   <StrictMode>
+//     <BrowserRouter>
+//       <App />
+//     </BrowserRouter>
+//   </StrictMode>,
+// );
