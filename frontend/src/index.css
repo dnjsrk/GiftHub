@@ -1,71 +1,424 @@
 @import 'tailwindcss';
+/* @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css'); */
 
-/* 기본 css */
-/* :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
+@font-face {
+  font-family: 'Pretendard';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Light.woff')
+    format('woff');
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Regular.woff')
+    format('woff');
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-display: swap;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
+@font-face {
+  font-family: 'Pretendard';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Bold.woff')
+    format('woff');
+  font-weight: 700;
+  font-display: swap;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
+@tailwind utilities;
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
+/*Base Layer*/
 
-@media (prefers-color-scheme: light) {
+@layer base {
   :root {
-    color: #213547;
-    background-color: #ffffff;
+    /* ------ spacing 단위(px) ------ */
+    --spacing-1: 4;
+    --spacing-2: 8;
+    --spacing-3: 12;
+    --spacing-4: 16;
+    --spacing-5: 20;
+    --spacing-6: 24;
+    --spacing-7: 28;
+    --spacing-8: 32;
+    --spacing-9: 36;
+    --spacing-10: 40;
+    --spacing-11: 44;
+    --spacing-12: 48;
+    --spacing-13: 52;
+    --spacing-14: 56;
+    --spacing-15: 60;
+    --spacing-16: 64;
+    --spacing-17: 68;
+    --spacing-18: 72;
+    --spacing-19: 76;
+    --spacing-20: 80;
+
+    /* ------ margin / padding ------ */
+    --margin-xs: var(--spacing-1);
+    --margin-s: var(--spacing-2);
+    --margin-m: var(--spacing-4);
+    --margin-l: var(--spacing-6);
+    --margin-xl: var(--spacing-10);
+    --margin-xxl: var(--spacing-20);
+
+    --padding-xs: var(--spacing-2);
+    --padding-s: var(--spacing-3);
+    --padding-m: var(--spacing-4);
+    --padding-l: var(--spacing-6);
+    --padding-xl: var(--spacing-8);
+
+    /* ------ radius ------ */
+    --radius-xs: var(--spacing-2); /* 8px */
+    --radius-s: var(--spacing-3); /* 12px */
+    --radius-m: var(--spacing-5); /* 20px */
+    --radius-l: var(--spacing-6); /* 24px */
+
+    /* ------ 높이 ------ */
+    --h-s: var(--spacing-6); /* 24px */
+    --h-m: var(--spacing-9); /* 36px */
+    --h-l: var(--spacing-12); /* 48px */
+
+    /* ------ 폰트 크기 ------ */
+    --fs-5xl: 36;
+    --fs-4xl: 32;
+    --fs-3xl: 28;
+    --fs-2xl: 24;
+    --fs-xl: 20;
+    --fs-lg: 18;
+    --fs-md: 16;
+    --fs-sm: 14;
+    --fs-xs: 12;
+
+    /* ------ 라인 높이 ------ */
+    --lh-l: 24;
+    --lh-m: 20;
+    --lh-s: 16;
+
+    /* ------ 색상 (라이트 모드) ------ */
+    --primary: #25a36a;
+    --bg-1: #ffffff;
+    --bg-2: #f2f8fc;
+    --bg-3: #e8eef2;
+
+    --text-1: #17191a;
+    --text-2: #464a4d;
+    --text-3: #757b80;
+    --text-4: #bbc5cc;
+
+    --divider-1: #e8eef2;
+    --divider-2: #bbc5cc;
+
+    /* ------ CTA / 상태 ------ */
+    --cta: #25a36a;
+    --cta-hover: #20935f;
+    --cta-disabled: #e8eef2;
+
+    --cta-secondary: #e2f3ea;
+    --cta-secondary-hover: #bae1ce;
+    --cta-secondary-text: #25a36a;
+
+    --cta-tertiary: #ffffff;
+    --cta-tertiary-hover: #e8eef2;
+    --cta-tertiary-text: #464a4d;
+    --cta-tertiary-stroke: #e8eef2;
+
+    --success: #20935f;
+    --warning: #e7cd3f;
+    --error: #e1322e;
+    --info: #a4adb2;
+  }
+
+  /* ------ 다크 모드 변수 ------ */
+  .dark {
+    --primary: #65be92;
+    --bg-1: #000000;
+    --bg-2: #17191a;
+    --bg-3: #2f3133;
+
+    --text-1: #ffffff;
+    --text-2: #e8eef2;
+    --text-3: #bbc5cc;
+    --text-4: #a4adb2;
+
+    --divider-1: #464a4d;
+    --divider-2: #5e6366;
+
+    --cta: #65be92;
+    --cta-hover: #46b07e;
+    --cta-disabled: #464a4d;
+
+    --cta-tertiary: #000000;
+    --cta-tertiary-hover: #2f3133;
+    --cta-tertiary-text: #e8eef2;
+    --cta-tertiary-stroke: #464a4d;
+  }
+
+  /* ------ 글로벌 리셋 & 폰트 ------ */
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    font-family:
+      'Pretendard',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      'Helvetica Neue',
+      Arial,
+      'Apple SD Gothic Neo',
+      'Noto Sans KR',
+      'Malgun Gothic',
+      sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+
+    /* 데스크톱에서 모바일 프레임처럼 중앙 정렬 */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--bg-2);
+  }
+
+  /* iOS 사이즈 (390x844) */
+  #root {
+    width: 390px;
+    height: 844px;
+    max-width: 100vw;
+    max-height: 100vh;
+    background: var(--bg-1);
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Android 사이즈 (412x917) */
+  html.android #root {
+    width: 412px;
+    height: 917px;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a {
+    color: var(--primary);
   }
   a:hover {
-    color: #747bff;
+    text-decoration: underline;
   }
   button {
-    background-color: #f9f9f9;
+    font-family: inherit;
   }
-} */
+  input,
+  textarea {
+    @apply outline-none;
+  }
+}
+
+/* Components Layer */
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center font-bold rounded-2xl transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    height: calc(var(--lh-l) * 1px);
+    padding: 0 calc(var(--padding-m) * 1px);
+    line-height: 24px;
+    font-size: 16px;
+  }
+  .btn-primary {
+    background: var(--cta);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--cta-hover);
+  }
+  .btn-primary:disabled {
+    background: var(--cta-disabled);
+    color: var(--text-3);
+  }
+
+  .btn-secondary {
+    background: var(--cta-secondary);
+    color: var(--cta-secondary-text);
+  }
+  .btn-secondary:hover {
+    background: var(--cta-secondary-hover);
+  }
+
+  .btn-tertiary {
+    background: var(--cta-tertiary);
+    color: var(--cta-tertiary-text);
+    border: 1px solid var(--cta-tertiary-stroke);
+  }
+  .btn-tertiary:hover {
+    background: var(--cta-tertiary-hover);
+  }
+}
+
+/* Utilities Layer */
+@layer utilities {
+  .bg-1 {
+    background-color: var(--bg-1);
+  }
+  .bg-2 {
+    background-color: var(--bg-2);
+  }
+  .bg-3 {
+    background-color: var(--bg-3);
+  }
+  .text-1 {
+    color: var(--text-1);
+  }
+  .text-2 {
+    color: var(--text-2);
+  }
+  .text-3 {
+    color: var(--text-3);
+  }
+  .divider-1 {
+    border-color: var(--divider-1);
+  }
+  .divider-2 {
+    border-color: var(--divider-2);
+  }
+
+  .radius-xs {
+    border-radius: calc(var(--radius-xs) * 1px);
+  }
+  .radius-s {
+    border-radius: calc(var(--radius-s) * 1px);
+  }
+  .radius-m {
+    border-radius: calc(var(--radius-m) * 1px);
+  }
+  .radius-l {
+    border-radius: calc(var(--radius-l) * 1px);
+  }
+
+  .h-s {
+    height: calc(var(--h-s) * 1px);
+  }
+  .h-m {
+    height: calc(var(--h-m) * 1px);
+  }
+  .h-l {
+    height: calc(var(--h-l) * 1px);
+  }
+
+  .m-xs {
+    margin: calc(var(--margin-xs) * 1px);
+  }
+  .m-s {
+    margin: calc(var(--margin-s) * 1px);
+  }
+  .m-m {
+    margin: calc(var(--margin-m) * 1px);
+  }
+  .m-l {
+    margin: calc(var(--margin-l) * 1px);
+  }
+  .m-xl {
+    margin: calc(var(--margin-xl) * 1px);
+  }
+  .m-xxl {
+    margin: calc(var(--margin-xxl) * 1px);
+  }
+
+  .p-xs {
+    padding: calc(var(--padding-xs) * 1px);
+  }
+  .p-s {
+    padding: calc(var(--padding-s) * 1px);
+  }
+  .p-m {
+    padding: calc(var(--padding-m) * 1px);
+  }
+  .p-l {
+    padding: calc(var(--padding-l) * 1px);
+  }
+  .p-xl {
+    padding: calc(var(--padding-xl) * 1px);
+  }
+
+  .headline-l {
+    font-weight: 700;
+    font-size: calc(var(--fs-5xl) * 1px);
+    line-height: 125%;
+  }
+  .headline-m {
+    font-weight: 700;
+    font-size: calc(var(--fs-4xl) * 1px);
+    line-height: 125%;
+  }
+  .headline-s {
+    font-weight: 700;
+    font-size: calc(var(--fs-3xl) * 1px);
+    line-height: 125%;
+  }
+
+  .title-1 {
+    font-weight: 700;
+    font-size: calc(var(--fs-2xl) * 1px);
+    line-height: 125%;
+  }
+  .title-2 {
+    font-weight: 700;
+    font-size: calc(var(--fs-xl) * 1px);
+    line-height: 125%;
+  }
+  .title-3 {
+    font-weight: 700;
+    font-size: calc(var(--fs-lg) * 1px);
+    line-height: 125%;
+  }
+
+  .label-l {
+    font-weight: 700;
+    font-size: calc(var(--fs-md) * 1px);
+    line-height: calc(var(--lh-l) * 1px);
+  }
+  .label-m {
+    font-weight: 700;
+    font-size: calc(var(--fs-sm) * 1px);
+    line-height: calc(var(--lh-m) * 1px);
+  }
+  .label-s {
+    font-weight: 700;
+    font-size: calc(var(--fs-xs) * 1px);
+    line-height: calc(var(--lh-m) * 1px);
+  }
+
+  .body-1 {
+    font-weight: 400;
+    font-size: calc(var(--fs-md) * 1px);
+    line-height: 1.8;
+  }
+  .body-2 {
+    font-weight: 400;
+    font-size: calc(var(--fs-sm) * 1px);
+    line-height: 1.8;
+  }
+
+  .button-1 {
+    font-weight: 700;
+    font-size: calc(var(--fs-md) * 1px);
+    line-height: calc(var(--lh-l) * 1px);
+  }
+  .button-2 {
+    font-weight: 700;
+    font-size: calc(var(--fs-sm) * 1px);
+    line-height: calc(var(--lh-m) * 1px);
+  }
+  .button-3 {
+    font-weight: 700;
+    font-size: calc(var(--fs-xs) * 1px);
+    line-height: calc(var(--lh-m) * 1px);
+  }
+}
