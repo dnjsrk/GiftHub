@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: gifthub
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/gifthub?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=utf8
+    username: root
+    password: 2203
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Seoul
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+
+  security:
+    oauth2:
+      client:
+        registration:
+          ssafy:
+            client-id: ${SSAFY_CLIENT_ID:59238ac1-518c-4ef4-b2b2-7d50f94f0297}
+            client-secret: ${SSAFY_CLIENT_SECRET:7dc808fa-479e-430b-aa3c-8a0e3f448233}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: email, name
+            provider: ssafy
+        provider:
+          ssafy:
+            authorization-uri: https://project.ssafy.com/oauth/sso-check
+            token-uri: https://project.ssafy.com/ssafy/oauth2/token
+            user-info-uri: https://project.ssafy.com/ssafy/resources/userInfo
+            user-name-attribute: userId
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG
+
+app:
+  jwt:
+    issuer: gifthub
+    hmac-secret: "asdasdasdsadasdasdasdasdsdadasdasdasdasdasdsadsa"
+    access-exp-seconds: 3600
+    refresh-exp-seconds: 1209600
