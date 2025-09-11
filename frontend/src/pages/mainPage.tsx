@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import * as api from '../api/index';
+import Button from '../components/common/Button';
+import { useNavigate } from 'react-router-dom';
 
 const MainPage = () => {
   const [text, setText] = useState('초기상태');
@@ -13,6 +15,8 @@ const MainPage = () => {
     const msg = await api.paramTestCall(id);
     setText(msg);
   };
+
+  const nav = useNavigate();
 
   return (
     <div>
@@ -32,6 +36,15 @@ const MainPage = () => {
         </button>
       </section>
       <h1>{text}</h1>
+      <Button
+        variant="primary"
+        size="m"
+        className="w-[200px]"
+        onClick={() => {
+          nav('/trade/regist');
+        }}
+        children="확인하기"
+      />
     </div>
   );
 };
