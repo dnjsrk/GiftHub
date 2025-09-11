@@ -25,6 +25,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Pretendard';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Black.woff')
+    format('woff');
+  font-weight: 900;
+  font-display: swap;
+}
+
 @tailwind utilities;
 
 /*Base Layer*/
@@ -93,6 +101,18 @@
     --lh-l: 24;
     --lh-m: 20;
     --lh-s: 16;
+
+    /* ------ green ------ */
+    --green-900: #165135;
+    --green-800: #196f47;
+    --green-700: #1c8152;
+    --green-600: #20935f;
+    --green-500: #25a36a;
+    --green-400: #46b07e;
+    --green-300: #65be92;
+    --green-200: #90cfb0;
+    --green-100: #bae1ce;
+    --green-50: #e2f3ea;
 
     /* ------ 색상 (라이트 모드) ------ */
     --primary: #25a36a;
@@ -226,7 +246,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center font-bold rounded-2xl transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center font-bold rounded-[50px] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
     height: calc(var(--lh-l) * 1px);
     padding: 0 calc(var(--padding-m) * 1px);
     line-height: 24px;
