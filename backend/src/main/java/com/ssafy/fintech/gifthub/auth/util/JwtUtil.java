@@ -19,24 +19,17 @@ public class JwtUtil {
     private final SecretKey secretKey;
     private final String issuer;
     private final long accessTokenExpiration;
-    private final long refreshTokenExpiration;
 
     public JwtUtil(@Value("${app.jwt.hmac-secret}") String secret,
                    @Value("${app.jwt.issuer}") String issuer,
-                   @Value("${app.jwt.access-exp-seconds}") long accessTokenExpiration,
-                   @Value("${app.jwt.refresh-exp-seconds}") long refreshTokenExpiration) {
+                   @Value("${app.jwt.access-exp-seconds}") long accessTokenExpiration) {
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.issuer = issuer;
         this.accessTokenExpiration = accessTokenExpiration * 1000;
-        this.refreshTokenExpiration = refreshTokenExpiration * 1000;
     }
 
     public String generateAccessToken(String userId) {
         return generateToken(userId, accessTokenExpiration);
-    }
-
-    public String generateRefreshToken(String userId) {
-        return generateToken(userId, refreshTokenExpiration);
     }
 
     private String generateToken(String userId, long expiration) {

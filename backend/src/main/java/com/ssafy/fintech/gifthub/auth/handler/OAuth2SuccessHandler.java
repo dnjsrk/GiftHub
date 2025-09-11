@@ -39,14 +39,12 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         
         // JWT 토큰 생성 (DB의 사용자 ID 사용)
         String accessToken = jwtUtil.generateAccessToken(user.getId().toString());
-        String refreshToken = jwtUtil.generateRefreshToken(user.getId().toString());
-        
-        log.info("OAuth2 로그인 성공 - DB ID: {}, 이메일: {}, 이름: {}", 
-                user.getId(), user.getEmail(), user.getName());
+
+        log.info("OAuth2 로그인 성공 - DB ID: {}, 이메일: {}, 이름: {} 토큰: {}",
+                user.getId(), user.getEmail(), user.getName(), accessToken);
 
         String targetUrl = UriComponentsBuilder.fromUriString(frontendUrl + "/login/success")
                 .queryParam("accessToken", accessToken)
-                .queryParam("refreshToken", refreshToken)
                 .queryParam("userId", user.getId())
                 .queryParam("userName", user.getName())
                 .build().toUriString();
