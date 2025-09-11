@@ -39,11 +39,13 @@ spring:
 
 logging:
   level:
-    org.springframework.security: DEBUG
-    org.springframework.security.oauth2: DEBUG
+    org.springframework.security: INFO
+    org.springframework.security.oauth2: INFO
 
 app:
   jwt:
     issuer: gifthub
     hmac-secret: ${JWT_SECRET}
     access-exp-seconds: 3600
+  frontend:
+    url: ${FRONTEND_URL}
