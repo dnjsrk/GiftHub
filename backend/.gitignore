@@ -35,3 +35,19 @@ out/
 
 ### VS Code ###
 .vscode/
+
+build/
+.gradle/
+*.log
+.DS_Store
+.idea/
+*.iml
+.vscode/
+node_modules/
+target/
+*.jar
+*.war
+.git/
+README.md
+.gitignore
+.env
