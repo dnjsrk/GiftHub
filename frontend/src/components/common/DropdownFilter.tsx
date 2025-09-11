@@ -1,11 +1,15 @@
 import React from 'react';
 
-type Props = {};
+const DropdownFilter = () => {
+  const list: string[] = ['최신순', '추천순', '가격순', '임박순'];
 
-const DropdownFilter = (props: Props) => {
   return (
     <>
-      <div>DropdownFilter</div>
+      <div className="">DropdownFilter</div>
+
+      {list.map((item) => (
+        <div>{item}</div>
+      ))}
     </>
   );
 };

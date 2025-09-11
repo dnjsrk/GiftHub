@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import * as api from '../api/index';
 import Button from '../components/common/Button';
 import { useNavigate } from 'react-router-dom';
+import DropdownFilter from '../components/common/DropdownFilter';
 
 const MainPage = () => {
   const [text, setText] = useState('초기상태');
@@ -45,6 +46,7 @@ const MainPage = () => {
         }}
         children="확인하기"
       />
+      <DropdownFilter />
     </div>
   );
 };
