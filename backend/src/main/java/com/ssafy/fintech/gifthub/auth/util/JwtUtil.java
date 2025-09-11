@@ -25,7 +25,7 @@ public class JwtUtil {
                    @Value("${app.jwt.access-exp-seconds}") long accessTokenExpiration) {
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.issuer = issuer;
-        this.accessTokenExpiration = accessTokenExpiration * 1000;
+        this.accessTokenExpiration = accessTokenExpiration;
     }
 
     public String generateAccessToken(String userId) {
