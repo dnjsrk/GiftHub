@@ -1,6 +1,6 @@
-package com.ssafy.fintech.gifthub.auth.resolver;
+package com.ssafy.fintech.gifthub.global.resolver;
 
-import com.ssafy.fintech.gifthub.auth.annotation.UserId;
+import com.ssafy.fintech.gifthub.global.annotation.UserId;
 import com.ssafy.fintech.gifthub.auth.util.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;

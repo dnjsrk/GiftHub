@@ -1,6 +1,6 @@
 package com.ssafy.fintech.gifthub.global.config;
 
-import com.ssafy.fintech.gifthub.auth.resolver.UserIdArgumentResolver;
+import com.ssafy.fintech.gifthub.global.resolver.UserIdArgumentResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;

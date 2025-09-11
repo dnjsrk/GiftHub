@@ -1,4 +1,4 @@
-package com.ssafy.fintech.gifthub.auth.annotation;
+package com.ssafy.fintech.gifthub.global.annotation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
