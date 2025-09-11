@@ -11,7 +11,9 @@ import java.time.LocalDateTime;
 
 @Getter
 @Entity
+@Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Table(name = "users")
 @EntityListeners(AuditingEntityListener.class)
 public class User {
@@ -42,12 +44,11 @@ public class User {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-    @Builder
-    public User(String email, String name, UserRoleEnum role) {
-        this.email = email;
-        this.name = name;
-        this.role = role != null ? role : UserRoleEnum.USER;
-        this.balance = 0;
+    public static User createForSso(String email, String name) {
+        return User.builder()
+                .email(email)
+                .name(name)
+                .build();
     }
 
     public void updateProfile(String name, String email) {
