@@ -27,7 +27,10 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login/**", "/oauth2/**", "/auth/**").permitAll()
+                    //  - Spring Security OAuth2의 기본 엔드포인트들
+                    //  - /oauth2/authorization/{provider} - OAuth2 로그인 시작점
+                    //  - /login/oauth2/code/{provider} - OAuth2 콜백 URL (SSAFY에서 인증 후 돌아오는 곳)
+                .requestMatchers("/", "/login/**", "/oauth2/**").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
