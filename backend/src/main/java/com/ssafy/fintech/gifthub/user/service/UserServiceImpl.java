@@ -2,7 +2,6 @@ package com.ssafy.fintech.gifthub.user.service;
 
 import com.ssafy.fintech.gifthub.auth.service.CustomOAuth2User;
 import com.ssafy.fintech.gifthub.user.entity.User;
-import com.ssafy.fintech.gifthub.user.entity.UserRoleEnum;
 import com.ssafy.fintech.gifthub.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,7 +1,6 @@
 package com.ssafy.fintech.gifthub.user.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -32,10 +31,6 @@ public class User {
     @Column(nullable = false)
     private int balance;
 
-    @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private UserRoleEnum role;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)
@@ -48,6 +43,7 @@ public class User {
         return User.builder()
                 .email(email)
                 .name(name)
+                .balance(0)
                 .build();
     }
 
