@@ -207,14 +207,16 @@
     background: var(--bg-2);
   }
 
-  /* iOS 사이즈 (390x844) */
+  /* 모바일 프레임 공통 */
   #root {
-    width: 390px;
-    height: 844px;
-    max-width: 100vw;
-    max-height: 100vh;
+    width: 100vw;
+    height: 100vh;
+    max-width: 412px;
+    max-height: 917px;
+    margin: 0 auto;
     background: var(--bg-1);
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
   }
 
   /* Android 사이즈 (412x917) */
