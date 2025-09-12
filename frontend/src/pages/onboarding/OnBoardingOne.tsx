@@ -2,9 +2,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperType } from 'swiper';
 import { Pagination, A11y } from 'swiper/modules';
+import Button from '../../components/common/Button';
 import 'swiper/css';
 import 'swiper/css/pagination';
-import Button from '../../components/common/Button';
 
 import ob1 from '../../assets/OnBoarding/onboarding1-1.png';
 import ob2 from '../../assets/OnBoarding/onboarding2.png';
@@ -46,11 +46,7 @@ const DEFAULT_SLIDES = [
   },
 ];
 
-const OnBoardingOne: React.FC<OnBoardingOneProps> = ({
-  slides,
-  onLogin,
-  className,
-}) => {
+const OnBoardingOne: React.FC<OnBoardingOneProps> = ({ slides, onLogin }) => {
   const data = useMemo(
     () => (slides && slides.length ? slides : DEFAULT_SLIDES),
     [slides],
@@ -59,29 +55,32 @@ const OnBoardingOne: React.FC<OnBoardingOneProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
-    <div className="w-full h-full flex flex-col bg-green-50">
-      <main className="h-[647px] flex flex-col px-5 pt-6 pb-4">
+    <div className="fixed inset-0 flex flex-col bg-green-50">
+      <main className="flex-1 px-5 pt-4 pb-2">
         <Swiper
-          modules={[Pagination, A11y]}
+          modules={[A11y]}
           slidesPerView={1}
-          pagination={{ clickable: true }}
-          className="w-full"
+          className="w-full h-full"
           onSlideChange={(s) => setActiveIndex(s.activeIndex)}
         >
           {data.map((s) => (
             <SwiperSlide key={s.id}>
-              <div className="flex flex-col items-center p-10 mt-2">
-                <div className="w-[360px] h-[360px]">
-                  <img src={s.image} alt={s.image} />
+              <div className="h-full flex flex-col items-center justify-center">
+                <div className="w-[280px] max-w-[70vw] mb-10">
+                  <img
+                    src={s.image}
+                    alt={s.image}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
 
                 {(s.description1 || s.description2) && (
-                  <div className="m-8 text-center">
+                  <div className="text-center mb-3">
                     {s.description1 && (
-                      <p className="title-2 font-black">{s.description1}</p>
+                      <p className="title-1 font-black ">{s.description1}</p>
                     )}
                     {s.description2 && (
-                      <p className="title-2 font-black">{s.description2}</p>
+                      <p className="title-1 font-black ">{s.description2}</p>
                     )}
                   </div>
                 )}
@@ -91,14 +90,29 @@ const OnBoardingOne: React.FC<OnBoardingOneProps> = ({
         </Swiper>
       </main>
 
-      <footer className="px-5 pb-10">
-        <Button
-          variant="primary"
-          size="l"
-          className="w-[350px]"
-          onClick={() => {}}
-          children="로그인"
-        />
+      <footer className="px-5 pb-10 flex-shrink-0">
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex gap-2 p-6">
+            {data.map((_, index) => (
+              <div
+                key={index}
+                className={`w-2 h-2 rounded-full ${
+                  index === activeIndex
+                    ? 'bg-[var(--primary)]'
+                    : 'bg-black opacity-20'
+                }`}
+              />
+            ))}
+          </div>
+
+          <Button
+            variant="primary"
+            size="l"
+            className="w-[350px]"
+            onClick={() => {}}
+            children="확인하기"
+          />
+        </div>
       </footer>
     </div>
   );
