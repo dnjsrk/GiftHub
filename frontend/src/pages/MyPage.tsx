@@ -1,19 +1,26 @@
 import React from 'react';
-import MyGifticonItem from '../components/common/MyGifticonItem';
-import americano from '../assets/item/americano.png';
+import man from '@/assets/mypage/man.png';
+import coin from '@/assets/mypage/coin.png';
 
 type Props = {};
 
 const MyPage = (props: Props) => {
   return (
     <>
-      <MyGifticonItem
-        brand="스타벅스"
-        product="아이스 아메리카노"
-        expireDate="2025.09.27"
-        imageUrl={americano}
-        onClick={() => alert('쿠폰으로 이동')}
-      />
+      <div className="h-full bg-[var(--primary)]">
+        <div>
+          <div className="w-[250px]">
+            <img src={man} />
+          </div>
+          <div>
+            <div>잔여금액</div>
+            <div>
+              <img src={coin} />
+              <div>000원</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </>
   );
 };
