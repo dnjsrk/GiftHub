@@ -4,8 +4,13 @@ import Button from '../components/common/Button';
 import { useNavigate } from 'react-router-dom';
 import DropdownFilter from '../components/common/DropdownFilter';
 
+// 필터 사용장소에서 해당 props를 넘겨줍니다.
+const OPTIONS = ['최신순', '추천순', '가격순', '임박순'] as const;
+
 const MainPage = () => {
   const [text, setText] = useState('초기상태');
+  // 선택된 필터 id를 설정하고 api호출 등에 활용합니다.
+  const [selectedFilterId, setSelectedFilterId] = useState<number | null>(null);
 
   const onClick = async () => {
     const msg = await api.testCall();
@@ -46,7 +51,12 @@ const MainPage = () => {
         }}
         children="확인하기"
       />
-      <DropdownFilter />
+      <DropdownFilter
+        placement="right" //placement를 통해 필터가 어느 사이드에 위치할지 설정합니다.
+        options={OPTIONS} // 사용자가 정의한 옵션들을 넘겨줍니다.
+        onChangeIndex={(i) => setSelectedFilterId(i)} // 선택된 필터의 id를 부모로 전달합니다.
+      />
+      {selectedFilterId}
     </div>
   );
 };
