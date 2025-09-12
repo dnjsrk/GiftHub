@@ -1,8 +1,8 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 // layouts
-import AppLayout from "@/layouts/AppLayout";
-import OnboardingLayout from "@/layouts/OnboardingLayout";
+import AppLayout from '@/layouts/AppLayout';
+import OnboardingLayout from '@/layouts/OnboardingLayout';
 
 // page imports
 import TradeBrandPage from './pages/trade/TradeBrandPage';
@@ -15,14 +15,14 @@ import MapDetailPage from './pages/MapDetailPage';
 import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
-import OnBoardingOne from "./pages/onboarding/OnBoardingOne";
+import OnBoarding from './pages/onboarding/OnBoarding';
 
 function App() {
   return (
     <Routes>
       {/* ===== 온보딩 Header/Footer X ===== */}
       <Route element={<OnboardingLayout />}>
-        <Route path="/onboarding" element={<OnBoardingOne />} />
+        <Route path="/onboarding" element={<OnBoarding />} />
       </Route>
 
       {/* ===== 일반 Header/Footer O ===== */}
