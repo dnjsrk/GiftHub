@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import DropdownFilter from '../components/common/DropdownFilter';
 
 // 필터 사용장소에서 해당 props를 넘겨줍니다.
+// 기본으로 컴포넌트에 동일한 배열이 들어가있습니다.
 const OPTIONS = ['최신순', '추천순', '가격순', '임박순'] as const;
 
 const MainPage = () => {
