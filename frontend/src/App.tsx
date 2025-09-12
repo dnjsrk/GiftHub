@@ -1,8 +1,8 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 // layouts
-import AppLayout from "@/layouts/AppLayout";
-import OnboardingLayout from "@/layouts/OnboardingLayout";
+import AppLayout from '@/layouts/AppLayout';
+import OnboardingLayout from '@/layouts/OnboardingLayout';
 
 // page imports
 import TradeBrandPage from './pages/trade/TradeBrandPage';
@@ -15,35 +15,19 @@ import MapDetailPage from './pages/MapDetailPage';
 import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
-<<<<<<< HEAD
-import Footer from './components/common/Footer';
-import OnBoardingOne from './pages/onboarding/OnBoarding';
-=======
-import OnBoardingOne from "./pages/onboarding/OnBoardingOne";
->>>>>>> 7583ab955c75aad91b774b2e516fccddba918b05
+import OnBoarding from './pages/onboarding/OnBoarding';
 
 function App() {
   return (
     <Routes>
       {/* ===== 온보딩 Header/Footer X ===== */}
       <Route element={<OnboardingLayout />}>
-        <Route path="/onboarding" element={<OnBoardingOne />} />
+        <Route path="/onboarding" element={<OnBoarding />} />
       </Route>
 
-<<<<<<< HEAD
-          <Route path="onboarding" element={<OnBoardingOne />} />
-
-          <Route path="trade">
-            <Route index element={<TradeMainPage />} />
-            <Route path="brand/:brandNo" element={<TradeBrandPage />} />
-            <Route path=":gifticonNo" element={<TradeDetailPage />} />
-            <Route path="regist" element={<TradeRegistPage />} />
-          </Route>
-=======
       {/* ===== 일반 Header/Footer O ===== */}
       <Route element={<AppLayout />}>
         <Route path="/" element={<MainPage />} />
->>>>>>> 7583ab955c75aad91b774b2e516fccddba918b05
 
         <Route path="/wallet" element={<WalletMainPage />} />
 
