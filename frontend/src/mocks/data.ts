@@ -10,3 +10,31 @@ export const paramTestMock = [
 ] as const;
 
 export type ParamItem = (typeof paramTestMock)[number]; // { id: number; message: string }
+
+// 알림/장준우/알림 목록 조회 / GET요청
+// /api/notifications
+import type { NotificationWire } from '@/api/alert';
+
+export const notificationsMock = [
+  { id: 'n1', kind: 'expiry', productName: '아이스 아메리카노', daysLeft: 7 },
+  { id: 'n2', kind: 'expiry', productName: '아이스 아메리카노', daysLeft: 1 },
+  {
+    id: 'n3',
+    kind: 'deal',
+    productName: '아이스 아메리카노',
+    registPrice: 4500,
+    dealPrice: 4000,
+  },
+  {
+    id: 'n4',
+    kind: 'status',
+    productName: '아이스 아메리카노',
+    status: 'completed',
+  },
+  {
+    id: 'n5',
+    kind: 'status',
+    productName: '아이스 아메리카노',
+    status: 'rejected',
+  },
+] satisfies NotificationWire[];

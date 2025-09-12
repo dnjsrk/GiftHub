@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { testMock, paramTestMock } from './data';
+import { testMock, paramTestMock, notificationsMock } from './data';
 
 export const handlers = [
   //1. 테스트 핸들러
@@ -36,6 +36,26 @@ export const handlers = [
       success: true,
       message: '요청 성공!',
       data: paramData,
+    });
+  }),
+
+  // 알림/장준우/알림 목록 조회 / GET요청
+  // /api/notifications
+  http.get('/api/notifications', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'ok',
+      data: notificationsMock,
+    });
+  }),
+
+  // 가격 찔러보기/장준우/가격 찔러보기 수락, 거절 개발 예정 (스켈레톤임)
+  http.post('/api/notifications/:id/:action', ({ params }) => {
+    // action: 'accept' | 'reject' 등
+    return HttpResponse.json({
+      success: true,
+      message: String(params.action),
+      data: null,
     });
   }),
 ];
