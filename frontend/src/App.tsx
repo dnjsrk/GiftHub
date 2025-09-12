@@ -1,4 +1,9 @@
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from "react-router-dom";
+
+// layouts
+import AppLayout from "@/layouts/AppLayout";
+import OnboardingLayout from "@/layouts/OnboardingLayout";
+
 // page imports
 import TradeBrandPage from './pages/trade/TradeBrandPage';
 import TradeDetailPage from './pages/trade/TradeDetailPage';
@@ -10,40 +15,41 @@ import MapDetailPage from './pages/MapDetailPage';
 import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
-import Footer from './components/common/Footer';
+import OnBoardingOne from "./pages/onboarding/OnBoardingOne";
 
 function App() {
-  const { pathname } = useLocation();
-
-  // 특정 페이지(거래 등록)에서는 푸터 숨기고 싶다면 조건 추가
-  // const hideFooter = pathname.startsWith("/trade/regist");
-
   return (
-    <div className="relative h-full bg-1 text-1">
-      <main className="pb-24">
-        <Routes>
-          <Route path="/" element={<MainPage />} />
+    <Routes>
+      {/* ===== 온보딩 Header/Footer X ===== */}
+      <Route element={<OnboardingLayout />}>
+        <Route path="/onboarding" element={<OnBoardingOne />} />
+      </Route>
 
-          <Route path="trade">
-            <Route index element={<TradeMainPage />} />
-            <Route path="brand/:brandNo" element={<TradeBrandPage />} />
-            <Route path=":gifticonNo" element={<TradeDetailPage />} />
-            <Route path="regist" element={<TradeRegistPage />} />
-          </Route>
+      {/* ===== 일반 Header/Footer O ===== */}
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<MainPage />} />
 
-          <Route path="map">
-            <Route index element={<MapMainPage />} />
-            <Route path=":shopNo" element={<MapDetailPage />} />
-          </Route>
+        <Route path="/wallet" element={<WalletMainPage />} />
 
-          <Route path="alert" element={<AlertPage />} />
-          <Route path="mypage" element={<MyPage />} />
-          <Route path="wallet" element={<WalletMainPage />} />
-        </Routes>
-      </main>
+        <Route path="/map">
+          <Route index element={<MapMainPage />} />
+          <Route path=":shopNo" element={<MapDetailPage />} />
+        </Route>
 
-      <Footer />
-    </div>
+        <Route path="/alert" element={<AlertPage />} />
+        <Route path="/mypage" element={<MyPage />} />
+
+        <Route path="/trade">
+          <Route index element={<TradeMainPage />} />
+          <Route path="brand/:brandNo" element={<TradeBrandPage />} />
+          <Route path=":gifticonNo" element={<TradeDetailPage />} />
+          <Route path="regist" element={<TradeRegistPage />} />
+        </Route>
+      </Route>
+
+      {/* 나머지 경로 → 메인으로 */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
