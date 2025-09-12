@@ -46,7 +46,7 @@ const DEFAULT_SLIDES = [
   },
 ];
 
-const OnBoardingOne: React.FC<OnBoardingOneProps> = ({ slides, onLogin }) => {
+const OnBoarding: React.FC<OnBoardingOneProps> = ({ slides, onLogin }) => {
   const data = useMemo(
     () => (slides && slides.length ? slides : DEFAULT_SLIDES),
     [slides],
@@ -118,4 +118,4 @@ const OnBoardingOne: React.FC<OnBoardingOneProps> = ({ slides, onLogin }) => {
   );
 };
 
-export default OnBoardingOne;
+export default OnBoarding;

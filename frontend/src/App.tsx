@@ -11,7 +11,7 @@ import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
 import Footer from './components/common/Footer';
-import OnBoardingOne from './pages/onboarding/OnBoardingOne';
+import OnBoardingOne from './pages/onboarding/OnBoarding';
 
 function App() {
   const { pathname } = useLocation();
@@ -25,9 +25,7 @@ function App() {
         <Routes>
           <Route path="/" element={<MainPage />} />
 
-          <Route path="onboarding">
-            <Route index element={<OnBoardingOne />} />
-          </Route>
+          <Route path="onboarding" element={<OnBoardingOne />} />
 
           <Route path="trade">
             <Route index element={<TradeMainPage />} />
