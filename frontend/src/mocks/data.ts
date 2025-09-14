@@ -38,3 +38,54 @@ export const notificationsMock = [
     status: 'rejected',
   },
 ] satisfies NotificationWire[];
+
+// --------------------------------------------------------
+
+// 마이페이지/사용자 정보 조회 / GET요청
+// /api/user/profile
+import type { UserProfile, Fork, UserBalance } from '@/api/mypage';
+
+export const userProfileMock: UserProfile = {
+  id: 1,
+  nickname: '응가',
+  email: 'gifthub@gmail.com',
+};
+
+// 마이페이지/찔러보기한 조회 / GET요청
+// /api/user/fork
+export const forkMock: Fork[] = [
+  {
+    id: 1,
+    image_url: '/src/assets/item/americano.png',
+    brand: '스타벅스',
+    title: '아이스 아메리카노',
+    expires_at: '2025-09-27',
+  },
+  {
+    id: 2,
+    image_url: '/src/assets/item/americano.png',
+    brand: '스타벅스',
+    title: '아이스 아메리카노 2잔',
+    expires_at: '2025-09-28',
+  },
+  {
+    id: 3,
+    image_url: '/src/assets/item/americano.png',
+    brand: '스타벅스',
+    title: '아이스 아메리카노 3잔',
+    expires_at: '2025-09-29',
+  },
+  {
+    id: 4,
+    image_url: '/src/assets/item/americano.png',
+    brand: '스타벅스',
+    title: '아이스 아메리카노 4잔',
+    expires_at: '2025-09-30',
+  },
+];
+
+// 마이페이지/잔여금액 조회 / GET요청
+// /api/user/balance
+export const userBalanceMock: UserBalance = {
+  balance: 15000,
+};
