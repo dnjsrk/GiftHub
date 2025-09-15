@@ -1,49 +1,45 @@
 // TradePriceModal.tsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Button from "../common/Button";
 
 type Props = {
-  open: boolean;                // 모달 열림 여부
-  title: string;                // 모달 상단 제목 (예: "스타벅스 아이스 아메리카노")
-  listPrice: number;            // 상한선 (등록된 판매가)
-  minPrice?: number;            // 하한선 (기본값 0)
-  defaultValue?: number;        // 초기 표시값 (선택)
-  onClose: () => void;          // 닫기 이벤트 핸들러
-  onSubmit: (p: { proposed: number }) => Promise<void> | void; // 제출 이벤트 핸들러
+  open: boolean;                 // 모달 열림 여부
+  title: string;                 // 제목
+  listPrice: number;             // 상한(판매가)
+  defaultValue?: number;         // 초기값(선택)
+  onClose: () => void;           // 닫기
+  onSubmit: (p: { proposed: number }) => Promise<void> | void; // 제출
 };
 
-// 금액 포맷터 (천단위 콤마 + 원 단위)
+// 천단위 포맷
 const fmt = (n: number | string) =>
-  new Intl.NumberFormat("ko-KR").format(Number(String(n).replace(/[^\d]/g, "")));
+  new Intl.NumberFormat("ko-KR").format(
+    Number(String(n).replace(/[^\d]/g, ""))
+  );
 
-// 입력 문자열 → 숫자 변환
-const parseNum = (s: string) => {
-  const onlyDigits = s.replace(/[^\d]/g, ""); // 숫자 외 제거
-  return onlyDigits ? Number(onlyDigits) : null;
+// 입력 문자열 → 숫자
+const toNum = (s: string) => {
+  const d = s.replace(/[^\d]/g, "");
+  return d ? Number(d) : null;
 };
 
 const TradePriceModal: React.FC<Props> = ({
   open,
   title,
   listPrice,
-  minPrice = 0,
   defaultValue,
   onClose,
   onSubmit,
 }) => {
-  // 입력값 원본 (문자열)
-  const [raw, setRaw] = useState<string>("");
-
-  // 파싱된 숫자값
+  const [raw, setRaw] = useState("");
   const [val, setVal] = useState<number | null>(null);
-
-  // 로딩 상태 (중복 제출 방지용)
   const [loading, setLoading] = useState(false);
-
-  // 사용자가 입력을 건드렸는지 여부
   const [touched, setTouched] = useState(false);
 
-  // 모달 열릴 때 초기화
+  // 입력창 포커스용 ref
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // 열릴 때 초기화 + 입력 포커스
   useEffect(() => {
     if (!open) return;
     if (defaultValue != null) {
@@ -55,41 +51,49 @@ const TradePriceModal: React.FC<Props> = ({
     }
     setTouched(false);
     setLoading(false);
+
+    // 약간의 지연 후 포커스(모달 애니메이션 고려)
+    const t = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(t);
   }, [open, defaultValue]);
 
-  // 입력 변경 핸들러
-  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-    const next = e.target.value;
-    setRaw(next);
+  // 입력
+  const onChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+    setRaw(e.target.value);
     setTouched(true);
-    setVal(parseNum(next)); // 숫자만 저장
+    setVal(toNum(e.target.value));
   };
 
-  // 검증 로직
+  // Enter로 제출
+  const onKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (canSubmit) submit();
+    }
+  };
+
+  // 검증(최소가 없음)
   const error = useMemo(() => {
     if (!touched) return null;
     if (val == null) return "금액을 입력해주세요.";
     if (val > listPrice) return `판매가(₩${fmt(listPrice)})를 초과할 수 없어요.`;
-    if (val < minPrice) return `최소 ₩${fmt(minPrice)} 이상부터 제안할 수 있어요.`;
     return null;
-  }, [touched, val, listPrice, minPrice]);
+  }, [touched, val, listPrice]);
 
-  // 버튼 활성화 조건
   const canSubmit = val != null && !error && !loading;
 
-  // 제출 함수
   const submit = async () => {
     if (!canSubmit || val == null) return;
     setLoading(true);
     try {
-      await onSubmit({ proposed: val }); // 부모에서 API 연결
+      await onSubmit({ proposed: val });
       onClose();
     } finally {
       setLoading(false);
     }
   };
 
-  if (!open) return null; // 닫힌 상태에서는 아무것도 렌더링하지 않음
+  if (!open) return null;
 
   return (
     <div
@@ -100,7 +104,7 @@ const TradePriceModal: React.FC<Props> = ({
     >
       <section
         className="w-full sm:w-[360px] rounded-2xl bg-white p-5 shadow-lg"
-        onClick={(e) => e.stopPropagation()} // 모달 내부 클릭은 이벤트 버블링 차단
+        onClick={(e) => e.stopPropagation()} // 내부 클릭은 버블 차단
       >
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-3">
@@ -114,37 +118,34 @@ const TradePriceModal: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* 입력 필드 */}
+        {/* 입력 */}
         <label className="block">
           <div className="rounded-full border border-zinc-200 h-12 px-4 flex items-center">
             <input
-              inputMode="numeric"        // 모바일 키패드 숫자 모드
+              ref={inputRef}
+              inputMode="numeric"
               pattern="\d*"
               type="tel"
-              value={raw ? `${fmt(raw)}` : ""} // 표시값은 포맷팅
-              onChange={handleChange}
-              placeholder={`${fmt(minPrice)}`}
-              className="w-full outline-none text-base"
+              value={raw ? fmt(raw) : ""}
+              onChange={onChange}
+              onKeyDown={onKeyDown}             
+              className="w-full outline-none text-base text-right"
               aria-label="제안 가격"
             />
             <span className="ml-1 text-zinc-500">원</span>
           </div>
         </label>
 
-        {/* 검증 메시지 */}
+        {/* 필요 시 메시지 재활성화
         {error ? (
-          <p className="mt-2 body-3 text-red-500">{error}</p>
+          <p className="mt-2 body-3 text-red-500 text-right">{error}</p>
         ) : (
-          <p className="mt-2 body-3 text-zinc-500">
-            {val != null ? (
-              <>제안가: <b>₩{fmt(val)}</b></>
-            ) : (
-              <>제안가를 입력하세요.</>
-            )}
+          <p className="mt-2 body-3 text-zinc-500 text-right">
+            {val != null ? <>제안가: <b>₩{fmt(val)}</b></> : <>제안가를 입력하세요.</>}
           </p>
-        )}
+        )} */}
 
-        {/* 버튼 영역 */}
+        {/* 버튼 */}
         <div className="mt-4 flex justify-between gap-2">
           <Button
             variant="tertiary"
@@ -166,9 +167,9 @@ const TradePriceModal: React.FC<Props> = ({
           </Button>
         </div>
 
-        {/* 안내 텍스트 (선택) */}
+        {/* 가이드 */}
         <div className="mt-3 text-[11px] text-zinc-400">
-          판매가 상한: ₩{fmt(listPrice)} · 최소 제안: ₩{fmt(minPrice)}
+          판매가 상한: ₩{fmt(listPrice)}
         </div>
       </section>
     </div>
