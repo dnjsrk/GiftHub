@@ -44,7 +44,7 @@ const TradeDecisionModal: React.FC<TradeDecisionModalProps> = ({
     >
       <section
         className="w-full sm:w-[360px] rounded-2xl bg-white p-5 shadow-lg"
-        onClick={(e) => e.stopPropagation()} // 내부 클릭 버블 차단
+        onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-2">
