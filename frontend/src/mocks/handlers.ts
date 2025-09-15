@@ -152,7 +152,7 @@ export const handlers = [
 
     const order = makeOrder(Number(post_id), Number(final_price));
     return HttpResponse.json(ok(order, '주문 생성에 성공하였습니다.'));
-
+  }), 
   // --------------------------------------------------------
 
   // 아직 api 없음
