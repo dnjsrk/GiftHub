@@ -1,5 +1,4 @@
 import { http, HttpResponse } from 'msw';
-import { testMock, paramTestMock, notificationsMock } from './data';
 import {
   ok,
   err,
@@ -10,6 +9,14 @@ import {
   makeFork,
   makeOrder,
 } from "./h_data";
+import {
+  testMock,
+  paramTestMock,
+  notificationsMock,
+  userProfileMock,
+  forkMock,
+  userBalanceMock,
+} from './data';
 
 export const handlers = [
   //1. 테스트 핸들러
@@ -145,5 +152,58 @@ export const handlers = [
 
     const order = makeOrder(Number(post_id), Number(final_price));
     return HttpResponse.json(ok(order, '주문 생성에 성공하였습니다.'));
+
+  // --------------------------------------------------------
+
+  // 아직 api 없음
+
+  // 마이페이지/사용자 정보 조회 / GET요청
+  // /api/user/profile
+  http.get('/api/user/profile', () => {
+    return HttpResponse.json({
+      success: true,
+      message: '사용자 정보 조회 성공',
+      data: userProfileMock,
+    });
+  }),
+
+  // 마이페이지/찔러보기한 기프티콘 조회 / GET요청
+  // /api/user/fork
+  http.get('/api/user/fork', () => {
+    return HttpResponse.json({
+      success: true,
+      message: '찔러보기한 기프티콘 조회 성공',
+      data: forkMock,
+    });
+  }),
+
+  // 마이페이지/잔여금액 조회 / GET요청
+  // /api/user/balance
+  http.get('/api/user/balance', () => {
+    return HttpResponse.json({
+      success: true,
+      message: '잔여금액 조회 성공',
+      data: userBalanceMock,
+    });
+  }),
+
+  // 마이페이지/사용자 로그아웃 / POST요청
+  // /api/user/logout
+  http.post('/api/user/logout', () => {
+    return HttpResponse.json({
+      success: true,
+      message: '사용자 로그아웃 성공',
+      data: null,
+    });
+  }),
+
+  // 마이페이지/사용자 탈퇴 / DELETE요청
+  // /api/user/delete
+  http.delete('/api/user/delete', () => {
+    return HttpResponse.json({
+      success: true,
+      message: '사용자 탈퇴 성공',
+      data: null,
+    });
   }),
 ];
