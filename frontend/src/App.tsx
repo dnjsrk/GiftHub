@@ -44,6 +44,8 @@ function App() {
           <Route path="brand/:brandNo" element={<TradeBrandPage />} />
           <Route path=":gifticonNo" element={<TradeDetailPage />} />
           <Route path="regist" element={<TradeRegistPage />} />
+          {/* 수정하기로 이동할 시 기존 post를 불러오기 위한 페이지 */}
+          <Route path="regist/:postId" element={<TradeRegistPage />} />
         </Route>
       </Route>
 

@@ -13,10 +13,12 @@ import {
   testMock,
   paramTestMock,
   myGifticonsMock,
+  gifticonTotalCountMock,
   notificationsMock,
   userProfileMock,
   forkMock,
   userBalanceMock,
+  singleTradeDetailMock,
 } from './data';
 
 // MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
@@ -117,6 +119,16 @@ export const handlers = [
     });
   }),
 
+  // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
+  // /api/gifticons/count
+  http.get('/api/gifticons/count', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '전체 기프티콘 개수 조회에 성공했습니다.',
+      data: gifticonTotalCountMock,
+    });
+  }),
+
   // 가격 찔러보기/장준우/가격 찔러보기 수락, 거절 개발 예정 (스켈레톤임)
   http.post('/api/notifications/:id/:action', ({ params }) => {
     // action: 'accept' | 'reject' 등
@@ -124,6 +136,37 @@ export const handlers = [
       status: 'OK',
       message: String(params.action),
       data: null,
+    });
+  }),
+
+  // 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
+  // /api/posts/{post_id}
+  http.get('/api/posts/:post_id', ({ params }) => {
+    const postId = params.post_id as string | undefined;
+    const idNum = postId ? Number(postId) : NaN;
+
+    if (Number.isNaN(idNum)) {
+      return HttpResponse.json(
+        { success: false, message: '잘못된 id 파라미터', data: null },
+        { status: 400 },
+      );
+    }
+
+    const paramData = singleTradeDetailMock.find(
+      (item) => item.post_id === idNum,
+    );
+
+    if (!paramData) {
+      return HttpResponse.json(
+        { success: false, message: '데이터를 찾을 수 없습니다.', data: null },
+        { status: 404 },
+      );
+    }
+
+    return HttpResponse.json({
+      status: 'OK',
+      message: '상세조회에 성공하였습니다.',
+      data: paramData,
     });
   }),
 

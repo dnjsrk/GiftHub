@@ -2,11 +2,12 @@ import MyGifticonItem from '@/components/common/MyGifticonItem';
 import React, { useEffect, useRef, useState } from 'react';
 import WalletStatus from '@/components/wallet/WalletStatus';
 import {
+  fetchMyGifticonCounts,
   fetchMyGifticons,
   type GifticonStatus,
   type MyGifticonsWire,
 } from '@/api/wallet';
-import placeholder from '../assets/item/americano.png';
+import { useNavigate } from 'react-router-dom';
 
 const STATUS_LIST = ['available', 'for_sale', 'used'] as const;
 type Status = (typeof STATUS_LIST)[number];
@@ -18,6 +19,12 @@ const WalletMainPage = () => {
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
+
+  const [canUse, setCanUse] = useState(0);
+  const [forSale, setForSale] = useState(0);
+  const [usedAlready, setUsedAlready] = useState(0);
+
+  const nav = useNavigate();
 
   // 스크롤 박스 & 센티널
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -76,6 +83,26 @@ const WalletMainPage = () => {
     }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const counts = await fetchMyGifticonCounts();
+        if (cancelled) return;
+        setCanUse(counts.available);
+        setForSale(counts.for_sale);
+        setUsedAlready(counts.used);
+      } catch (e) {
+        console.error('[counts] failed:', e);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // 탭이 바뀌면 "그 탭의 첫 페이지"부터
   useEffect(() => {
     // 탭 전환 useEffect 안에서, 상태 초기화 직전에:
@@ -115,8 +142,6 @@ const WalletMainPage = () => {
     return () => io.disconnect();
   }, [cursor, hasMore, loading, selected]);
 
-  const canUse = selected === 'available' ? items.length : 0;
-
   return (
     <section className="">
       <p className="title-3 p-m">
@@ -124,37 +149,44 @@ const WalletMainPage = () => {
       </p>
       <div className="flex justify-between px-[7px] gap-[8px] h-[30px] mb-[10px]">
         <WalletStatus
-          children="사용가능"
+          children={`사용가능 ${canUse}`}
           selected={selected === 'available'}
           onClick={() => setSelected('available')}
         />
 
         <WalletStatus
-          children="판매중"
+          children={`판매중 ${forSale}`}
           selected={selected === 'for_sale'}
           onClick={() => setSelected('for_sale')}
         />
 
         <WalletStatus
-          children="사용완료"
+          children={`사용완료 ${usedAlready}`}
           selected={selected === 'used'}
           onClick={() => setSelected('used')}
         />
       </div>
       <div className="h-[700px] overflow-y-scroll" ref={scrollRef}>
-        <div className="pl-[24px] grid grid-cols-2 gap-[16px]">
+        <div className="px-[12px] grid grid-cols-2 gap-[16px]">
           {items.map((g) => {
-            const src = g.image_url.startsWith('s3://')
-              ? placeholder
-              : g.image_url;
             return (
               <MyGifticonItem
                 key={g.id}
-                brand={g.brand}
-                product={g.title}
-                expireDate={g.expires_at}
-                imageUrl={src}
-                onClick={() => {}}
+                {...g}
+                selected={selected}
+                onClick={() => {
+                  if (selected === 'available') {
+                    nav('/trade/regist', {
+                      state: { gifticon: g, from: selected },
+                    });
+                  } else {
+                    // for_sale(수정) — post_id가 null 아닌지 체크!
+                    // 질문 : 여기서도 state를 넘겨야하는지? 어차피 호풀한 데이터를 쓸껀데
+                    nav(`/trade/regist/${g.post_id}`, {
+                      state: { gifticon: g, from: selected },
+                    });
+                  }
+                }}
               />
             );
           })}
@@ -164,7 +196,7 @@ const WalletMainPage = () => {
             <div ref={sentinelRef} />
             {loading && <div className="text-3">불러오는 중…</div>}
             {!hasMore && items.length > 0 && (
-              <div className="text-3">마지막입니다</div>
+              <div className="text-3">마지막 페이지 입니다</div>
             )}
             {!loading && items.length === 0 && (
               <div className="text-3">보유중인 기프티콘이 없습니다</div>
