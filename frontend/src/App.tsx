@@ -16,6 +16,7 @@ import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
 import OnBoarding from './pages/onboarding/OnBoarding';
+import SearchPage from './pages/trade/SearchPage';
 
 function App() {
   return (
@@ -41,10 +42,12 @@ function App() {
 
         <Route path="/trade">
           <Route index element={<TradeMainPage />} />
+          <Route path="search" element={<SearchPage />} />         
           <Route path="brand/:brandNo" element={<TradeBrandPage />} />
-          <Route path=":gifticonNo" element={<TradeDetailPage />} />
+          <Route path="post/:gifticonNo" element={<TradeDetailPage />} /> 
           <Route path="regist" element={<TradeRegistPage />} />
         </Route>
+
       </Route>
 
       {/* 나머지 경로 → 메인으로 */}
