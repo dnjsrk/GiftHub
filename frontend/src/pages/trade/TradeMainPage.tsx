@@ -1,114 +1,68 @@
-import React, { useState, useEffect } from "react";
-import Button from "@/components/common/Button";
-import TradePriceModal from "@/components/trade/TradePriceModal";
-import TradeDecisionModal from "@/components/trade/TradeDecisionModal";
+// src/pages/trade/TradeMainPage.tsx
+import React, { useEffect, useState } from "react";
+import { fetchPosts, type PostSummaryWire } from "@/api/trade";
+import Brands from "@/components/trade/Brands";
+import TradeGifticonItem from "@/components/trade/TradeGifticonItem";
 
-// axios API 래퍼
-import {
-  fetchPosts,
-  fetchPostDetail,
-  createFork,
-  createOrder,              
-  type PostSummaryWire,
-  type PostDetailWire,
-} from "@/api/trade";
-
-const TradeMainPage = () => {
+function TradeMainPage() {
   const [posts, setPosts] = useState<PostSummaryWire[]>([]);
-  const [selected, setSelected] = useState<PostDetailWire | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
 
-  const [openPriceModal, setOpenPriceModal] = useState(false);
-  const [openDecisionModal, setOpenDecisionModal] = useState(false);
-
-  const [successMsg, setSuccessMsg] = useState("");
-  const [visible, setVisible] = useState(false);
-
+  // 메인: 추천/랜덤 목록 로드
   useEffect(() => {
+    let alive = true;
     (async () => {
-      const items = await fetchPosts();
-      setPosts(items);
-      const detail = await fetchPostDetail(101);
-      setSelected(detail);
+      try {
+        const items = await fetchPosts();
+        if (alive) setPosts(items);
+      } catch (e: any) {
+        if (alive) setErr(e?.message ?? "목록을 불러오지 못했습니다.");
+      } finally {
+        if (alive) setLoading(false);
+      }
     })();
+    return () => { alive = false; };
   }, []);
 
-  useEffect(() => {
-    if (!successMsg) return;
-    setVisible(true);
-    const t = setTimeout(() => setVisible(false), 3000);
-    return () => clearTimeout(t);
-  }, [successMsg]);
-
-  if (!selected) return <div>로딩...</div>;
-
   return (
-    <>
-      <div>TradeMainPage</div>
+    // 페이지 쪽에는 별도 스크롤 컨테이너 만들지 않음
+    // (AppLayout의 <main class="overflow-y-auto"> 한 군데만 스크롤)
+    <div className="bg-white">
+      <Brands />
 
-      <div className="mt-2 text-sm text-zinc-600">
-        선택된 메뉴: <b>{selected.menu_name}</b> / 브랜드명: {posts[0]?.brand_name ?? "-"}
-        <br />
-        정가: ₩{selected.menu_price.toLocaleString()} / 판매가: ₩{selected.post_price.toLocaleString()}
-      </div>
+      {/* 추천 리스트 */}
+      <section className="px-4 pb-24">
+        {loading && (
+          <div className="space-y-3 py-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-24 rounded-2xl border bg-zinc-50 animate-pulse" />
+            ))}
+          </div>
+        )}
 
-      {/* 가격 찔러보기 버튼 */}
-      <Button
-        variant="primary"
-        size="m"
-        className="w-[200px] mt-4"
-        onClick={() => setOpenPriceModal(true)}
-      >
-        찔러보기
-      </Button>
+        {err && !loading && (
+          <p className="text-sm text-red-500 py-4">{err}</p>
+        )}
 
-      {/* 구매하기 버튼 */}
-      <Button
-        variant="primary"
-        size="m"
-        className="w-[200px] mt-4 ml-3"
-        onClick={() => setOpenDecisionModal(true)}
-      >
-        구매하기
-      </Button>
+        {!loading && !err && posts.length === 0 && (
+          <p className="text-sm text-zinc-400 py-4">표시할 상품이 없습니다.</p>
+        )}
 
-      {/* 가격 찔러보기 모달 → /api/forks */}
-      <TradePriceModal
-        open={openPriceModal}
-        title={selected.menu_name}
-        listPrice={selected.menu_price}
-        onClose={() => setOpenPriceModal(false)}
-        onSubmit={async ({ proposed }) => {
-          await createFork(selected.post_id, proposed);
-          setOpenPriceModal(false);
-          setSuccessMsg("가격 찔러보기가 완료되었습니다.");
-        }}
-      />
-
-      {/* 구매 확정 모달 → /api/orders */}
-      <TradeDecisionModal
-        open={openDecisionModal}
-        title={selected.menu_name}
-        message="구매하시겠습니까?"
-        onClose={() => setOpenDecisionModal(false)}
-        onConfirm={async () => {
-          await createOrder(selected.post_id, selected.post_price); // ← 주문 생성
-          setOpenDecisionModal(false);
-          setSuccessMsg("구매가 완료되었습니다.");
-        }}
-      />
-
-      {successMsg && (
-        <div
-          className={`fixed bottom-24 left-1/2 -translate-x-1/2
-                      text-emerald-600 font-medium
-                      transition-opacity duration-1000
-                      ${visible ? "opacity-100" : "opacity-0"}`}
-        >
-          {successMsg}
-        </div>
-      )}
-    </>
+        {!loading && !err && (
+          <div className="space-y-3">
+            {posts.map((item, idx) => (
+              <TradeGifticonItem
+                key={idx}              
+                item={item}
+                subInfoMode="brand"   // 메인 페이지에서는 브랜드명 노출
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
-};
+}
 
 export default TradeMainPage;
