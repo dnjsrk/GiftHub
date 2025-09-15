@@ -1,5 +1,27 @@
 import { http, HttpResponse } from 'msw';
-import { testMock, paramTestMock, notificationsMock } from './data';
+import {
+  testMock,
+  paramTestMock,
+  myGifticonsMock,
+  notificationsMock,
+} from './data';
+
+// MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
+type Status = 'available' | 'for_sale' | 'used';
+
+// 커서 토큰이 어떤 위치를 가리키는지 저장
+type TokenState = { status: Status; index: number };
+const tokenStore = new Map<string, TokenState>();
+
+const makeToken = (s: Status, index: number) => {
+  const t =
+    (globalThis.crypto as any)?.randomUUID?.() ??
+    `t_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  tokenStore.set(t, { status: s, index });
+  return t;
+};
+
+// MyGifticion 무한스크롤 페이지네이션 관련 코드 끝
 
 export const handlers = [
   //1. 테스트 핸들러
@@ -39,13 +61,46 @@ export const handlers = [
     });
   }),
 
-  // 알림/장준우/알림 목록 조회 / GET요청
-  // /api/notifications
-  http.get('/api/notifications', () => {
+  // 개인 보관함 / 오승언 / 내 기프티콘 목록 조회 / GET요청
+  // /api/gifticons
+  http.get(`/api/gifticons`, ({ request }) => {
+    const url = new URL(request.url);
+
+    const status = (url.searchParams.get('status') ?? 'available') as Status;
+    const limit = Number(url.searchParams.get('limit') ?? '10');
+    const cursor = url.searchParams.get('cursor');
+
+    const base = myGifticonsMock[status] ?? [];
+
+    let startIndex = 0;
+
+    if (cursor) {
+      const st = tokenStore.get(cursor);
+      if (!st || st.status !== status) {
+        return HttpResponse.json(
+          { status: 'ERROR', message: 'Invalid cursor', data: null },
+          { status: 400 },
+        );
+      }
+      startIndex = st.index;
+    }
+
+    const items = base.slice(startIndex, startIndex + limit);
+    console.log(
+      '[MSW]',
+      status,
+      { cursor, startIndex, limit },
+      '→ ids:',
+      items.map((i) => i.id),
+    );
+    const nextIndex = startIndex + items.length;
+    const nextCursor =
+      nextIndex < base.length ? makeToken(status, nextIndex) : null;
+
     return HttpResponse.json({
-      success: true,
-      message: 'ok',
-      data: notificationsMock,
+      status: 'OK',
+      message: '기프티콘 목록 조회에 성공하였습니다.',
+      data: { items, cursor: nextCursor }, // ← 응답 스키마: items + cursor
     });
   }),
 
@@ -53,7 +108,7 @@ export const handlers = [
   http.post('/api/notifications/:id/:action', ({ params }) => {
     // action: 'accept' | 'reject' 등
     return HttpResponse.json({
-      success: true,
+      status: 'OK',
       message: String(params.action),
       data: null,
     });
