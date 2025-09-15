@@ -45,7 +45,7 @@ function Brands({
   return (
     <section
       className={[
-        // 검색창+브랜드 그리드 전체를 sticky
+        // 검색창 + 브랜드 그리드 전체를 sticky
         sticky ? "sticky z-40 bg-white" : "",
         "px-4 pt-3 pb-2",
         className,
