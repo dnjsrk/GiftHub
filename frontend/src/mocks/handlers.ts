@@ -8,7 +8,7 @@ import {
   toDetail,
   makeFork,
   makeOrder,
-} from "./h_data";
+} from './h_data';
 import {
   testMock,
   paramTestMock,
@@ -121,19 +121,20 @@ export const handlers = [
   // Trade/장준우/가격 찔러보기 생성 / POST요청
   // /api/forks
   http.post('/api/forks', async ({ request }) => {
-    const body = await request.json().catch(() => ({} as any));
+    const body = await request.json().catch(() => ({}) as any);
     const { post_id, offered_price } = body ?? {};
 
     if (!Number.isFinite(post_id) || !Number.isFinite(offered_price)) {
-      return HttpResponse.json(
-        err('post_id, offered_price가 필요합니다.'),
-        { status: 400 },
-      );
+      return HttpResponse.json(err('post_id, offered_price가 필요합니다.'), {
+        status: 400,
+      });
     }
 
     const rec = postRecordsMock.find((p) => p.post_id === Number(post_id));
     if (!rec) {
-      return HttpResponse.json(err('존재하지 않는 post_id 입니다.'), { status: 404 });
+      return HttpResponse.json(err('존재하지 않는 post_id 입니다.'), {
+        status: 404,
+      });
     }
 
     const fork = makeFork(Number(post_id), Number(offered_price));
@@ -143,15 +144,18 @@ export const handlers = [
   // Trade/조수인/주문 생성 / POST요청
   // /api/orders
   http.post('/api/orders', async ({ request }) => {
-    const body = await request.json().catch(() => ({} as any));
+    const body = await request.json().catch(() => ({}) as any);
     const { post_id, final_price } = body ?? {};
 
     if (!Number.isFinite(post_id) || !Number.isFinite(final_price)) {
-      return HttpResponse.json(err('post_id, final_price가 필요합니다.'), { status: 400 });
+      return HttpResponse.json(err('post_id, final_price가 필요합니다.'), {
+        status: 400,
+      });
     }
 
     const order = makeOrder(Number(post_id), Number(final_price));
     return HttpResponse.json(ok(order, '주문 생성에 성공하였습니다.'));
+  }),
 
   // --------------------------------------------------------
 
