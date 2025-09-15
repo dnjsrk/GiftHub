@@ -36,10 +36,8 @@ const TradePriceModal: React.FC<Props> = ({
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState(false);
 
-  // 입력창 포커스용 ref
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // 열릴 때 초기화 + 입력 포커스
   useEffect(() => {
     if (!open) return;
     if (defaultValue != null) {
@@ -52,19 +50,16 @@ const TradePriceModal: React.FC<Props> = ({
     setTouched(false);
     setLoading(false);
 
-    // 약간의 지연 후 포커스(모달 애니메이션 고려)
     const t = setTimeout(() => inputRef.current?.focus(), 50);
     return () => clearTimeout(t);
   }, [open, defaultValue]);
 
-  // 입력
   const onChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     setRaw(e.target.value);
     setTouched(true);
     setVal(toNum(e.target.value));
   };
 
-  // Enter로 제출
   const onKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -72,7 +67,6 @@ const TradePriceModal: React.FC<Props> = ({
     }
   };
 
-  // 검증(최소가 없음)
   const error = useMemo(() => {
     if (!touched) return null;
     if (val == null) return "금액을 입력해주세요.";
