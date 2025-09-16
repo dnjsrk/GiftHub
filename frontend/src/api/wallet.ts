@@ -1,3 +1,99 @@
 import axios from 'axios';
 
-type ApiRes<T> = { success: boolean; message: string; data: T };
+// 개인 보관함 / 오승언 / 내 기프티콘 목록 조회 / GET요청
+// /api/gifticons
+export type MyGifticonsWire = {
+  id: number;
+  image_url: string;
+  brand: string;
+  title: string;
+  expires_at: string;
+  post_id: number | null;
+};
+
+export type GifticonStatus = 'available' | 'for_sale' | 'used';
+
+type GifticonsResponse = {
+  status: 'OK' | 'ERROR';
+  message: string;
+  data: { items: MyGifticonsWire[]; cursor: string | null }; // 권장 스키마
+};
+
+export async function fetchMyGifticons(params: {
+  status: GifticonStatus;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<{
+  items: MyGifticonsWire[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}> {
+  const { status, cursor, limit = 10 } = params;
+
+  const res = await axios.get<GifticonsResponse>('/api/gifticons', {
+    params: { status, limit, cursor: cursor ?? undefined },
+  });
+  if (res.data.status !== 'OK') {
+    throw new Error(res.data.message || 'fetchMyGifticons failed');
+  }
+
+  const { items, cursor: nextCursor } = res.data.data;
+  return { items, nextCursor, hasMore: nextCursor != null };
+}
+
+// 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
+// /api/gifticons/count
+
+export type MyGifticonCountsWire = {
+  available: number;
+  for_sale: number;
+  used: number;
+};
+
+type CountsResponse = {
+  status: 'OK' | 'ERROR';
+  message: string;
+  data: MyGifticonCountsWire;
+};
+
+export async function fetchMyGifticonCounts(): Promise<MyGifticonCountsWire> {
+  const res = await axios.get<CountsResponse>('/api/gifticons/count');
+  if (res.data.status !== 'OK') {
+    throw new Error(res.data.message || 'fetchMyGifticonCounts failed');
+  }
+  return res.data.data;
+}
+
+// 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
+// /api/posts/{post_id}
+
+export type SingleTradeDetailWire = {
+  post_id: number;
+  menu_image_url: string;
+  menu_name: string;
+  menu_description: string;
+  menu_price: number;
+  post_price: number;
+  people_count: number;
+  is_active: boolean;
+  created_at: string;
+  modified_at: string;
+  total_offered_price: number;
+};
+
+type TradeDetailResponse = {
+  status: 'OK' | 'ERROR';
+  message: string;
+  data: SingleTradeDetailWire | null;
+};
+
+export async function fetchSingleTradeDetail(
+  post_id: number,
+): Promise<SingleTradeDetailWire> {
+  const res = await axios.get<TradeDetailResponse>(`/api/posts/${post_id}`);
+
+  if (res.data.status !== 'OK' || !res.data.data) {
+    throw new Error(res.data.message || 'fetchSingleTradeDetail failed');
+  }
+  return res.data.data;
+}
