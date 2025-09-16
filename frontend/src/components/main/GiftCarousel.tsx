@@ -18,7 +18,8 @@ type GiftCarouselProps = {
 
 const LIFT_MAX = 60; // 최대 들어올리는 픽셀
 const OPEN_THRESHOLD = 24;
-const ORIENT_THRESHOLD = 8; // 수평/수직 판별 임계치(px)
+const PREVENT_THRESHOLD = 6; // 브라우저 스크롤 차단 시작 임계치 (너무 빨리 막지 않도록)
+const ORIENT_THRESHOLD = 10; // 방향 판단 임계치
 
 // 카드/슬롯 높이 (버튼이 보일 바닥 확보용)
 const CARD_H = 160;
@@ -116,6 +117,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
     let mode: 'undecided' | 'h' | 'v' = 'undecided';
     let startScrollLeft = 0;
     let pointerType: string = 'touch';
+    let startLiftOpen = false; // ★ pointerdown 당시 열린 상태 기억
 
     const endAll = () => {
       if (!dragging) return;
@@ -123,11 +125,9 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
 
       if (mode === 'h') snapToNearest();
       if (mode === 'v') {
-        // 현재 liftOpen/lift 값으로 확정(이미 onMove에서 0/−LIFT_MAX로 설정됨)
-        setLift((v) => (v <= -LIFT_MAX ? -LIFT_MAX : 0));
-        setLiftOpen((v) => lift <= -LIFT_MAX || v);
+        // 드래그 종료 시 최종 상태를 부드럽게 고정
+        setLift((v) => (liftOpen ? -LIFT_MAX : 0));
       }
-
       el.style.cursor = '';
       (el.style as any).scrollSnapType = '';
       el.style.touchAction = '';
@@ -144,9 +144,12 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       dx = dy = 0;
       startScrollLeft = el.scrollLeft;
       dragIndexRef.current = index;
+      startLiftOpen = liftOpen; // ★
       el.setPointerCapture?.(e.pointerId);
       el.style.cursor = pointerType === 'mouse' ? 'grabbing' : '';
       setIsVertDragging(false);
+      // 초기엔 페이지 스크롤 허용
+      el.style.touchAction = 'auto';
     };
 
     const onMove = (e: PointerEvent) => {
@@ -155,11 +158,11 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       dy = e.clientY - startY;
 
       if (mode === 'undecided' && Math.hypot(dx, dy) > ORIENT_THRESHOLD) {
-        mode = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+        const isVertical = Math.abs(dy) > Math.abs(dx);
+        mode = isVertical ? 'v' : 'h'; // ★ 위/아래 모두 수직으로 인정
         if (mode === 'v') {
-          el.style.touchAction = 'none';
-          (el.style as any).scrollSnapType = 'none';
           setIsVertDragging(true);
+          (el.style as any).scrollSnapType = 'none';
         }
       }
 
@@ -169,15 +172,26 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
           el.scrollLeft = startScrollLeft - dx;
         }
       } else if (mode === 'v') {
-        e.preventDefault();
-        // === 핵심: 연속값 대신 이분 스냅 ===
-        const pull = Math.max(0, Math.round(startY - e.clientY)); // 위로 당긴 양
-        if (pull >= OPEN_THRESHOLD) {
-          setLift(-LIFT_MAX);
-          setLiftOpen(true);
+        const deltaY = e.clientY - startY; // +아래로, -위로
+        const pullUp = -deltaY; // 위로 당긴 양(>=0)
+        const pushDown = deltaY; // 아래로 민 양(>=0)
+
+        // 임계치 넘을 때만 브라우저 스크롤 차단
+        if (Math.max(pullUp, pushDown) >= PREVENT_THRESHOLD) {
+          el.style.touchAction = 'none';
+          e.preventDefault();
+        }
+
+        if (startLiftOpen) {
+          // 이미 열린 상태에서 아래로 일정 이상 → 닫기
+          const shouldClose = pushDown >= OPEN_THRESHOLD;
+          setLift(shouldClose ? 0 : -LIFT_MAX);
+          setLiftOpen(!shouldClose);
         } else {
-          setLift(0);
-          setLiftOpen(false);
+          // 닫힌 상태에서 위로 일정 이상 → 열기
+          const shouldOpen = pullUp >= OPEN_THRESHOLD;
+          setLift(shouldOpen ? -LIFT_MAX : 0);
+          setLiftOpen(shouldOpen);
         }
       }
     };
@@ -199,7 +213,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       el.removeEventListener('pointerleave', onEnd as any);
       el.removeEventListener('lostpointercapture', onEnd as any);
     };
-  }, [index]);
+  }, [index, liftOpen]);
 
   // 점 네비(트랙 밖 고정)
   const dots = useMemo(
@@ -235,24 +249,40 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
         <div
           ref={trackRef}
           className="flex w-full overflow-x-auto scroll-smooth snap-x snap-mandatory
-                   select-none cursor-grab [-ms-overflow-style:'none']
-                   [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{ touchAction: 'auto' }}
+                    select-none cursor-grab [-ms-overflow-style:'none']
+                    [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
+                    touch-pan-x md:touch-auto
+                   "
+          style={{
+            touchAction: 'auto',
+            // 세로 드래그 중엔 페이지 바운스/상위 스크롤을 흡수
+            overscrollBehaviorY: isVertDragging
+              ? ('contain' as any)
+              : undefined,
+          }}
         >
           {items.map((card, i) => {
-            const translateY = i === activeSlide ? lift : 0; // 0 또는 -50
+            const translateY = i === activeSlide ? lift : 0;
+            const moving = isVertDragging && i === activeSlide;
 
             return (
-              <div key={card.id} className="snap-center shrink-0 w-full px-4">
+              <div
+                key={card.id}
+                className="snap-center shrink-0 w-full px-4 [scroll-snap-stop:always]"
+              >
                 {/* ★ 슬롯 컨테이너: 버튼 기준이 되는 '바닥' */}
                 <div className="relative mx-4" style={{ height: SLOT_H }}>
                   {/* 움직이는 카드 */}
                   <div
                     className={`
-                        absolute inset-x-0 bottom-2 h-[160px] rounded-xl
-                        bg-gray-100 shadow-md overflow-hidden
-                        ${isVertDragging ? 'transition-none' : 'transition-transform duration-200'}
-                      `}
+                      absolute inset-x-0 bottom-2 h-[160px] rounded-xl
+                      bg-gray-100 shadow-md overflow-hidden
+                      ${
+                        moving
+                          ? 'transition-none'
+                          : 'transition-transform duration-300 ease-[cubic-bezier(.22,.61,.36,1)]'
+                      }
+                    `}
                     style={{
                       transform: `translate3d(0, ${translateY}px, 0)`,
                       willChange: 'transform',
