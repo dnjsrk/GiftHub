@@ -9,6 +9,7 @@ import {
   makeFork,
   makeOrder,
 } from "@/mocks/h_data";
+import { makePostFromGifticon, resolveUserFromAuth } from './g_data';
 import {
   testMock,
   paramTestMock,
