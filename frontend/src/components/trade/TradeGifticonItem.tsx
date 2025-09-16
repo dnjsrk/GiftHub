@@ -9,7 +9,7 @@ type Props = {
    * 다른 페이지(브랜드 상세 등): "expiry" → 유효기간 노출
    */
   subInfoMode?: "brand" | "expiry";
-  onClick?: () => void;   // 카드 클릭(상세 진입 등)
+  onClick?: () => void; 
   disabled?: boolean;
   className?: string;
 };
