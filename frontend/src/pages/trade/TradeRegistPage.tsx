@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Button from '@/components/common/Button';
 import Accordion from '@/components/trade/Accordion';
 import PriceChart from '@/components/trade/PriceChart';
+import GifticonDialog from '@/components/trade/GifticonDialog';
 
 // 보관함 -> 판매 등록/수정 이동 시 사용
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
@@ -10,6 +11,7 @@ import {
   type MyGifticonsWire,
   type GifticonStatus,
 } from '@/api/wallet';
+import { createPost } from '@/api/trade';
 
 type LocationState = {
   gifticon?: MyGifticonsWire;
@@ -21,27 +23,31 @@ const TradeRegistPage: React.FC = () => {
   const [aiHelp, setAiHelp] = useState(false);
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
+  const [open, setOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [gifticonId, setGifticonId] = useState<number | null>(null);
 
-  // 보관함 -> 판매 등록/수정 이동 시 사용
-  const nav = useNavigate();
-  const { state } = useLocation() as { state?: LocationState };
-  const { postId } = useParams(); // 수정 모드면 존재
-
-  const mode: 'create' | 'edit' = postId ? 'edit' : 'create';
-  const [imageUrl, setImageUrl] = useState(''); // available: gifticon.image_url, edit: detail.menu_image_url
-  const [loading, setLoading] = useState(mode === 'edit'); // 수정 모드면 true로 시작
+  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const gifticon = state?.gifticon;
-  const from = state?.from;
+  const nav = useNavigate();
+  const { state } = useLocation() as { state?: LocationState };
+  const { postId } = useParams();
 
+  const mode: 'create' | 'edit' = postId ? 'edit' : 'create';
+  const gifticon = state?.gifticon;
+
+  const getJwt = () => localStorage.getItem('jwt') ?? '';
+
+  // 수정: 서버에서 상세 조회
   useEffect(() => {
     let cancelled = false;
 
     const boot = async () => {
       try {
         if (mode === 'edit') {
-          // 수정: 서버에서 상세 조회
+          setLoading(true);
           const idNum = Number(postId);
           if (Number.isNaN(idNum)) {
             setError('잘못된 게시글 ID입니다.');
@@ -53,17 +59,19 @@ const TradeRegistPage: React.FC = () => {
           setTitle(detail.menu_name ?? '');
           setPrice(detail.post_price != null ? String(detail.post_price) : '');
           setImageUrl(detail.menu_image_url ?? '');
+          setGifticonId(null);
         } else {
-          // 등록: location.state에 실려온 기프티콘으로 기본값 설정 (직접 접근 시 state가 없을 수도 있음)
-          if (!gifticon) {
-            // 직접 진입했다면 최소한 뒤로 보내거나, 빈 폼으로 진행해도 됨
+          // 등록: 보관함에서 넘어온 state가 있으면 기본값 세팅
+          if (gifticon) {
+            setTitle(gifticon.title ?? '');
+            setPrice('');
+            setImageUrl(gifticon.image_url ?? '');
+            setGifticonId(gifticon.id);
+          } else {
             setTitle('');
             setPrice('');
             setImageUrl('');
-          } else {
-            setTitle(gifticon.title ?? '');
-            setPrice(''); // 등록은 아직 가격 없음
-            setImageUrl(gifticon.image_url ?? '');
+            setGifticonId(null);
           }
         }
       } catch (e: any) {
@@ -79,20 +87,51 @@ const TradeRegistPage: React.FC = () => {
     };
   }, [mode, postId, gifticon]);
 
+  // 모달에서 선택
+  const handleSelect = (g: MyGifticonsWire) => {
+    setTitle(g.title);
+    setImageUrl(g.image_url);
+    setGifticonId(g.id);
+    setOpen(false);
+  };
+
+  // 숫자만 허용(소수점 X)
+  const handlePriceChange = (v: string) => {
+    const digits = v.replace(/[^\d]/g, '');
+    setPrice(digits);
+  };
+
   const canSubmit = useMemo(() => {
-    // 최소 검증 예시: 제목/가격/이미지
+    if (mode === 'edit') return false;
     if (!title.trim()) return false;
     if (!imageUrl.trim()) return false;
+    if (!gifticonId) return false;
     const n = Number(price);
-    if (Number.isNaN(n) || n <= 0) return false;
+    if (!Number.isInteger(n) || n <= 0) return false;
     return true;
-  }, [title, price, imageUrl]);
+  }, [mode, title, price, imageUrl, gifticonId]);
 
   const onSubmit = async () => {
-    // 등록/수정 공통 제출 핸들러(실제 API는 아직이니 스켈레톤)
-    // mode === 'create' ? POST /api/posts : PATCH /api/posts/:postId
-    alert(`${mode === 'create' ? '등록' : '수정'} 요청: ${title} / ${price}`);
-    // 성공 후 이동하고 싶으면 nav(-1) 또는 상세로 이동
+    if (!canSubmit) return;
+    const jwt = getJwt();
+    // if (!jwt) {
+    //   alert('로그인이 필요합니다.');
+    //   return;
+    // }
+    try {
+      setSubmitting(true);
+      const body = {
+        gifticon_id: gifticonId!,
+        price: Number(price),
+      };
+      const res = await createPost(body, jwt);
+      alert('등록 성공! 게시글 ID: ' + res.post_id);
+      nav(`/trade/regist/${res.post_id}`, { replace: true });
+    } catch (e: any) {
+      alert(e?.message ?? '등록 중 오류가 발생했습니다.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -141,11 +180,17 @@ const TradeRegistPage: React.FC = () => {
 
         {/* 판매 물건 이미지 업로드 */}
         <section className="space-y-2 flex flex-col">
-          {/* 원본 */}
-          {/* <label className=" text-[12px] text-black/90">판매 물건</label> */}
-          <label className=" text-[12px] text-black/90">
+          <label className="text-[12px] text-black/90">
             {mode === 'edit' ? '판매 물건(수정)' : '판매 물건(등록)'}
           </label>
+
+          {/* 기프티콘 다이얼로그 */}
+          <GifticonDialog
+            open={open}
+            onOpenChange={setOpen}
+            onSelect={handleSelect}
+          />
+
           <div className="m-3 radius-s p-2 inline-block">
             {imageUrl ? (
               <img
@@ -154,7 +199,11 @@ const TradeRegistPage: React.FC = () => {
                 className="h-[200px] w-[200px] object-cover radius-s"
               />
             ) : (
-              <button className="grid h-[60px] w-[60px] place-content-center radius-s border border-[var(--divider-1)] bg-[var(--green-50)]">
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="grid h-[60px] w-[60px] place-content-center radius-s border border-[var(--divider-1)] bg-[var(--green-50)]"
+              >
                 <svg width="24" height="24" viewBox="0 0 24 24">
                   <path
                     d="M12 5v14M5 12h14"
@@ -166,18 +215,6 @@ const TradeRegistPage: React.FC = () => {
               </button>
             )}
           </div>
-
-          {/* 원본 */}
-          {/* <button className="grid h-[60px] w-[60px] place-content-center radius-s border border-[var(--divider-1)] bg-[var(--green-50)] m-3">
-            <svg width="24" height="24" viewBox="0 0 24 24">
-              <path
-                d="M12 5v14M5 12h14"
-                stroke="#464A4D"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button> */}
         </section>
 
         {/* 제목 입력 */}
@@ -202,7 +239,7 @@ const TradeRegistPage: React.FC = () => {
             <input
               inputMode="numeric"
               value={price}
-              onChange={(e) => setPrice(e.target.value)}
+              onChange={(e) => handlePriceChange(e.target.value)}
               placeholder="가격을 입력해주세요"
               className="w-full bg-transparent text-[16px] placeholder:text-[var(--text-3)] focus:outline-none"
             />
@@ -211,18 +248,32 @@ const TradeRegistPage: React.FC = () => {
 
         {/* 시세보기 */}
         <section className="mt-10">
-          <Accordion defaultOpen className="mt-2">
-            {/* 상단 현재가/날짜 */}
-            <div className="mb-2">
-              <div className="text-[14px] text-[var(--text-3)]">2025.09.09</div>
-              <div className="title-3 text-[var(--primary)]">3,800</div>
-            </div>
-
-            {/* 구분선 */}
-            <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
-
-            {/* 차트 */}
-            <PriceChart />
+          <Accordion
+            defaultOpen
+            className="mt-2"
+            renderSummary={(open) =>
+              // 아코디언 열림 상태에 따라 다르게
+              open ? (
+                <div className="flex items-baseline gap-2">
+                  <div className="text-[14px] text-[var(--text-3)]">
+                    2025.09.09
+                  </div>
+                  <div className="title-3 text-[var(--primary)]">3,800</div>
+                </div>
+              ) : (
+                <span>
+                  2025.09.09 ·{' '}
+                  <span className="title-3 text-[var(--primary)]">3,800</span>
+                </span>
+              )
+            }
+          >
+            <>
+              {/* 구분선 */}
+              <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
+              {/* 차트 */}
+              <PriceChart />
+            </>
           </Accordion>
         </section>
       </main>
@@ -232,17 +283,18 @@ const TradeRegistPage: React.FC = () => {
         <Button variant="tertiary" size="l" className="w-[160px]">
           임시저장
         </Button>
-        {/* <Button variant="primary" size="l" className="w-[160px]">
-          즉시구매
-        </Button> */}
         <Button
           variant="primary"
           size="l"
           className="w-[160px]"
-          disabled={!canSubmit}
+          disabled={!canSubmit || submitting}
           onClick={onSubmit}
         >
-          {mode === 'edit' ? '수정하기' : '등록하기'}
+          {submitting
+            ? '처리 중...'
+            : mode === 'edit'
+              ? '수정하기(비활성)'
+              : '등록하기'}
         </Button>
       </div>
     </div>
