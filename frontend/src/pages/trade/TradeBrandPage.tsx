@@ -1,10 +1,9 @@
 // pages/trade/TradeBrandPage.tsx
 import React, { useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom"; 
 import DropdownFilter from "@/components/common/DropdownFilter";
 import TradeGifticonItem from "@/components/trade/TradeGifticonItem";
 import { fetchPostsByBrand, type PostSummaryWire } from "@/api/trade";
-// (선택) 브랜드명 표시용
 import { brandsMock } from "@/mocks/h_data";
 
 const OPTIONS = ["최신순","추천순","가격순","임박순"] as const;
@@ -12,6 +11,7 @@ const OPTIONS = ["최신순","추천순","가격순","임박순"] as const;
 function TradeBrandPage() {
   const { brandNo } = useParams<{ brandNo: string }>();
   const [sp, setSp] = useSearchParams();
+  const nav = useNavigate();
 
   const queryToIndex = (s: string | null) =>
     s === "recommended" ? 1 : s === "price" ? 2 : s === "expire" ? 3 : 0;
@@ -50,7 +50,6 @@ function TradeBrandPage() {
     }, { replace: true });
   }, [selectedIdx, setSp]);
 
-  // 정렬
   const sorted = useMemo(() => {
     const arr = [...raw];
     switch (selectedIdx) {
@@ -68,7 +67,6 @@ function TradeBrandPage() {
       case 2:
         return arr.sort((a,b) => (a.post_price ?? 0) - (b.post_price ?? 0));
       case 3:
-        // expire_at 기준 (없다면 created_at로 fallback)
         return arr.sort((a,b) =>
           +(new Date(a.expire_at ?? a.created_at)) - +(new Date(b.expire_at ?? b.created_at))
         );
@@ -77,7 +75,6 @@ function TradeBrandPage() {
     }
   }, [raw, selectedIdx]);
 
-  // 헤더에 브랜드명 표시 (목록에서 가져오거나 brandsMock에서 조회)
   const brandName = useMemo(() => {
     const fromItems = raw[0]?.brand_name;
     if (fromItems) return fromItems;
@@ -116,9 +113,13 @@ function TradeBrandPage() {
 
         {!loading && !err && (
           <div className="space-y-3">
-            {sorted.map((item, i) => (
-              // ✅ 브랜드 페이지: 유효기간 노출
-              <TradeGifticonItem key={i} item={item} subInfoMode="expiry" />
+            {sorted.map((item) => (
+              <TradeGifticonItem
+                key={item.post_id}                        
+                item={item}
+                subInfoMode="expiry"                         // 브랜드 페이지 - 유효기간 노출
+                onClick={() => nav(`/trade/post/${item.post_id}`)} // 상세로 이동
+              />
             ))}
           </div>
         )}

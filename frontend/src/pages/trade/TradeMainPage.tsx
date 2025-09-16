@@ -1,5 +1,5 @@
-// src/pages/trade/TradeMainPage.tsx
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";   
 import { fetchPosts, type PostSummaryWire } from "@/api/trade";
 import Brands from "@/components/trade/Brands";
 import TradeGifticonItem from "@/components/trade/TradeGifticonItem";
@@ -9,7 +9,8 @@ function TradeMainPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
-  // 메인: 추천/랜덤 목록 로드
+  const nav = useNavigate();   
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -22,12 +23,12 @@ function TradeMainPage() {
         if (alive) setLoading(false);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   return (
-    // 페이지 쪽에는 별도 스크롤 컨테이너 만들지 않음
-    // (AppLayout의 <main class="overflow-y-auto"> 한 군데만 스크롤)
     <div className="bg-white">
       <Brands />
 
@@ -51,11 +52,12 @@ function TradeMainPage() {
 
         {!loading && !err && (
           <div className="space-y-3">
-            {posts.map((item, idx) => (
+            {posts.map((item) => (
               <TradeGifticonItem
-                key={idx}              
+                key={item.post_id}
                 item={item}
-                subInfoMode="brand"   // 메인 페이지에서는 브랜드명 노출
+                subInfoMode="brand"   
+                onClick={() => nav(`/trade/post/${item.post_id}`)} 
               />
             ))}
           </div>
