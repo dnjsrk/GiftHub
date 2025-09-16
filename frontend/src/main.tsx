@@ -27,6 +27,7 @@ enableMocking().then(() => {
       <BrowserRouter>
         <App />
       </BrowserRouter>
+      ,
     </StrictMode>,
   );
 });

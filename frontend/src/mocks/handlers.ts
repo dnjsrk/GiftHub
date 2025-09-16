@@ -8,15 +8,35 @@ import {
   toDetail,
   makeFork,
   makeOrder,
-} from "./h_data";
+} from './h_data';
 import {
   testMock,
   paramTestMock,
+  myGifticonsMock,
+  gifticonTotalCountMock,
   notificationsMock,
   userProfileMock,
   forkMock,
   userBalanceMock,
+  singleTradeDetailMock,
 } from './data';
+
+// MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
+type Status = 'available' | 'for_sale' | 'used';
+
+// 커서 토큰이 어떤 위치를 가리키는지 저장
+type TokenState = { status: Status; index: number };
+const tokenStore = new Map<string, TokenState>();
+
+const makeToken = (s: Status, index: number) => {
+  const t =
+    (globalThis.crypto as any)?.randomUUID?.() ??
+    `t_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  tokenStore.set(t, { status: s, index });
+  return t;
+};
+
+// MyGifticion 무한스크롤 페이지네이션 관련 코드 끝
 
 export const handlers = [
   //1. 테스트 핸들러
@@ -56,13 +76,56 @@ export const handlers = [
     });
   }),
 
-  // 알림/장준우/알림 목록 조회 / GET요청
-  // /api/notifications
-  http.get('/api/notifications', () => {
+  // 개인 보관함 / 오승언 / 내 기프티콘 목록 조회 / GET요청
+  // /api/gifticons
+  http.get(`/api/gifticons`, ({ request }) => {
+    const url = new URL(request.url);
+
+    const status = (url.searchParams.get('status') ?? 'available') as Status;
+    const limit = Number(url.searchParams.get('limit') ?? '10');
+    const cursor = url.searchParams.get('cursor');
+
+    const base = myGifticonsMock[status] ?? [];
+
+    let startIndex = 0;
+
+    if (cursor) {
+      const st = tokenStore.get(cursor);
+      if (!st || st.status !== status) {
+        return HttpResponse.json(
+          { status: 'ERROR', message: 'Invalid cursor', data: null },
+          { status: 400 },
+        );
+      }
+      startIndex = st.index;
+    }
+
+    const items = base.slice(startIndex, startIndex + limit);
+    console.log(
+      '[MSW]',
+      status,
+      { cursor, startIndex, limit },
+      '→ ids:',
+      items.map((i) => i.id),
+    );
+    const nextIndex = startIndex + items.length;
+    const nextCursor =
+      nextIndex < base.length ? makeToken(status, nextIndex) : null;
+
     return HttpResponse.json({
-      success: true,
-      message: 'ok',
-      data: notificationsMock,
+      status: 'OK',
+      message: '기프티콘 목록 조회에 성공하였습니다.',
+      data: { items, cursor: nextCursor }, // ← 응답 스키마: items + cursor
+    });
+  }),
+
+  // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
+  // /api/gifticons/count
+  http.get('/api/gifticons/count', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '전체 기프티콘 개수 조회에 성공했습니다.',
+      data: gifticonTotalCountMock,
     });
   }),
 
@@ -70,9 +133,40 @@ export const handlers = [
   http.post('/api/notifications/:id/:action', ({ params }) => {
     // action: 'accept' | 'reject' 등
     return HttpResponse.json({
-      success: true,
+      status: 'OK',
       message: String(params.action),
       data: null,
+    });
+  }),
+
+  // 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
+  // /api/posts/{post_id}
+  http.get('/api/posts/:post_id', ({ params }) => {
+    const postId = params.post_id as string | undefined;
+    const idNum = postId ? Number(postId) : NaN;
+
+    if (Number.isNaN(idNum)) {
+      return HttpResponse.json(
+        { success: false, message: '잘못된 id 파라미터', data: null },
+        { status: 400 },
+      );
+    }
+
+    const paramData = singleTradeDetailMock.find(
+      (item) => item.post_id === idNum,
+    );
+
+    if (!paramData) {
+      return HttpResponse.json(
+        { success: false, message: '데이터를 찾을 수 없습니다.', data: null },
+        { status: 404 },
+      );
+    }
+
+    return HttpResponse.json({
+      status: 'OK',
+      message: '상세조회에 성공하였습니다.',
+      data: paramData,
     });
   }),
 
@@ -121,19 +215,20 @@ export const handlers = [
   // Trade/장준우/가격 찔러보기 생성 / POST요청
   // /api/forks
   http.post('/api/forks', async ({ request }) => {
-    const body = await request.json().catch(() => ({} as any));
+    const body = await request.json().catch(() => ({}) as any);
     const { post_id, offered_price } = body ?? {};
 
     if (!Number.isFinite(post_id) || !Number.isFinite(offered_price)) {
-      return HttpResponse.json(
-        err('post_id, offered_price가 필요합니다.'),
-        { status: 400 },
-      );
+      return HttpResponse.json(err('post_id, offered_price가 필요합니다.'), {
+        status: 400,
+      });
     }
 
     const rec = postRecordsMock.find((p) => p.post_id === Number(post_id));
     if (!rec) {
-      return HttpResponse.json(err('존재하지 않는 post_id 입니다.'), { status: 404 });
+      return HttpResponse.json(err('존재하지 않는 post_id 입니다.'), {
+        status: 404,
+      });
     }
 
     const fork = makeFork(Number(post_id), Number(offered_price));
@@ -143,16 +238,19 @@ export const handlers = [
   // Trade/조수인/주문 생성 / POST요청
   // /api/orders
   http.post('/api/orders', async ({ request }) => {
-    const body = await request.json().catch(() => ({} as any));
+    const body = await request.json().catch(() => ({}) as any);
     const { post_id, final_price } = body ?? {};
 
     if (!Number.isFinite(post_id) || !Number.isFinite(final_price)) {
-      return HttpResponse.json(err('post_id, final_price가 필요합니다.'), { status: 400 });
+      return HttpResponse.json(err('post_id, final_price가 필요합니다.'), {
+        status: 400,
+      });
     }
 
     const order = makeOrder(Number(post_id), Number(final_price));
     return HttpResponse.json(ok(order, '주문 생성에 성공하였습니다.'));
-  }), 
+  }),
+
   // --------------------------------------------------------
 
   // 아직 api 없음

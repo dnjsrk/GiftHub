@@ -43,21 +43,32 @@ const MainPage = () => {
         </button>
       </section>
       <h1>{text}</h1>
-      <Button
-        variant="primary"
-        size="m"
-        className="w-[200px]"
-        onClick={() => {
-          nav('/trade/regist');
-        }}
-        children="확인하기"
-      />
-      <DropdownFilter
-        placement="right" //placement를 통해 필터가 어느 사이드에 위치할지 설정합니다.
-        options={OPTIONS} // 사용자가 정의한 옵션들을 넘겨줍니다.
-        onChangeIndex={(i) => setSelectedFilterId(i)} // 선택된 필터의 id를 부모로 전달합니다.
-      />
-      {selectedFilterId}
+      <div className="flex flex-col gap-3">
+        <Button
+          variant="primary"
+          size="m"
+          className="w-[200px]"
+          onClick={() => {
+            nav('/trade/regist');
+          }}
+          children="확인하기"
+        />
+        <Button
+          variant="primary"
+          size="m"
+          className="w-[200px]"
+          onClick={() => {
+            nav('/wallet');
+          }}
+          children="보관소 가기"
+        />
+        <DropdownFilter
+          placement="right" //placement를 통해 필터가 어느 사이드에 위치할지 설정합니다.
+          options={OPTIONS} // 사용자가 정의한 옵션들을 넘겨줍니다.
+          onChangeIndex={(i) => setSelectedFilterId(i)} // 선택된 필터의 id를 부모로 전달합니다.
+        />
+        {selectedFilterId}
+      </div>
     </div>
   );
 };
