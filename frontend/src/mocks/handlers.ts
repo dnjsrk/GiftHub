@@ -9,6 +9,7 @@ import {
   makeFork,
   makeOrder,
 } from './h_data';
+import { makePostFromGifticon, resolveUserFromAuth } from './g_data';
 import {
   testMock,
   paramTestMock,
@@ -249,6 +250,44 @@ export const handlers = [
 
     const order = makeOrder(Number(post_id), Number(final_price));
     return HttpResponse.json(ok(order, '주문 생성에 성공하였습니다.'));
+  }),
+
+  // Trade/조수인/거래글 등록 / POST요청
+  // /api/posts
+  http.post('/api/posts', async ({ request }) => {
+    const authHeader = request.headers.get('Authorization');
+    const user = resolveUserFromAuth(authHeader);
+    
+    if (!user) {
+      return HttpResponse.json(
+        { status: 401, message: '인증이 필요합니다.', data: null },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}) as any);
+    const { gifticon_id, price } = body ?? {};
+
+    if (!Number.isFinite(gifticon_id) || !Number.isFinite(price)) {
+      return HttpResponse.json(
+        { status: 400, message: 'gifticon_id와 price가 필요합니다.', data: null },
+        { status: 400 }
+      );
+    }
+
+    try {
+      const post = makePostFromGifticon(user.user_id, Number(gifticon_id), Number(price));
+      return HttpResponse.json(
+        { status: 201, message: '거래글 등록에 성공하였습니다.', data: post },
+        { status: 201 }
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '거래글 등록에 실패했습니다.';
+      return HttpResponse.json(
+        { status: 400, message, data: null },
+        { status: 400 }
+      );
+    }
   }),
 
   // --------------------------------------------------------
