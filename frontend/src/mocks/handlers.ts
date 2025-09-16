@@ -8,7 +8,7 @@ import {
   toDetail,
   makeFork,
   makeOrder,
-} from './h_data';
+} from "@/mocks/h_data";
 import {
   testMock,
   paramTestMock,
@@ -139,36 +139,6 @@ export const handlers = [
     });
   }),
 
-  // 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
-  // /api/posts/{post_id}
-  http.get('/api/posts/:post_id', ({ params }) => {
-    const postId = params.post_id as string | undefined;
-    const idNum = postId ? Number(postId) : NaN;
-
-    if (Number.isNaN(idNum)) {
-      return HttpResponse.json(
-        { success: false, message: '잘못된 id 파라미터', data: null },
-        { status: 400 },
-      );
-    }
-
-    const paramData = singleTradeDetailMock.find(
-      (item) => item.post_id === idNum,
-    );
-
-    if (!paramData) {
-      return HttpResponse.json(
-        { success: false, message: '데이터를 찾을 수 없습니다.', data: null },
-        { status: 404 },
-      );
-    }
-
-    return HttpResponse.json({
-      status: 'OK',
-      message: '상세조회에 성공하였습니다.',
-      data: paramData,
-    });
-  }),
 
   // ──────────────────────────────────────────────
   // Trade/오승언/브랜드 조회 / GET요청
