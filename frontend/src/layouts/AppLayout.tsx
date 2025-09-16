@@ -1,9 +1,8 @@
-import React from "react";
 import { Outlet } from "react-router-dom";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
-const APP_MAX_W = "max-w-[390px]"; // 프레임 폭
+const APP_MAX_W = "max-w-[412px]"; // 프레임 폭
 
 export default function AppLayout() {
   return (

@@ -25,12 +25,27 @@ const nowIso = () => new Date().toISOString();
 
 // Trade/오승언/브랜드 조회 / GET요청
 // /api/brands
-export const brandsMock: BrandWire[] = [
-  { id: 1, name: "스타벅스",     logo_url: "https://s3.mock/brands/starbucks.png" },
-  { id: 2, name: "투썸플레이스", logo_url: "https://s3.mock/brands/twosome.png" },
-  { id: 3, name: "이디야",       logo_url: "https://s3.mock/brands/ediya.png" },
+import Starbucks from "@/assets/brand/Starbucks.png";
+import Twosome from "@/assets/brand/Twosome_Place.png";
+import Paris from "@/assets/brand/Paris_Baguette.png";
+import Baemin from "@/assets/brand/Delivery_Nation.png";
+import CU from "@/assets/brand/CU.png";
+import Mega from "@/assets/brand/MEGA.png";
+import BR from "@/assets/brand/BR.png";
+
+
+export const brands: BrandWire[] = [
+  { id: 1, name: "스타벅스", logo_url: Starbucks },
+  { id: 2, name: "투썸플레이스", logo_url: Twosome },
+  { id: 3, name: "파리바게뜨", logo_url: Paris },
+  { id: 4, name: "배달의 민족", logo_url: Baemin },
+  { id: 5, name: "CU", logo_url: CU },
+  { id: 6, name: "메가커피", logo_url: Mega },
+  { id: 7, name: "베스킨라빈스", logo_url: BR },
+  { id: 8, name: "배달의 민족", logo_url: Baemin },
 ];
 
+export const brandsMock = brands;
 
 // Trade/조수인/거래글 목록 조회 / GET요청
 // /api/posts
@@ -47,15 +62,23 @@ type PostRecord = {
   is_active: boolean;
   created_at: string;
   modified_at: string;
+  expire_at: string; 
   total_offered_price: number;
 };
+
+// 유효기간 생성 유틸
+const daysFromNow = (d: number) => new Date(Date.now() + d*86400000).toISOString();
+
+import Mega5000 from "@/assets/item/mega_5000.png";
+import Americano from "@/assets/item/americano.png";
+import Americano_Cake from "@/assets/item/americano_cake_starbucks.png"
 
 export const postRecordsMock: PostRecord[] = [
   {
     post_id: 101,
     brand_id: 1,
     brand_name: "스타벅스",
-    menu_image_url: "https://s3.mock/menus/americano.jpg",
+    menu_image_url: Americano,
     menu_name: "아이스 아메리카노",
     menu_description: "시원한 에스프레소의 기본.",
     menu_price: 4500,
@@ -64,46 +87,161 @@ export const postRecordsMock: PostRecord[] = [
     is_active: true,
     created_at: nowIso(),
     modified_at: nowIso(),
+    expire_at: daysFromNow(30), 
     total_offered_price: 0,
   },
+  // {
+  //   post_id: 102,
+  //   brand_id: 2,
+  //   brand_name: "투썸플레이스",
+  //   menu_image_url: Americano,
+  //   menu_name: "카페 라떼",
+  //   menu_description: "부드러운 우유 거품과 에스프레소.",
+  //   menu_price: 4900,
+  //   post_price: 4200,
+  //   people_count: 2,
+  //   is_active: true,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   expire_at: daysFromNow(30), 
+  //   total_offered_price: 0,
+  // },
+  // {
+  //   post_id: 103,
+  //   brand_id: 1,
+  //   brand_name: "스타벅스",
+  //   menu_image_url: Americano,
+  //   menu_name: "콜드브루",
+  //   menu_description: "진한 콜드브루의 풍미.",
+  //   menu_price: 5500,
+  //   post_price: 4800,
+  //   people_count: 3,
+  //   is_active: false,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   expire_at: daysFromNow(30), 
+  //   total_offered_price: 0,
+  // },
   {
-    post_id: 102,
-    brand_id: 2,
-    brand_name: "투썸플레이스",
-    menu_image_url: "https://s3.mock/menus/latte.jpg",
-    menu_name: "카페 라떼",
-    menu_description: "부드러운 우유 거품과 에스프레소.",
-    menu_price: 4900,
-    post_price: 4200,
+    post_id: 104,
+    brand_id: 1,
+    brand_name: "스타벅스",
+    menu_image_url: Americano_Cake,
+    menu_name: "가나슈 케이크 + 아메리카노",
+    menu_description: "달콤한 가나슈 케이크와 시원한 아메리카노.",
+    menu_price: 4200,
+    post_price: 3500,
     people_count: 2,
     is_active: true,
     created_at: nowIso(),
     modified_at: nowIso(),
+    expire_at: daysFromNow(30), 
     total_offered_price: 0,
   },
   {
-    post_id: 103,
-    brand_id: 1,
-    brand_name: "스타벅스",
-    menu_image_url: "https://s3.mock/menus/coldbrew.jpg",
-    menu_name: "콜드브루",
-    menu_description: "진한 콜드브루의 풍미.",
-    menu_price: 5500,
-    post_price: 4800,
-    people_count: 3,
-    is_active: false,
+    post_id: 105,
+    brand_id: 6,
+    brand_name: "메가커피",
+    menu_image_url: Mega5000,
+    menu_name: "5000원권",
+    menu_description: "죠리퐁이 올라간 고소하고 달콤한 쉐이크.",
+    menu_price: 3900,
+    post_price: 3200,
+    people_count: 1,
+    is_active: true,
     created_at: nowIso(),
     modified_at: nowIso(),
+    expire_at: daysFromNow(30), 
     total_offered_price: 0,
   },
+  // {
+  //   post_id: 107,
+  //   brand_id: 1,
+  //   brand_name: "스타벅스",
+  //   menu_image_url: "https://s3.mock/menus/java_chip_frappuccino.jpg",
+  //   menu_name: "자바 칩 프라푸치노",
+  //   menu_description: "커피, 초콜릿, 자바칩의 환상적인 조화.",
+  //   menu_price: 6300,
+  //   post_price: 5500,
+  //   people_count: 2,
+  //   is_active: true,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   total_offered_price: 0,
+  // },
+  // {
+  //   post_id: 108,
+  //   brand_id: 2,
+  //   brand_name: "투썸플레이스",
+  //   menu_image_url: "https://s3.mock/menus/strawberry_peach_frappe.jpg",
+  //   menu_name: "스트로베리 피치 프라페",
+  //   menu_description: "딸기와 복숭아의 상큼한 만남.",
+  //   menu_price: 5800,
+  //   post_price: 5000,
+  //   people_count: 1,
+  //   is_active: false,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   total_offered_price: 0,
+  // },
+  // {
+  //   post_id: 109,
+  //   brand_id: 6,
+  //   brand_name: "공차",
+  //   menu_image_url: "https://s3.mock/menus/black_milk_tea.jpg",
+  //   menu_name: "블랙 밀크티",
+  //   menu_description: "공차의 베스트셀러, 쫀득한 펄과 함께.",
+  //   menu_price: 4500,
+  //   post_price: 4000,
+  //   people_count: 3,
+  //   is_active: true,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   total_offered_price: 0,
+  // },
+  // {
+  //   post_id: 110,
+  //   brand_id: 3,
+  //   brand_name: "이디야커피",
+  //   menu_image_url: "https://s3.mock/menus/toffee_nut_latte.jpg",
+  //   menu_name: "토피 넛 라떼",
+  //   menu_description: "달콤한 토피와 고소한 견과류의 풍미.",
+  //   menu_price: 4500,
+  //   post_price: 3800,
+  //   people_count: 1,
+  //   is_active: false,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   total_offered_price: 0,
+  // },
+  // {
+  //   post_id: 111,
+  //   brand_id: 4,
+  //   brand_name: "메가커피",
+  //   menu_image_url: "https://s3.mock/menus/cube_latte.jpg",
+  //   menu_name: "큐브라떼",
+  //   menu_description: "커피 얼음으로 끝까지 진하게 즐기는 라떼.",
+  //   menu_price: 4200,
+  //   post_price: 3700,
+  //   people_count: 2,
+  //   is_active: true,
+  //   created_at: nowIso(),
+  //   modified_at: nowIso(),
+  //   total_offered_price: 0,
+  // },
 ];
 
 export const toSummary = (r: PostRecord): PostSummaryWire => ({
+  post_id: r.post_id,
+  brand_id: r.brand_id,
+  brand_name: r.brand_name,
   menu_image_url: r.menu_image_url,
   menu_name: r.menu_name,
-  brand_name: r.brand_name,
   menu_price: r.menu_price,
   post_price: r.post_price,
+  created_at: r.created_at,
+  expire_at: r.expire_at,                    
+  discount_rate: r.menu_price > 0 ? (r.menu_price - r.post_price) / r.menu_price : 0,
 });
 
 export const toDetail = (r: PostRecord): PostDetailWire => ({
@@ -117,6 +255,7 @@ export const toDetail = (r: PostRecord): PostDetailWire => ({
   is_active: r.is_active,
   created_at: r.created_at,
   modified_at: r.modified_at,
+  expire_at: r.expire_at,     
   total_offered_price: r.total_offered_price,
 });
 
