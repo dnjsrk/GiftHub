@@ -248,18 +248,32 @@ const TradeRegistPage: React.FC = () => {
 
         {/* 시세보기 */}
         <section className="mt-10">
-          <Accordion defaultOpen className="mt-2">
-            {/* 상단 현재가/날짜 */}
-            <div className="mb-2">
-              <div className="text-[14px] text-[var(--text-3)]">2025.09.09</div>
-              <div className="title-3 text-[var(--primary)]">3,800</div>
-            </div>
-
-            {/* 구분선 */}
-            <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
-
-            {/* 차트 */}
-            <PriceChart />
+          <Accordion
+            defaultOpen
+            className="mt-2"
+            renderSummary={(open) =>
+              // 아코디언 열림 상태에 따라 다르게
+              open ? (
+                <div className="flex items-baseline gap-2">
+                  <div className="text-[14px] text-[var(--text-3)]">
+                    2025.09.09
+                  </div>
+                  <div className="title-3 text-[var(--primary)]">3,800</div>
+                </div>
+              ) : (
+                <span>
+                  2025.09.09 ·{' '}
+                  <span className="title-3 text-[var(--primary)]">3,800</span>
+                </span>
+              )
+            }
+          >
+            <>
+              {/* 구분선 */}
+              <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
+              {/* 차트 */}
+              <PriceChart />
+            </>
           </Accordion>
         </section>
       </main>
