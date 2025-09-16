@@ -1,3 +1,4 @@
+import UsedMark from '../wallet/UsedMark';
 import Button from './Button';
 
 type MyGifticonItemProps = {
@@ -7,6 +8,7 @@ type MyGifticonItemProps = {
   expires_at: string;
   image_url: string;
   onClick?: () => void;
+  selected?: string; // 추가: 상태에 따라 버튼 상태 변경
 };
 
 const formatDate = (dateStr: string) => {
@@ -23,16 +25,21 @@ const MyGifticonItem = ({
   expires_at,
   image_url,
   onClick,
+  selected,
 }: MyGifticonItemProps) => {
   return (
-    <div className="flex flex-col items-start p-s gap-xs bg-3 radius-s w-full">
+    <div className="flex flex-col items-start p-s gap-xs bg-3 radius-s w-full relative">
       {/* 이미지 */}
       <img
         src={image_url}
         alt={title}
         className="w-full h-[106px] object-cover radius-s"
       />
-
+      {selected === 'used' && (
+        <div className="absolute top-4 right-4 z-10 pointer-events-none">
+          <UsedMark />
+        </div>
+      )}
       {/* 브랜드명 */}
       <div className="label-s text-1">{brand}</div>
 
@@ -46,14 +53,17 @@ const MyGifticonItem = ({
       </div>
 
       <div className="w-full flex justify-center pt-2">
-        <Button
-          variant="primary"
-          size="s"
-          className="w-[150px] font-light"
-          onClick={onClick}
-        >
-          바로가기
-        </Button>
+        {selected !== 'used' && (
+          <Button
+            variant="primary"
+            size="s"
+            className="w-[150px] font-light"
+            onClick={onClick}
+            children={
+              selected === 'available' ? '판매하러가기' : '가격수정하기'
+            }
+          />
+        )}
       </div>
     </div>
   );
