@@ -3,7 +3,6 @@ import React from "react";
 import type { PostSummaryWire } from "@/api/trade";
 
 type Props = {
-  /** /api/posts 아이템 그대로 */
   item: PostSummaryWire;
   /**
    * 메인: "brand"  → 브랜드명 노출
@@ -28,7 +27,7 @@ function TradeGifticonItem({
     brand_name,
     menu_price,
     post_price,
-    expire_at,     // ✅ 유효기간은 item에서 바로 사용
+    expire_at,
   } = item;
 
   // 할인율 계산
@@ -55,18 +54,22 @@ function TradeGifticonItem({
 
   return (
     <div
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      aria-disabled={disabled}
-      onClick={disabled ? undefined : onClick}
-      onKeyDown={handleKeyDown}
-      className={[
-        "flex items-center gap-4 p-3 rounded-2xl bg-white shadow-sm", // ✅ border 제거 (회색선 방지)
-        "transition [touch-action:manipulation] focus:outline-none focus:ring-2 focus:ring-emerald-300",
-        disabled ? "opacity-60 pointer-events-none" : "active:scale-[0.99]",
-        className,
-      ].join(" ")}
-    >
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        onClick={disabled ? undefined : onClick}
+        onKeyDown={handleKeyDown}
+        className={[
+          "flex items-center gap-4 p-3 rounded-2xl bg-white shadow-sm",
+          "transition-transform duration-200 [touch-action:manipulation]",
+          "focus:outline-none focus:ring-2 focus:ring-emerald-300",
+          disabled
+            ? "opacity-60 pointer-events-none"
+            : "active:scale-[0.99] hover:scale-[1.02]", 
+          className,
+        ].join(" ")}
+      >
+
       {/* 썸네일 */}
       <div className="w-20 h-20 rounded-2xl bg-emerald-50 ring-1 ring-emerald-100 overflow-hidden grid place-items-center shrink-0">
         <img
