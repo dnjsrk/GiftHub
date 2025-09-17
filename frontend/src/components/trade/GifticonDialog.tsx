@@ -108,13 +108,16 @@ const GifticonDialog: React.FC<Props> = ({ open, onOpenChange }) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] p-0 pt-2 pb-6 w-[360px]">
         <DialogHeader>
-          <DialogTitle className="label-l text-1 my-4">
+          <DialogTitle className="flex justify-center label-l text-1 my-4">
             사용 가능한 기프티콘
           </DialogTitle>
         </DialogHeader>
 
         {/* 리스트 */}
-        <div className="h-[500px] overflow-y-scroll" ref={scrollRef}>
+        <div
+          className="h-[500px] overflow-y-scroll scrollbar-hide"
+          ref={scrollRef}
+        >
           <div className="px-[12px] grid grid-cols-2 gap-[16px]">
             {items.map((g) => (
               <MyGifticonItem

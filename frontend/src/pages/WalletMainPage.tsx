@@ -170,7 +170,10 @@ const WalletMainPage = () => {
           onClick={() => setSelected('used')}
         />
       </div>
-      <div className="h-[700px] overflow-y-scroll" ref={scrollRef}>
+      <div
+        className="h-[700px] overflow-y-scroll scrollbar-hide"
+        ref={scrollRef}
+      >
         <div className="px-[12px] grid grid-cols-2 gap-[16px]">
           {items.map((g) => {
             return (

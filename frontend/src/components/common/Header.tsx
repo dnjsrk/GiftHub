@@ -1,4 +1,4 @@
-import { ArrowLeft, Menu, Bell, CirclePlus, Wallet } from 'lucide-react';
+import { ArrowLeft, UserRound, Bell, CirclePlus, Wallet } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
 
@@ -64,7 +64,7 @@ export default function Header() {
             onClick={() => (isQuick ? nav('/mypage') : nav('/alert'))}
             className="w-8 h-8 flex items-center justify-center"
           >
-            {isQuick ? <Menu size={22} /> : <Bell size={22} />}
+            {isQuick ? <UserRound size={22} /> : <Bell size={22} />}
           </button>
         )}
       </div>
