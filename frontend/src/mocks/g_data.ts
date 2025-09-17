@@ -1,0 +1,90 @@
+import type { PostWire } from '@/api/trade';
+import { myGifticonsMock, type GifticonApiItem } from './data';
+
+type UserRecord = {
+  user_id: number;
+  nickname: string;
+};
+
+export type PostRecord = {
+  post_id: number;
+  brand_id: number;
+  brand_name: string;
+  menu_image_url: string;
+  menu_name: string;
+  menu_description: string;
+  menu_price: number;
+  post_price: number;
+  people_count: number;
+  is_active: boolean;
+  created_at: string;
+  modified_at: string;
+  total_offered_price: number;
+};
+
+const nowIso = () => new Date().toISOString();
+
+// 데모 유저/기프티콘 저장소
+export const usersStore: UserRecord[] = [{ user_id: 1, nickname: '응가' }];
+export const postRecordsRef: PostRecord[] = [];
+let postPk = 2000;
+
+// 인증 유저 확인
+export const resolveUserFromAuth = (
+  authHeader: string | null,
+): UserRecord | null => {
+  if (!authHeader) return null;
+  return usersStore.find((u) => u.user_id === 1) ?? null;
+};
+
+export const toWire = (rec: PostRecord): PostWire => ({
+  post_id: rec.post_id,
+  menu_image_url: rec.menu_image_url,
+  menu_name: rec.menu_name,
+  menu_description: rec.menu_description,
+  menu_price: rec.menu_price,
+  post_price: rec.post_price,
+  people_count: rec.people_count,
+  is_active: rec.is_active,
+  created_at: rec.created_at,
+  modified_at: rec.modified_at,
+  total_offered_price: rec.total_offered_price,
+});
+
+// gifticon → post 생성
+export const makePostFromGifticon = (
+  userId: number,
+  gifticonId: number,
+  postPrice: number,
+): PostWire => {
+  // 사용자 조회
+  const user = usersStore.find((u) => u.user_id === userId);
+  if (!user) throw new Error('사용자를 찾을 수 없습니다.');
+
+  // 기프티콘 조회
+  const gifticon: GifticonApiItem | undefined = myGifticonsMock.available.find(
+    (g) => g.id === gifticonId,
+  );
+  if (!gifticon) throw new Error('기프티콘을 찾을 수 없습니다.');
+
+  // 거래글 등록
+  const createdAt = nowIso();
+  const record: PostRecord = {
+    post_id: ++postPk,
+    brand_id: gifticon.brand_id,
+    brand_name: gifticon.brand_name,
+    menu_image_url: gifticon.image_url,
+    menu_name: gifticon.title,
+    menu_description: gifticon.description ?? '',
+    menu_price: gifticon.price,
+    post_price: postPrice,
+    people_count: 1,
+    is_active: true,
+    created_at: createdAt,
+    modified_at: createdAt,
+    total_offered_price: 0,
+  };
+
+  postRecordsRef.push(record);
+  return toWire(record);
+};

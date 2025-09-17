@@ -1,0 +1,150 @@
+import React, { useState } from 'react';
+import MyGifticonItem from '../common/MyGifticonItem';
+
+export type Gifticon = {
+  id: number;
+  image_url: string;
+  brand: string;
+  title: string;
+  expires_at: string;
+};
+
+type MyFavoriteModalProps = {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  items: Gifticon[];
+  title?: string;
+  onItemClick?: (g: Gifticon) => void;
+};
+
+const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
+  open,
+  setOpen,
+  items,
+  title = '내 즐겨찾기',
+  onItemClick,
+}) => {
+  const [startY, setStartY] = useState(0);
+  const [currentY, setCurrentY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // 터치 시작: 시작 Y 기록 + 드래깅 시작
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setStartY(e.touches[0].clientY);
+    setIsDragging(true);
+  };
+
+  // 터치 이동: 현재 Y 갱신
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging) return;
+    setCurrentY(e.touches[0].clientY);
+  };
+
+  // 터치 종료: 이동 거리에 따라 열기/닫기 결정
+  const handleTouchEnd = () => {
+    if (!isDragging) return;
+
+    const deltaY = startY - currentY;
+
+    if (deltaY > 50) {
+      // 위로 드래그하면 모달 열기
+      setOpen(true);
+    } else if (deltaY < -50) {
+      // 아래로 드래그하면 모달 닫기
+      setOpen(false);
+    }
+
+    setIsDragging(false);
+  };
+
+  // 마우스 다운: 시작 Y 기록 + 드래깅 시작
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setStartY(e.clientY);
+    setIsDragging(true);
+  };
+
+  // 마우스 이동: 현재 Y 갱신
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    setCurrentY(e.clientY);
+  };
+
+  // 마우스 업: 이동 거리에 따라 열기/닫기 결정
+  const handleMouseUp = () => {
+    if (!isDragging) return;
+
+    const deltaY = startY - currentY;
+
+    if (deltaY > 50) {
+      setOpen(true);
+    } else if (deltaY < -50) {
+      setOpen(false);
+    }
+
+    setIsDragging(false);
+  };
+
+  return (
+    <>
+      <div
+        className={`fixed bottom-0 left-1/2 transform -translate-x-1/2 bg-white rounded-t-3xl px-6 pt-8 pb-6 transition-all duration-500 ease-out ${
+          open ? 'translate-y-0 shadow-2xl' : 'translate-y-[30vh]'
+        }`}
+        style={{
+          height: 'calc(100vh - 20vh)',
+          maxHeight: '90vh',
+          width: '100%',
+          maxWidth: '412px',
+        }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="favorite-modal-title"
+      >
+        {/* 손잡이 */}
+        <div className="flex justify-center mb-4 cursor-pointer">
+          <div className="w-12 h-1 bg-gray-300 rounded-full" />
+        </div>
+
+        {/* 헤더 */}
+        <h2
+          id="favorite-modal-title"
+          className="text-gray-700 text-lg font-medium mb-6"
+        >
+          {title}
+        </h2>
+
+        {/* 찔러보기한 상품들 */}
+        <div className="overflow-y-auto h-[calc(100%-80px)]">
+          {items.length === 0 ? (
+            <div className="text-2 body-2 text-center py-10">
+              즐겨찾기한 기프티콘이 없어요
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 pb-6">
+              {items.map((g) => (
+                <MyGifticonItem
+                  key={g.id}
+                  id={g.id}
+                  image_url={g.image_url}
+                  brand={g.brand}
+                  title={g.title}
+                  expires_at={g.expires_at}
+                  onClick={() => onItemClick?.(g)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default MyFavoriteModal;

@@ -1,0 +1,300 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import Button from '@/components/common/Button';
+import Accordion from '@/components/trade/Accordion';
+import PriceChart from '@/components/trade/PriceChart';
+import GifticonDialog from '@/components/trade/GifticonDialog';
+
+// 보관함 -> 판매 등록/수정 이동 시 사용
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
+import { createPost, fetchPostDetail } from '@/api/trade';
+
+type LocationState = {
+  gifticon?: MyGifticonsWire;
+  from?: GifticonStatus; // 'available' | 'for_sale' | 'used'
+};
+// 보관함 -> 판매 등록/수정 이동 시 사용
+
+const TradeRegistPage: React.FC = () => {
+  const [aiHelp, setAiHelp] = useState(false);
+  const [title, setTitle] = useState('');
+  const [price, setPrice] = useState('');
+  const [open, setOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [gifticonId, setGifticonId] = useState<number | null>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const nav = useNavigate();
+  const { state } = useLocation() as { state?: LocationState };
+  const { postId } = useParams();
+
+  const mode: 'create' | 'edit' = postId ? 'edit' : 'create';
+  const gifticon = state?.gifticon;
+
+  const getJwt = () => localStorage.getItem('jwt') ?? '';
+
+  // 수정: 서버에서 상세 조회
+  useEffect(() => {
+    let cancelled = false;
+
+    const boot = async () => {
+      try {
+        if (mode === 'edit') {
+          setLoading(true);
+          const idNum = Number(postId);
+          if (Number.isNaN(idNum)) {
+            setError('잘못된 게시글 ID입니다.');
+            return;
+          }
+          const detail = await fetchPostDetail(idNum);
+          if (cancelled) return;
+
+          setTitle(detail.menu_name ?? '');
+          setPrice(detail.post_price != null ? String(detail.post_price) : '');
+          setImageUrl(detail.menu_image_url ?? '');
+          setGifticonId(null);
+        } else {
+          // 등록: 보관함에서 넘어온 state가 있으면 기본값 세팅
+          if (gifticon) {
+            setTitle(gifticon.title ?? '');
+            setPrice('');
+            setImageUrl(gifticon.image_url ?? '');
+            setGifticonId(gifticon.id);
+          } else {
+            setTitle('');
+            setPrice('');
+            setImageUrl('');
+            setGifticonId(null);
+          }
+        }
+      } catch (e: any) {
+        setError(e?.message ?? '로딩 중 오류가 발생했습니다.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, postId, gifticon]);
+
+  // 모달에서 선택
+  const handleSelect = (g: MyGifticonsWire) => {
+    setTitle(g.title);
+    setImageUrl(g.image_url);
+    setGifticonId(g.id);
+    setOpen(false);
+  };
+
+  // 숫자만 허용(소수점 X)
+  const handlePriceChange = (v: string) => {
+    const digits = v.replace(/[^\d]/g, '');
+    setPrice(digits);
+  };
+
+  const canSubmit = useMemo(() => {
+    if (mode === 'edit') return false;
+    if (!title.trim()) return false;
+    if (!imageUrl.trim()) return false;
+    if (!gifticonId) return false;
+    const n = Number(price);
+    if (!Number.isInteger(n) || n <= 0) return false;
+    return true;
+  }, [mode, title, price, imageUrl, gifticonId]);
+
+  const onSubmit = async () => {
+    if (!canSubmit) return;
+    const jwt = getJwt();
+    // if (!jwt) {
+    //   alert('로그인이 필요합니다.');
+    //   return;
+    // }
+    try {
+      setSubmitting(true);
+      const body = {
+        gifticon_id: gifticonId!,
+        price: Number(price),
+      };
+      const res = await createPost(body, jwt);
+      alert('등록 성공! 게시글 ID: ' + res.post_id);
+      nav(`/trade/regist/${res.post_id}`, { replace: true });
+    } catch (e: any) {
+      alert(e?.message ?? '등록 중 오류가 발생했습니다.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white p-4">
+        로딩 중…
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white p-4">
+        오류: {error}
+        <div className="mt-4">
+          <Button variant="tertiary" onClick={() => nav(-1)}>
+            돌아가기
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  // 보관함 -> 판매 등록/수정 이동 시 사용
+
+  return (
+    <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white">
+      <main className="space-y-6 p-4">
+        {/* AI 도움 받기 */}
+        <div className="flex items-center justify-between radius-l border border-[var(--primary)] px-4 py-2">
+          <span className="text-1">AI 도움 받기</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={aiHelp}
+            onClick={() => setAiHelp((v) => !v)}
+            className={`relative h-[30px] w-[50px] rounded-full transition-colors ${
+              aiHelp ? 'bg-[var(--primary)]' : 'bg-gray-400'
+            }`}
+          >
+            <span
+              className={`absolute top-1/2 h-[26px] w-[26px] -translate-y-1/2 rounded-full border border-[#E8EEF2] bg-white transition-all ${
+                aiHelp ? 'left-[22px]' : 'left-[2px]'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* 판매 물건 이미지 업로드 */}
+        <section className="space-y-2 flex flex-col">
+          <label className="text-[12px] text-black/90">
+            {mode === 'edit' ? '판매 물건(수정)' : '판매 물건(등록)'}
+          </label>
+
+          {/* 기프티콘 다이얼로그 */}
+          <GifticonDialog
+            open={open}
+            onOpenChange={setOpen}
+            onSelect={handleSelect}
+          />
+
+          <div className="m-3 radius-s p-2 inline-block">
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt="상품 이미지"
+                className="h-[200px] w-[200px] object-cover radius-s"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="grid h-[60px] w-[60px] place-content-center radius-s border border-[var(--divider-1)] bg-[var(--green-50)]"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24">
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke="#464A4D"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* 제목 입력 */}
+        <section className="space-y-2">
+          <label className="block text-[12px] text-black/90">제목</label>
+          <div className="radius-l border border-[var(--divider-2)] px-3 py-2">
+            {/* input 영역에 대해 selected === 'available' 일 경우 prop로 넘겨받은 title:string or selected === 'for_sale'일 경우 호출해서 받은 menu_name: string을 value값으로 넣어줌 */}
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="제목을 입력해주세요"
+              className="w-full bg-transparent text-[16px] leading-6 placeholder:text-[#757B80] focus:outline-none"
+            />
+          </div>
+        </section>
+
+        {/* 가격 입력 */}
+        <section className="space-y-2">
+          <label className="block text-[12px] text-black/90">가격</label>
+          <div className="radius-l border border-[var(--divider-2)] px-3 py-2">
+            {/* input 영역에 대해 selected === 'for_sale'일 경우 호출해서 받은 post_price:number값을 value값으로 넣어줌 */}
+            <input
+              inputMode="numeric"
+              value={price}
+              onChange={(e) => handlePriceChange(e.target.value)}
+              placeholder="가격을 입력해주세요"
+              className="w-full bg-transparent text-[16px] placeholder:text-[var(--text-3)] focus:outline-none"
+            />
+          </div>
+        </section>
+
+        {/* 시세보기 */}
+        <section className="mt-10">
+          <Accordion
+            defaultOpen
+            className="mt-2"
+            renderSummary={(open) =>
+              // 아코디언 열림 상태에 따라 다르게
+              open ? (
+                <div className="flex items-baseline gap-2">
+                  <div className="text-[14px] text-[var(--text-3)]">
+                    2025.09.09
+                  </div>
+                  <div className="title-3 text-[var(--primary)]">3,800</div>
+                </div>
+              ) : (
+                <span>
+                  2025.09.09 ·{' '}
+                  <span className="title-3 text-[var(--primary)]">3,800</span>
+                </span>
+              )
+            }
+          >
+            <>
+              {/* 구분선 */}
+              <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
+              {/* 차트 */}
+              <PriceChart />
+            </>
+          </Accordion>
+        </section>
+      </main>
+
+      {/* 하단 버튼 */}
+      <div className="flex gap-6 justify-center mt-6">
+        <Button variant="tertiary" size="l" className="w-[160px]">
+          임시저장
+        </Button>
+        <Button
+          variant="primary"
+          size="l"
+          className="w-[160px]"
+          disabled={!canSubmit || submitting}
+          onClick={onSubmit}
+        >
+          {submitting
+            ? '처리 중...'
+            : mode === 'edit'
+              ? '수정하기(비활성)'
+              : '등록하기'}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export default TradeRegistPage;
