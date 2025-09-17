@@ -4,9 +4,8 @@ import UseCheckBtn from '@components/main/UseCheckBtn';
 export type GiftCard = {
   id: number;
   name: string;
-  price: number;
-  imageUrl: string;
-  barcode: string;
+  price?: number;
+  imageUrl?: string;
   isUsed?: boolean;
 };
 
@@ -339,10 +338,10 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
             </div>
 
             {/* 바코드(예시) */}
-            <div className="mt-4 h-[54px] w-full rounded-md bg-[repeating-linear-gradient(90deg,#000_0_2px,#fff_2px_4px)]" />
+            {/* <div className="mt-4 h-[54px] w-full rounded-md bg-[repeating-linear-gradient(90deg,#000_0_2px,#fff_2px_4px)]" />
             <div className="mt-1 text-center text-[12px] tracking-[0.2em] text-gray-600">
               {current.barcode}
-            </div>
+            </div> */}
           </div>
         )}
       </section>

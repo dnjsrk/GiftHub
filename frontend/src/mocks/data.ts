@@ -339,7 +339,7 @@ export const myGifticonsMock: Record<
   for_sale: [
     {
       id: 31,
-      post_id: 1,
+      post_id: 101,
       image_url: americano,
       brand: '스타벅스 판매중31',
       brand_id: 1,
@@ -351,7 +351,7 @@ export const myGifticonsMock: Record<
     },
     {
       id: 32,
-      post_id: 2,
+      post_id: 104,
       image_url: americano,
       brand: '스타벅스 판매중32',
       brand_id: 1,
@@ -363,7 +363,7 @@ export const myGifticonsMock: Record<
     },
     {
       id: 33,
-      post_id: null,
+      post_id: 105,
       image_url: americano,
       brand: '스타벅스 판매중33',
       brand_id: 1,
@@ -948,34 +948,7 @@ export const notificationsMock = [
 
 // 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
 // /api/posts/{post_id}
-export const singleTradeDetailMock = [
-  {
-    post_id: 1,
-    menu_image_url: americano,
-    menu_name: '스타벅스 아메리카노',
-    menu_description: '진한 에스프레소와 뜨거운 물의 조화',
-    menu_price: 4500,
-    post_price: 4000,
-    people_count: 5,
-    is_active: true,
-    created_at: '2024-01-15T10:30:00',
-    modified_at: '2024-01-15T10:30:00',
-    total_offered_price: 0,
-  },
-  {
-    post_id: 2,
-    menu_image_url: americano,
-    menu_name: '스타벅스 아메리카노',
-    menu_description: '진한 에스프레소와 뜨거운 물의 조화',
-    menu_price: 4500,
-    post_price: 3800,
-    people_count: 5,
-    is_active: true,
-    created_at: '2024-01-15T10:30:00',
-    modified_at: '2024-01-15T10:30:00',
-    total_offered_price: 0,
-  },
-];
+// 호정이가 작성해놓은 목데이터 사용하는 것으로 통일
 
 // 거래글 / 조수인 / 거래글 수정 / PUT 요청
 // /api/posts/{post_id}

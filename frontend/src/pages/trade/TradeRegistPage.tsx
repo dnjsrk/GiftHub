@@ -6,12 +6,8 @@ import GifticonDialog from '@/components/trade/GifticonDialog';
 
 // 보관함 -> 판매 등록/수정 이동 시 사용
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
-import {
-  fetchSingleTradeDetail,
-  type MyGifticonsWire,
-  type GifticonStatus,
-} from '@/api/wallet';
-import { createPost } from '@/api/trade';
+import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
+import { createPost, fetchPostDetail } from '@/api/trade';
 
 type LocationState = {
   gifticon?: MyGifticonsWire;
@@ -53,7 +49,7 @@ const TradeRegistPage: React.FC = () => {
             setError('잘못된 게시글 ID입니다.');
             return;
           }
-          const detail = await fetchSingleTradeDetail(idNum);
+          const detail = await fetchPostDetail(idNum);
           if (cancelled) return;
 
           setTitle(detail.menu_name ?? '');

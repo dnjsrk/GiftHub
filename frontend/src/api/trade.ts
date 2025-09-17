@@ -19,13 +19,12 @@ export type PostSummaryWire = {
   brand_name: string;
   menu_image_url: string;
   menu_name: string;
-  menu_price: number;   // 원가
-  post_price: number;   // 판매가 (가격순 기준)
-  created_at: string;   // 최신순 기준
-  expire_at: string;  // 임박순 쓰려면 나중에 추가
+  menu_price: number; // 원가
+  post_price: number; // 판매가 (가격순 기준)
+  created_at: string; // 최신순 기준
+  expire_at: string; // 임박순 쓰려면 나중에 추가
   discount_rate?: number; // 추천순 가중치(없으면 내부에서 계산)
 };
-
 
 // Trade/조수인/거래글 상세 조회 / GET요청
 // /api/posts/{post_id}
@@ -115,19 +114,18 @@ export async function fetchPosts(): Promise<PostSummaryWire[]> {
 
 // Trade/조수인/브랜드별 거래글 조회 / GET요청
 // /api/posts/brand/{brandId}?sort=latest|recommended|price|expireSoon
-export type SortKey = "latest" | "recommended" | "price" | "expireSoon";
+export type SortKey = 'latest' | 'recommended' | 'price' | 'expireSoon';
 
 export async function fetchPostsByBrand(
   brandId: number,
-  sort: SortKey = "latest",
+  sort: SortKey = 'latest',
 ): Promise<PostSummaryWire[]> {
   const res = await axios.get<ApiRes<{ items: PostSummaryWire[] }>>(
     `/api/posts/brand/${brandId}`,
-    { params: { sort } }
+    { params: { sort } },
   );
   if (!res.data.success) throw new Error(res.data.message);
   return res.data.data.items;
-  
 }
 
 // Trade/조수인/거래글 상세 조회 / GET요청

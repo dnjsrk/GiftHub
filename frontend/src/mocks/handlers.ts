@@ -19,7 +19,6 @@ import {
   userProfileMock,
   forkMock,
   userBalanceMock,
-  singleTradeDetailMock,
 } from './data';
 
 // MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
@@ -127,6 +126,16 @@ export const handlers = [
       status: 'OK',
       message: '전체 기프티콘 개수 조회에 성공했습니다.',
       data: gifticonTotalCountMock,
+    });
+  }),
+
+  // 알림 / 장준우 / 알림 목록 조회 / GET요청
+  // /api/notifications
+  http.get('/api/notifications', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '알림 목록 조회 성공',
+      data: notificationsMock, // satisfies NotificationWire[]
     });
   }),
 

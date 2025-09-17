@@ -8,6 +8,8 @@ import {
   type MyGifticonsWire,
 } from '@/api/wallet';
 import { useNavigate } from 'react-router-dom';
+import { useOverlayStore } from '@/stores/useOverlayStore';
+import WalletRegistModal from '@/components/wallet/WalletRegistModal';
 
 const STATUS_LIST = ['available', 'for_sale', 'used'] as const;
 type Status = (typeof STATUS_LIST)[number];
@@ -23,6 +25,8 @@ const WalletMainPage = () => {
   const [canUse, setCanUse] = useState(0);
   const [forSale, setForSale] = useState(0);
   const [usedAlready, setUsedAlready] = useState(0);
+
+  const { walletRegistOpen, setWalletRegistOpen } = useOverlayStore();
 
   const nav = useNavigate();
 
@@ -204,6 +208,10 @@ const WalletMainPage = () => {
           </div>
         </div>
       </div>
+      <WalletRegistModal
+        open={walletRegistOpen}
+        onOpenChange={setWalletRegistOpen}
+      />
     </section>
   );
 };
