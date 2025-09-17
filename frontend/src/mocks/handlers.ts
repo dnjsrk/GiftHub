@@ -8,7 +8,7 @@ import {
   toDetail,
   makeFork,
   makeOrder,
-} from "@/mocks/h_data";
+} from '@/mocks/h_data';
 import { makePostFromGifticon, resolveUserFromAuth } from './g_data';
 import {
   testMock,
@@ -19,7 +19,6 @@ import {
   userProfileMock,
   forkMock,
   userBalanceMock,
-  singleTradeDetailMock,
 } from './data';
 
 // MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
@@ -130,6 +129,16 @@ export const handlers = [
     });
   }),
 
+  // 알림 / 장준우 / 알림 목록 조회 / GET요청
+  // /api/notifications
+  http.get('/api/notifications', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '알림 목록 조회 성공',
+      data: notificationsMock, // satisfies NotificationWire[]
+    });
+  }),
+
   // 가격 찔러보기/장준우/가격 찔러보기 수락, 거절 개발 예정 (스켈레톤임)
   http.post('/api/notifications/:id/:action', ({ params }) => {
     // action: 'accept' | 'reject' 등
@@ -139,7 +148,6 @@ export const handlers = [
       data: null,
     });
   }),
-
 
   // ──────────────────────────────────────────────
   // Trade/오승언/브랜드 조회 / GET요청
@@ -227,11 +235,11 @@ export const handlers = [
   http.post('/api/posts', async ({ request }) => {
     const authHeader = request.headers.get('Authorization');
     const user = resolveUserFromAuth(authHeader);
-    
+
     if (!user) {
       return HttpResponse.json(
         { status: 401, message: '인증이 필요합니다.', data: null },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -240,22 +248,31 @@ export const handlers = [
 
     if (!Number.isFinite(gifticon_id) || !Number.isFinite(price)) {
       return HttpResponse.json(
-        { status: 400, message: 'gifticon_id와 price가 필요합니다.', data: null },
-        { status: 400 }
+        {
+          status: 400,
+          message: 'gifticon_id와 price가 필요합니다.',
+          data: null,
+        },
+        { status: 400 },
       );
     }
 
     try {
-      const post = makePostFromGifticon(user.user_id, Number(gifticon_id), Number(price));
+      const post = makePostFromGifticon(
+        user.user_id,
+        Number(gifticon_id),
+        Number(price),
+      );
       return HttpResponse.json(
         { status: 201, message: '거래글 등록에 성공하였습니다.', data: post },
-        { status: 201 }
+        { status: 201 },
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : '거래글 등록에 실패했습니다.';
+      const message =
+        error instanceof Error ? error.message : '거래글 등록에 실패했습니다.';
       return HttpResponse.json(
         { status: 400, message, data: null },
-        { status: 400 }
+        { status: 400 },
       );
     }
   }),

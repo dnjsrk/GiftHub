@@ -66,34 +66,35 @@ export async function fetchMyGifticonCounts(): Promise<MyGifticonCountsWire> {
 
 // 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
 // /api/posts/{post_id}
+// 호정이가 만든 trade.ts에서 fetchPostDetail 요청을 끌어다 사용하는 것으로 변경
 
-export type SingleTradeDetailWire = {
-  post_id: number;
-  menu_image_url: string;
-  menu_name: string;
-  menu_description: string;
-  menu_price: number;
-  post_price: number;
-  people_count: number;
-  is_active: boolean;
-  created_at: string;
-  modified_at: string;
-  total_offered_price: number;
-};
+// export type SingleTradeDetailWire = {
+//   post_id: number;
+//   menu_image_url: string;
+//   menu_name: string;
+//   menu_description: string;
+//   menu_price: number;
+//   post_price: number;
+//   people_count: number;
+//   is_active: boolean;
+//   created_at: string;
+//   modified_at: string;
+//   total_offered_price: number;
+// };
 
-type TradeDetailResponse = {
-  status: 'OK' | 'ERROR';
-  message: string;
-  data: SingleTradeDetailWire | null;
-};
+// type TradeDetailResponse = {
+//   status: 'OK' | 'ERROR';
+//   message: string;
+//   data: SingleTradeDetailWire | null;
+// };
 
-export async function fetchSingleTradeDetail(
-  post_id: number,
-): Promise<SingleTradeDetailWire> {
-  const res = await axios.get<TradeDetailResponse>(`/api/posts/${post_id}`);
+// export async function fetchSingleTradeDetail(
+//   post_id: number,
+// ): Promise<SingleTradeDetailWire> {
+//   const res = await axios.get<TradeDetailResponse>(`/api/posts/${post_id}`);
 
-  if (res.data.status !== 'OK' || !res.data.data) {
-    throw new Error(res.data.message || 'fetchSingleTradeDetail failed');
-  }
-  return res.data.data;
-}
+//   if (res.data.status !== 'OK' || !res.data.data) {
+//     throw new Error(res.data.message || 'fetchSingleTradeDetail failed');
+//   }
+//   return res.data.data;
+// }

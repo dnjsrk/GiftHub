@@ -1,75 +1,82 @@
-import React, { useState } from 'react';
-import * as api from '../api/index';
-import Button from '../components/common/Button';
-import { useNavigate } from 'react-router-dom';
-import DropdownFilter from '../components/common/DropdownFilter';
+import React, { useEffect, useState } from 'react';
+import GiftCarousel from '@/components/main/GiftCarousel';
+import { fetchMyGifticonCounts, fetchMyGifticons } from '@/api/wallet';
 
-// 필터 사용장소에서 해당 props를 넘겨줍니다.
-// 기본으로 컴포넌트에 동일한 배열이 들어가있습니다.
-const OPTIONS = ['최신순', '추천순', '가격순', '임박순'] as const;
+export type GiftCard = {
+  id: number;
+  image_url: string;
+  brand: string;
+  title: string;
+  expires_at: string;
+  post_id: number | null;
+};
+
+export type MyGifticonCountsWire = {
+  available: number;
+  for_sale: number;
+  used: number;
+};
 
 const MainPage = () => {
-  const [text, setText] = useState('초기상태');
-  // 선택된 필터 id를 설정하고 api호출 등에 활용합니다.
-  const [selectedFilterId, setSelectedFilterId] = useState<number | null>(null);
+  const [countAvailable, setCountAvailable] = useState(0);
+  const [cards, setCards] = useState<CarouselItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
 
-  const onClick = async () => {
-    const msg = await api.testCall();
-    setText(msg);
-  };
+  // 보관함 응답 → 캐러셀 아이템으로 매핑
+  const toCarouselItem = (g: MyGifticonsWire): CarouselItem => ({
+    id: g.id,
+    name: g.title, // title을 표시명으로
+    price: 0, // 가격 데이터가 없으니 0(또는 숨기려면 GiftCarousel에 optional 처리 권장)
+    imageUrl: g.image_url,
+    barcode: `GH-${String(g.id).padStart(8, '0')}`, // 임시 바코드(없으면 컴포넌트 optional 처리 추천)
+  });
 
-  const onClickParam = async (id: number) => {
-    const msg = await api.paramTestCall(id);
-    setText(msg);
-  };
+  useEffect(() => {
+    let cancelled = false;
 
-  const nav = useNavigate();
+    (async () => {
+      try {
+        setLoading(true);
+        // 두 API를 병렬 호출
+        const [counts, list] = await Promise.all([
+          fetchMyGifticonCounts(),
+          fetchMyGifticons({ status: 'available', limit: 5 }), // ← 오타 주의!
+        ]);
 
+        if (cancelled) return;
+
+        setCountAvailable(counts.available);
+        setCards(list.items.map(toCarouselItem));
+      } catch (e: any) {
+        if (!cancelled) setErr(e?.message ?? '로딩 실패');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   return (
-    <div>
-      mainPage
-      <section className="flex flex-col gap-2">
-        <button className="bg-amber-100" onClick={() => onClick()}>
-          api 호출 테스트
-        </button>
-        <button className="bg-red-100" onClick={() => onClickParam(1)}>
-          1번 api 호출 테스트
-        </button>
-        <button className="bg-blue-100" onClick={() => onClickParam(2)}>
-          2번 api 호출 테스트
-        </button>
-        <button className="bg-green-100" onClick={() => onClickParam(3)}>
-          3번 api 호출 테스트
-        </button>
+    <>
+      <section className="label-l p-m shadow-sm">
+        <p className="text-[#464a4d]">
+          기프티콘
+          <span className="text-[#25a36a] fw-700"> {countAvailable}장</span>
+        </p>
       </section>
-      <h1>{text}</h1>
-      <div className="flex flex-col gap-3">
-        <Button
-          variant="primary"
-          size="m"
-          className="w-[200px]"
-          onClick={() => {
-            nav('/trade/regist');
+      <div className="mx-auto w-full max-w-[420px]">
+        <GiftCarousel
+          items={cards}
+          onUse={(card) => {
+            // 사용처리 API 호출 or 상태 업데이트
+            console.log('사용처리:', card);
           }}
-          children="확인하기"
         />
-        <Button
-          variant="primary"
-          size="m"
-          className="w-[200px]"
-          onClick={() => {
-            nav('/wallet');
-          }}
-          children="보관소 가기"
-        />
-        <DropdownFilter
-          placement="right" //placement를 통해 필터가 어느 사이드에 위치할지 설정합니다.
-          options={OPTIONS} // 사용자가 정의한 옵션들을 넘겨줍니다.
-          onChangeIndex={(i) => setSelectedFilterId(i)} // 선택된 필터의 id를 부모로 전달합니다.
-        />
-        {selectedFilterId}
       </div>
-    </div>
+    </>
   );
 };
 
