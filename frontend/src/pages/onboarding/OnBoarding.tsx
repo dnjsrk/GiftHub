@@ -170,16 +170,30 @@ const OnBoarding: React.FC<Props> = () => {
           </div>
 
           {/* 버튼 */}
-          <Button
-            variant="primary"
-            size="l"
-            className="w-[350px]"
-            onClick={() => {
-              navigate('/');
-            }}
-          >
-            확인하기
-          </Button>
+          <div className="flex justify-between gap-[20px]">
+            <Button
+              variant="primary"
+              size="l"
+              className="w-[180px]"
+              onClick={() => {
+                navigate('/');
+              }}
+            >
+              확인하기
+            </Button>
+            <Button
+              variant="primary"
+              size="l"
+              className="w-[180px]"
+              onClick={() => {
+                window.location.assign(
+                  `${import.meta.env.VITE_SERVER_BASE_URL}/oauth2/authorization/ssafy`,
+                );
+              }}
+            >
+              로그인하기
+            </Button>
+          </div>
         </div>
       </footer>
     </div>

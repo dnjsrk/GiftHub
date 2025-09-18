@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { spring } from './client';
 
 type ApiRes<T> = { success: boolean; message: string; data: T };
 
@@ -29,7 +29,7 @@ export type UserBalance = {
 // 마이페이지/사용자 정보 조회 / GET요청
 // /api/user/profile
 export async function fetchUserProfile(): Promise<UserProfile> {
-  const res = await axios.get<ApiRes<UserProfile>>('/api/user/profile');
+  const res = await spring.get<ApiRes<UserProfile>>('/api/user/profile');
   if (!res.data || !('success' in res.data) || !res.data.success) {
     throw new Error(
       (res.data as { message?: string })?.message ?? 'fetchUserProfile failed',
@@ -41,7 +41,7 @@ export async function fetchUserProfile(): Promise<UserProfile> {
 // 마이페이지/찔러보기한 기프티콘 조회 / GET요청
 // /api/user/fork
 export async function fetchFork(): Promise<Fork[]> {
-  const res = await axios.get<ApiRes<Fork[]>>('/api/user/fork');
+  const res = await spring.get<ApiRes<Fork[]>>('/api/user/fork');
   if (!res.data || !('success' in res.data) || !res.data.success) {
     throw new Error(
       (res.data as { message?: string })?.message ??
@@ -54,7 +54,7 @@ export async function fetchFork(): Promise<Fork[]> {
 // 마이페이지/잔여금액 조회 / GET요청
 // /api/user/balance
 export async function fetchUserBalance(): Promise<UserBalance> {
-  const res = await axios.get<ApiRes<UserBalance>>('/api/user/balance');
+  const res = await spring.get<ApiRes<UserBalance>>('/api/user/balance');
   if (!res.data || !('success' in res.data) || !res.data.success) {
     throw new Error(
       (res.data as { message?: string })?.message ?? 'fetchUserBalance failed',
@@ -66,11 +66,11 @@ export async function fetchUserBalance(): Promise<UserBalance> {
 // 마이페이지/사용자 로그아웃 / POST요청
 // /api/auth/logout
 export async function logoutUser(): Promise<void> {
-  await axios.delete('/api/auth/logout');
+  await spring.delete('/api/auth/logout');
 }
 
 // 마이페이지/사용자 탈퇴 / DELETE요청
 // /api/auth/account
 export async function deleteUser(): Promise<void> {
-  await axios.delete('/api/auth/account');
+  await spring.delete('/api/auth/account');
 }

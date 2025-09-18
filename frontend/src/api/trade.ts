@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { spring } from './client';
 
 type ApiRes<T> = { success: boolean; message: string; data: T };
 
@@ -98,7 +98,8 @@ export type PostWire = {
 // Trade/오승언/브랜드 조회 / GET요청
 // /api/brands
 export async function fetchBrands(): Promise<BrandWire[]> {
-  const res = await axios.get<ApiRes<BrandWire[]>>('/api/brands');
+  const res = await spring.get<ApiRes<BrandWire[]>>('/api/brands');
+  console.log(res);
   if (!res.data.success) throw new Error(res.data.message);
   return res.data.data;
 }
@@ -107,7 +108,8 @@ export async function fetchBrands(): Promise<BrandWire[]> {
 // /api/posts
 export async function fetchPosts(): Promise<PostSummaryWire[]> {
   const res =
-    await axios.get<ApiRes<{ items: PostSummaryWire[] }>>('/api/posts');
+    await spring.get<ApiRes<{ items: PostSummaryWire[] }>>('/api/posts');
+  console.log(res.data.data.items);
   if (!res.data.success) throw new Error(res.data.message);
   return res.data.data.items;
 }
@@ -120,7 +122,7 @@ export async function fetchPostsByBrand(
   brandId: number,
   sort: SortKey = 'latest',
 ): Promise<PostSummaryWire[]> {
-  const res = await axios.get<ApiRes<{ items: PostSummaryWire[] }>>(
+  const res = await spring.get<ApiRes<{ items: PostSummaryWire[] }>>(
     `/api/posts/brand/${brandId}`,
     { params: { sort } },
   );
@@ -131,7 +133,7 @@ export async function fetchPostsByBrand(
 // Trade/조수인/거래글 상세 조회 / GET요청
 // /api/posts/{post_id}
 export async function fetchPostDetail(postId: number): Promise<PostDetailWire> {
-  const res = await axios.get<ApiRes<PostDetailWire>>(`/api/posts/${postId}`);
+  const res = await spring.get<ApiRes<PostDetailWire>>(`/api/posts/${postId}`);
   if (!res.data.success) throw new Error(res.data.message);
   return res.data.data;
 }
@@ -142,7 +144,7 @@ export async function createFork(
   postId: number,
   offeredPrice: number,
 ): Promise<ForkWire> {
-  const res = await axios.post<ApiRes<ForkWire>>('/api/forks', {
+  const res = await spring.post<ApiRes<ForkWire>>('/api/forks', {
     post_id: postId,
     offered_price: offeredPrice,
   });
@@ -156,7 +158,7 @@ export async function createOrder(
   postId: number,
   finalPrice: number,
 ): Promise<OrderWire> {
-  const res = await axios.post<ApiRes<OrderWire>>('/api/orders', {
+  const res = await spring.post<ApiRes<OrderWire>>('/api/orders', {
     post_id: postId,
     final_price: finalPrice,
   });
@@ -170,7 +172,7 @@ export async function createPost(
   body: CreatePostBody,
   jwt: string,
 ): Promise<PostWire> {
-  const res = await axios.post<ApiRes<PostWire>>('/api/posts', body, {
+  const res = await spring.post<ApiRes<PostWire>>('/api/posts', body, {
     headers: { Authorization: `Bearer ${jwt}` },
   });
   if (!res.data.success) throw new Error(res.data.message);
