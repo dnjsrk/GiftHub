@@ -72,29 +72,6 @@ export type OrderWire = {
   fork_id?: number | null; // ← Nullable 컬럼이므로 선택 필드
 };
 
-// Trade/조수인/거래글 등록 / POST요청 Body
-// /api/posts
-export type CreatePostBody = {
-  gifticon_id: number; // 개인 보관함 기프티콘 ID
-  price: number; // 소수점 없는 판매가
-};
-
-// Trade/조수인/거래글 등록 / POST요청
-// /api/posts
-export type PostWire = {
-  post_id: number;
-  menu_image_url: string;
-  menu_name: string;
-  menu_description: string;
-  menu_price: number;
-  post_price: number;
-  people_count: number;
-  is_active: boolean;
-  created_at: string;
-  modified_at: string;
-  total_offered_price: number;
-};
-
 // Trade/오승언/브랜드 조회 / GET요청
 // /api/brands
 export async function fetchBrands(): Promise<BrandWire[]> {
@@ -161,19 +138,6 @@ export async function createOrder(
   const res = await spring.post<ApiRes<OrderWire>>('/api/orders', {
     post_id: postId,
     final_price: finalPrice,
-  });
-  if (!res.data.success) throw new Error(res.data.message);
-  return res.data.data;
-}
-
-// Trade/조수인/거래글 등록 / POST요청
-// /api/posts
-export async function createPost(
-  body: CreatePostBody,
-  jwt: string,
-): Promise<PostWire> {
-  const res = await spring.post<ApiRes<PostWire>>('/api/posts', body, {
-    headers: { Authorization: `Bearer ${jwt}` },
   });
   if (!res.data.success) throw new Error(res.data.message);
   return res.data.data;

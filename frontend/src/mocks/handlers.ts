@@ -11,8 +11,12 @@ import {
   toSearchPost,
   encodeCursor,
   decodeCursor,
-} from "@/mocks/h_data";
-import { makePostFromGifticon, resolveUserFromAuth } from './g_data';
+} from '@/mocks/h_data';
+import {
+  makePostFromGifticon,
+  resolveUserFromAuth,
+  menuPriceHistoryMock,
+} from './g_data';
 import {
   testMock,
   paramTestMock,
@@ -155,16 +159,18 @@ export const handlers = [
   // ──────────────────────────────────────────────
   // 검색 / 장준우  / GET요청
   // /api/search?keyword=...&cursor=BASE64(createdAt,id)
-  http.get("/api/search", ({ request }) => {
+  http.get('/api/search', ({ request }) => {
     const url = new URL(request.url);
-    const keyword = (url.searchParams.get("keyword") || "").trim();
-    const cursor = url.searchParams.get("cursor") || null;
+    const keyword = (url.searchParams.get('keyword') || '').trim();
+    const cursor = url.searchParams.get('cursor') || null;
 
     // 테스트 편의: pageSize 쿼리 지원 (없으면 10)
-    const pageSize = Number(url.searchParams.get("pageSize") || "10");
+    const pageSize = Number(url.searchParams.get('pageSize') || '10');
 
     if (!keyword) {
-      return HttpResponse.json(err("keyword 파라미터가 필요합니다."), { status: 400 });
+      return HttpResponse.json(err('keyword 파라미터가 필요합니다.'), {
+        status: 400,
+      });
     }
 
     // 1) 키워드 필터 (메뉴명/브랜드명)
@@ -172,7 +178,7 @@ export const handlers = [
     const filtered = postRecordsMock.filter(
       (r) =>
         r.menu_name.toLowerCase().includes(q) ||
-        r.brand_name.toLowerCase().includes(q)
+        r.brand_name.toLowerCase().includes(q),
     );
 
     // 2) 정렬: created_at desc, post_id desc
@@ -186,10 +192,12 @@ export const handlers = [
     if (cursor) {
       const cur = decodeCursor(cursor);
       if (!cur) {
-        return HttpResponse.json(err("잘못된 cursor 값입니다."), { status: 400 });
+        return HttpResponse.json(err('잘못된 cursor 값입니다.'), {
+          status: 400,
+        });
       }
       const idx = sorted.findIndex(
-        (r) => r.created_at === cur.createdAt && r.post_id === cur.id
+        (r) => r.created_at === cur.createdAt && r.post_id === cur.id,
       );
       start = idx >= 0 ? idx + 1 : 0;
     }
@@ -200,7 +208,9 @@ export const handlers = [
     // 5) nextCursor / hasNext
     const last = page[page.length - 1] || null;
     const hasNext = start + page.length < sorted.length;
-    const nextCursor = last ? encodeCursor(last.created_at, last.post_id) : null;
+    const nextCursor = last
+      ? encodeCursor(last.created_at, last.post_id)
+      : null;
 
     // 6) 응답 (success 포맷) — search.ts의 unwrap이 status/success 모두 지원
     return HttpResponse.json(
@@ -209,8 +219,8 @@ export const handlers = [
           posts: page.map(toSearchPost),
           paging: { nextCursor, hasNext },
         },
-        "검색 결과 조회에 성공하였습니다."
-      )
+        '검색 결과 조회에 성공하였습니다.',
+      ),
     );
   }),
 
@@ -339,6 +349,16 @@ export const handlers = [
         { status: 400 },
       );
     }
+  }),
+
+  // Chart/오승언/메뉴별 평균 판매가 조회 / GET 요청
+  // /api/menu/price_history
+  http.get('/api/menu/price_history', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '가격 기록 조회 성공',
+      data: menuPriceHistoryMock,
+    });
   }),
 
   // --------------------------------------------------------
