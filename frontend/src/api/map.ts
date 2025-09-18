@@ -16,3 +16,29 @@ export async function fetchBrandName(jwt: string): Promise<BrandNameWire[]> {
   if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }
+
+// Map/오승언/특정 브랜드의 내가 가진 기프티콘 목록 조회 / GET 요청
+// /api/gifticons/brand
+export type MyGifticonsWire = {
+  id: number;
+  post_id: null;
+  image_url: string;
+  brand: string;
+  title: string;
+  expires_at: string;
+};
+
+export async function fetchMyGifticonsByBrand(
+  brand: string,
+  jwt: string,
+): Promise<MyGifticonsWire[]> {
+  const res = await spring.get<ApiRes<MyGifticonsWire[]>>(
+    '/api/gifticons/brand',
+    {
+      headers: { Authorization: `Bearer ${jwt}` },
+      params: { brand },
+    },
+  );
+  if (res.data.status !== 'OK') throw new Error(res.data.message);
+  return res.data.data;
+}
