@@ -8,6 +8,9 @@ import {
   toDetail,
   makeFork,
   makeOrder,
+  toSearchPost,
+  encodeCursor,
+  decodeCursor,
 } from "@/mocks/h_data";
 import { makePostFromGifticon, resolveUserFromAuth } from './g_data';
 import {
@@ -142,6 +145,67 @@ export const handlers = [
 
 
   // ──────────────────────────────────────────────
+  // 검색 / 장준우  / GET요청
+  // /api/search?keyword=...&cursor=BASE64(createdAt,id)
+  http.get("/api/search", ({ request }) => {
+    const url = new URL(request.url);
+    const keyword = (url.searchParams.get("keyword") || "").trim();
+    const cursor = url.searchParams.get("cursor") || null;
+
+    // 테스트 편의: pageSize 쿼리 지원 (없으면 10)
+    const pageSize = Number(url.searchParams.get("pageSize") || "10");
+
+    if (!keyword) {
+      return HttpResponse.json(err("keyword 파라미터가 필요합니다."), { status: 400 });
+    }
+
+    // 1) 키워드 필터 (메뉴명/브랜드명)
+    const q = keyword.toLowerCase();
+    const filtered = postRecordsMock.filter(
+      (r) =>
+        r.menu_name.toLowerCase().includes(q) ||
+        r.brand_name.toLowerCase().includes(q)
+    );
+
+    // 2) 정렬: created_at desc, post_id desc
+    const sorted = [...filtered].sort((a, b) => {
+      if (a.created_at === b.created_at) return b.post_id - a.post_id;
+      return a.created_at < b.created_at ? 1 : -1;
+    });
+
+    // 3) 커서 해석 → 시작 인덱스
+    let start = 0;
+    if (cursor) {
+      const cur = decodeCursor(cursor);
+      if (!cur) {
+        return HttpResponse.json(err("잘못된 cursor 값입니다."), { status: 400 });
+      }
+      const idx = sorted.findIndex(
+        (r) => r.created_at === cur.createdAt && r.post_id === cur.id
+      );
+      start = idx >= 0 ? idx + 1 : 0;
+    }
+
+    // 4) 페이지 슬라이스
+    const page = sorted.slice(start, start + pageSize);
+
+    // 5) nextCursor / hasNext
+    const last = page[page.length - 1] || null;
+    const hasNext = start + page.length < sorted.length;
+    const nextCursor = last ? encodeCursor(last.created_at, last.post_id) : null;
+
+    // 6) 응답 (success 포맷) — search.ts의 unwrap이 status/success 모두 지원
+    return HttpResponse.json(
+      ok(
+        {
+          posts: page.map(toSearchPost),
+          paging: { nextCursor, hasNext },
+        },
+        "검색 결과 조회에 성공하였습니다."
+      )
+    );
+  }),
+
   // Trade/오승언/브랜드 조회 / GET요청
   // /api/brands
   http.get('/api/brands', async () => {
