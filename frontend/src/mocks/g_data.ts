@@ -1,5 +1,6 @@
 import type { PostWire } from '@/api/trade';
 import { myGifticonsMock, type GifticonApiItem } from './data';
+import { type MenuPriceHistoryWire } from '@/api/trade';
 
 type UserRecord = {
   user_id: number;
@@ -87,4 +88,18 @@ export const makePostFromGifticon = (
 
   postRecordsRef.push(record);
   return toWire(record);
+};
+
+export const menuPriceHistoryMock: MenuPriceHistoryWire = {
+  today_average_price: 3750,
+  ai_recommend_price: 3600,
+  history: [
+    { date: '2025-09-04', average_price: 3860 },
+    { date: '2025-09-05', average_price: 3800 },
+    { date: '2025-09-06', average_price: 3600 },
+    { date: '2025-09-07', average_price: 3750 },
+    { date: '2025-09-08', average_price: 3650 },
+    { date: '2025-09-09', average_price: 3420 },
+    { date: '2025-09-10', average_price: 3800 },
+  ],
 };
