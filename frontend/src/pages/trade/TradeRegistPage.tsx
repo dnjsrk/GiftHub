@@ -3,17 +3,19 @@ import Button from '@/components/common/Button';
 import Accordion from '@/components/trade/Accordion';
 import PriceChart from '@/components/trade/PriceChart';
 import GifticonDialog from '@/components/trade/GifticonDialog';
-
-// 보관함 -> 판매 등록/수정 이동 시 사용
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
-import { createPost, fetchPostDetail } from '@/api/trade';
+import {
+  createPost,
+  fetchPostDetail,
+  fetchMenuPriceHistory,
+} from '@/api/trade';
+import { toChartSeries } from '@/api/trade';
 
 type LocationState = {
   gifticon?: MyGifticonsWire;
   from?: GifticonStatus; // 'available' | 'for_sale' | 'used'
 };
-// 보관함 -> 판매 등록/수정 이동 시 사용
 
 const TradeRegistPage: React.FC = () => {
   const [aiHelp, setAiHelp] = useState(false);
@@ -27,12 +29,21 @@ const TradeRegistPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [chartData, setChartData] = useState<{ date: string; value: number }[]>(
+    [],
+  );
+  const [todayPrice, setTodayPrice] = useState<number | null>(null);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [aiRecommend, setAiRecommend] = useState<number | null>(null);
+
   const nav = useNavigate();
   const { state } = useLocation() as { state?: LocationState };
   const { postId } = useParams();
 
   const mode: 'create' | 'edit' = postId ? 'edit' : 'create';
   const gifticon = state?.gifticon;
+
+  const hasTarget = !!gifticonId;
 
   const getJwt = () => localStorage.getItem('jwt') ?? '';
 
@@ -83,7 +94,33 @@ const TradeRegistPage: React.FC = () => {
     };
   }, [mode, postId, gifticon]);
 
-  // 모달에서 선택
+  // gifticonId 바뀔 때 시세 불러오기
+  useEffect(() => {
+    if (!gifticonId) return;
+    const jwt = getJwt();
+    setChartLoading(true);
+
+    fetchMenuPriceHistory(gifticonId, jwt)
+      .then((res) => {
+        setChartData(toChartSeries(res.history));
+        setTodayPrice(res.today_average_price);
+        setAiRecommend(res.ai_recommend_price);
+      })
+      .catch((e) => {
+        console.error(e);
+        setChartData([]);
+        setTodayPrice(null);
+      })
+      .finally(() => setChartLoading(false));
+  }, [gifticonId]);
+
+  // 토글에 따른 ai 가격 추천
+  useEffect(() => {
+    if (aiHelp && aiRecommend != null) {
+      setPrice(String(aiRecommend));
+    }
+  }, [aiHelp, aiRecommend]);
+
   const handleSelect = (g: MyGifticonsWire) => {
     setTitle(g.title);
     setImageUrl(g.image_url);
@@ -110,10 +147,6 @@ const TradeRegistPage: React.FC = () => {
   const onSubmit = async () => {
     if (!canSubmit) return;
     const jwt = getJwt();
-    // if (!jwt) {
-    //   alert('로그인이 필요합니다.');
-    //   return;
-    // }
     try {
       setSubmitting(true);
       const body = {
@@ -243,35 +276,48 @@ const TradeRegistPage: React.FC = () => {
         </section>
 
         {/* 시세보기 */}
-        <section className="mt-10">
-          <Accordion
-            defaultOpen
-            className="mt-2"
-            renderSummary={(open) =>
-              // 아코디언 열림 상태에 따라 다르게
-              open ? (
-                <div className="flex items-baseline gap-2">
-                  <div className="text-[14px] text-[var(--text-3)]">
-                    2025.09.09
-                  </div>
-                  <div className="title-3 text-[var(--primary)]">3,800</div>
-                </div>
-              ) : (
-                <span>
-                  2025.09.09 ·{' '}
-                  <span className="title-3 text-[var(--primary)]">3,800</span>
-                </span>
-              )
-            }
-          >
-            <>
-              {/* 구분선 */}
-              <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
-              {/* 차트 */}
-              <PriceChart />
-            </>
-          </Accordion>
-        </section>
+        {hasTarget && (
+          <section className="mt-10">
+            <Accordion
+              defaultOpen={false}
+              className="mt-2"
+              renderSummary={(open) => {
+                // 오늘 날짜 YYYY.MM.DD
+                const today = new Date();
+                const todayLabel = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+
+                return todayPrice != null ? (
+                  open ? (
+                    <div className="flex items-baseline gap-2">
+                      <div className="text-[14px] text-[var(--text-3)]">
+                        {todayLabel}
+                      </div>
+                      <div className="title-3 text-[var(--primary)]">
+                        {todayPrice.toLocaleString()}
+                      </div>
+                    </div>
+                  ) : (
+                    <span>
+                      {todayLabel} ·{' '}
+                      <span className="title-3 text-[var(--primary)]">
+                        {todayPrice.toLocaleString()}
+                      </span>
+                    </span>
+                  )
+                ) : null;
+              }}
+            >
+              <>
+                <div className="my-3 h-px w-full bg-[var(--divider-1)]" />
+                {chartLoading ? (
+                  <div className="text-3">시세 불러오는 중…</div>
+                ) : chartData.length > 0 ? (
+                  <PriceChart data={chartData} />
+                ) : null}
+              </>
+            </Accordion>
+          </section>
+        )}
       </main>
 
       {/* 하단 버튼 */}
