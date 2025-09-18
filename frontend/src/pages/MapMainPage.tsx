@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import MapLabel from '@/components/map/MapLabel';
 import PlaceBottomSheet from '@/components/map/PlaceBottomSheet';
-import { fetchBrandName } from '@/api/map';
+import {
+  fetchBrandName,
+  fetchMyGifticonsByBrand,
+  type MyGifticonsWire,
+} from '@/api/map';
 
 // Kakao SDK
 const KAKAO_SDK_SRC = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${
@@ -59,7 +63,9 @@ const MapMainPage: React.FC = () => {
     null,
   );
   const [myBrands, setMyBrands] = useState<string[]>([]);
-  const [myPos, setMyPos] = useState<kakao.maps.LatLng | null>(null); // ✅ state
+  const [myPos, setMyPos] = useState<kakao.maps.LatLng | null>(null);
+  const [gifticons, setGifticons] = useState<MyGifticonsWire[]>([]);
+  const [loadingGifticons, setLoadingGifticons] = useState(false);
 
   // 마커 전부 제거(내 위치 마커는 유지)
   const clearPoiMarkers = () => {
@@ -101,6 +107,10 @@ const MapMainPage: React.FC = () => {
 
             // 마커 클릭 → 바텀시트
             window.kakao.maps.event.addListener(marker, 'click', () => {
+              // 브랜드명을 포함하는 가게명
+              const brand =
+                myBrands.find((b) => place.place_name.includes(b)) ?? '';
+
               setSelectedPlace({
                 id: place.id,
                 name: place.place_name,
@@ -108,6 +118,20 @@ const MapMainPage: React.FC = () => {
                 phone: place.phone,
               });
               setSheetOpen(true);
+
+              if (brand) {
+                const jwt = localStorage.getItem('jwt') ?? '';
+                setLoadingGifticons(true);
+                fetchMyGifticonsByBrand(brand, jwt)
+                  .then((list) => setGifticons(list))
+                  .catch((e) => {
+                    console.error('기프티콘 불러오기 실패', e);
+                    setGifticons([]);
+                  })
+                  .finally(() => setLoadingGifticons(false));
+              } else {
+                setGifticons([]);
+              }
             });
           });
         },
@@ -276,6 +300,7 @@ const MapMainPage: React.FC = () => {
         open={sheetOpen}
         setOpen={setSheetOpen}
         place={selectedPlace}
+        gifticons={gifticons}
       />
     </div>
   );
