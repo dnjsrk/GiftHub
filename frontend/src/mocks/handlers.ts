@@ -355,7 +355,7 @@ export const handlers = [
   // /api/menu/price_history
   http.get('/api/menu/price_history', () => {
     return HttpResponse.json({
-      success: true,
+      status: 'OK',
       message: '가격 기록 조회 성공',
       data: menuPriceHistoryMock,
     });

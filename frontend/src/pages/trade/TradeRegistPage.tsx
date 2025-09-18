@@ -5,12 +5,8 @@ import PriceChart from '@/components/trade/PriceChart';
 import GifticonDialog from '@/components/trade/GifticonDialog';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
-import {
-  createPost,
-  fetchPostDetail,
-  fetchMenuPriceHistory,
-} from '@/api/trade';
-import { toChartSeries } from '@/api/trade';
+import { createPost, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
+import { fetchPostDetail } from '@/api/trade';
 
 type LocationState = {
   gifticon?: MyGifticonsWire;

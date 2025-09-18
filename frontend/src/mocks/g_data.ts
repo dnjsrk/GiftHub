@@ -1,6 +1,5 @@
-import type { PostWire } from '@/api/trade';
+import type { PostWire, MenuPriceHistoryWire } from '@/api/post';
 import { myGifticonsMock, type GifticonApiItem } from './data';
-import { type MenuPriceHistoryWire } from '@/api/trade';
 
 type UserRecord = {
   user_id: number;
@@ -90,6 +89,7 @@ export const makePostFromGifticon = (
   return toWire(record);
 };
 
+// 차트
 export const menuPriceHistoryMock: MenuPriceHistoryWire = {
   today_average_price: 3750,
   ai_recommend_price: 3600,
