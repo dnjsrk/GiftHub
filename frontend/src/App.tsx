@@ -15,51 +15,60 @@ import MapDetailPage from './pages/MapDetailPage';
 import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
-import OnBoarding from './pages/onboarding/OnBoarding';
+import OnBoarding from './pages/OnBoarding';
 import SearchPage from './pages/trade/SearchPage';
 import SearchResultPage from './pages/trade/SearchResultPage';
 
+import TokenSniffer from './utils/TokenSniffer';
+import RouteGate from './utils/RouteGate';
+
 function App() {
   return (
-    <Routes>
-      {/* ===== 온보딩 Header/Footer X ===== */}
-      <Route element={<OnboardingLayout />}>
-        <Route path="/onboarding" element={<OnBoarding />} />
-      </Route>
+    <>
+      {/* SSO 라우트 감지 */}
+      <TokenSniffer />
 
-      {/* ===== 일반 Header/Footer O ===== */}
-      <Route element={<AppLayout />}>
-      
-        {/* <Route path="/" element={<MainPage />} /> */}
+      <Routes>
+        {/* 루트 진입시 한 번만 목적지로 보냄 */}
+        <Route path="/" element={<RouteGate />} />
 
-        {/* 최초 진입 온보딩으로 */}
-        <Route path="/" element={<Navigate to="/onboarding" replace />} />
-        <Route path="/wallet" element={<WalletMainPage />} />
-
-        <Route path="/map">
-          <Route index element={<MapMainPage />} />
-          <Route path=":shopNo" element={<MapDetailPage />} />
+        {/* ===== 온보딩 Header/Footer X ===== */}
+        <Route element={<OnboardingLayout />}>
+          <Route path="/onboarding" element={<OnBoarding />} />
         </Route>
 
-        <Route path="/alert" element={<AlertPage />} />
-        <Route path="/mypage" element={<MyPage />} />
+        {/* Bearer jwt token 저장 및 리다이렉트를 위한 페이지 */}
 
-        <Route path="/trade">
-          <Route index element={<TradeMainPage />} />
-          <Route path="search" element={<SearchPage />} />      
-          <Route path="search/results" element={<SearchResultPage />} />             
-          <Route path="brand/:brandNo" element={<TradeBrandPage />} />
-          <Route path="post/:gifticonNo" element={<TradeDetailPage />} /> 
-          <Route path="regist" element={<TradeRegistPage />} />
-          {/* 수정하기로 이동할 시 기존 post를 불러오기 위한 페이지 */}
-          <Route path="regist/:postId" element={<TradeRegistPage />} />
+        {/* ===== 일반 Header/Footer O ===== */}
+        <Route element={<AppLayout />}>
+          <Route path="/main" element={<MainPage />} />
+
+          <Route path="/wallet" element={<WalletMainPage />} />
+
+          <Route path="/map">
+            <Route index element={<MapMainPage />} />
+            <Route path=":shopNo" element={<MapDetailPage />} />
+          </Route>
+
+          <Route path="/alert" element={<AlertPage />} />
+          <Route path="/mypage" element={<MyPage />} />
+
+          <Route path="/trade">
+            <Route index element={<TradeMainPage />} />
+            <Route path="search" element={<SearchPage />} />
+            <Route path="search/results" element={<SearchResultPage />} />
+            <Route path="brand/:brandNo" element={<TradeBrandPage />} />
+            <Route path="post/:gifticonNo" element={<TradeDetailPage />} />
+            <Route path="regist" element={<TradeRegistPage />} />
+            {/* 수정하기로 이동할 시 기존 post를 불러오기 위한 페이지 */}
+            <Route path="regist/:postId" element={<TradeRegistPage />} />
+          </Route>
         </Route>
 
-      </Route>
-
-      {/* 나머지 경로 → 메인으로 */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* 나머지 경로 → 메인으로 */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
 

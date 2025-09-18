@@ -4,14 +4,14 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperType } from 'swiper';
 import { A11y } from 'swiper/modules';
 import confetti from 'canvas-confetti';
-import Button from '../../components/common/Button';
+import Button from '../components/common/Button';
 import 'swiper/css';
 import 'swiper/css/pagination';
 
-import ob1 from '../../assets/OnBoarding/onboarding1.png';
-import ob2 from '../../assets/OnBoarding/onboarding2.png';
-import ob3 from '../../assets/OnBoarding/onboarding3.png';
-import ob4 from '../../assets/OnBoarding/onboarding4.png';
+import ob1 from '@/assets/OnBoarding/onboarding1.png';
+import ob2 from '@/assets/OnBoarding/onboarding2.png';
+import ob3 from '@/assets/OnBoarding/onboarding3.png';
+import ob4 from '@/assets/OnBoarding/onboarding4.png';
 
 export type Slide = {
   id: string | number;
