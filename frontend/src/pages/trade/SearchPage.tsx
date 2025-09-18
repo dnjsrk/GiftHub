@@ -25,8 +25,7 @@ export default function SearchPage() {
     // 4. 스토어의 액션을 호출합니다. 상태 업데이트와 localStorage 저장이 한번에 처리됩니다.
     addRecent(s);
 
-    // TODO: 검색 결과 페이지로 이동
-    nav(-1);
+    nav(`/trade/search/results?q=${encodeURIComponent(s)}`);
   }
 
   // removeOne, clearAll 함수는 이제 스토어 액션을 호출하기만 하면 됩니다.
