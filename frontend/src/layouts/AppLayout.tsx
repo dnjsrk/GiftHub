@@ -1,8 +1,8 @@
-import { Outlet } from "react-router-dom";
-import Header from "@/components/common/Header";
-import Footer from "@/components/common/Footer";
+import { Outlet } from 'react-router-dom';
+import Header from '@/components/common/Header';
+import Footer from '@/components/common/Footer';
 
-const APP_MAX_W = "max-w-[412px]"; // 프레임 폭
+const APP_MAX_W = 'max-w-[412px]'; // 프레임 폭
 
 export default function AppLayout() {
   return (
@@ -13,7 +13,9 @@ export default function AppLayout() {
         <Header />
 
         {/* 푸터 높이만큼 패딩 (겹침 방지) */}
-        <main className="pb-[76px]"> {/* Footer 높이(px) + safe-area 여유 */}
+        <main className="pb-[76px]">
+          {' '}
+          {/* Footer 높이(px) + safe-area 여유 */}
           <Outlet />
         </main>
 

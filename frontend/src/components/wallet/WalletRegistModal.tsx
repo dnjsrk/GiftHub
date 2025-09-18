@@ -73,7 +73,7 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange }) => {
                 <img
                   src={previewUrl}
                   alt="preview"
-                  className="h-[140px] w-[240px] object-cover rounded-md"
+                  className="h-[440px] w-[240px] object-cover rounded-md"
                 />
               ) : (
                 <>
@@ -91,43 +91,7 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange }) => {
             </div>
           </DialogHeader>
           <section className="flex flex-col gap-[8px] px-[24px] pt-[12px]">
-            <div className="flex justify-between items-center gap-4">
-              <span>브랜드</span>
-              <input
-                className="flex-1 border rounded px-2 py-1"
-                value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                placeholder="브랜드를 입력해주세요"
-              />
-            </div>
-            <div className="flex justify-between items-center gap-4">
-              <span>제품명</span>
-              <input
-                className="flex-1 border rounded px-2 py-1"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="메뉴명을 입력해주세요"
-              />
-            </div>
-            <div className="flex justify-between items-center gap-4">
-              <span>바코드</span>
-              <input
-                className="flex-1 border rounded px-2 py-1"
-                inputMode="numeric"
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                placeholder="1111 2222 3333 4444"
-              />
-            </div>
-            <div className="flex justify-between items-center gap-4">
-              <span>유효기간</span>
-              <input
-                className="flex-1 border rounded px-2 py-1"
-                type="date"
-                value={expires}
-                onChange={(e) => setExpires(e.target.value)}
-              />
-            </div>
+            등록하기
           </section>
         </DialogContent>
       </Dialog>
