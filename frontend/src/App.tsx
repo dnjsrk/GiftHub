@@ -29,8 +29,11 @@ function App() {
 
       {/* ===== 일반 Header/Footer O ===== */}
       <Route element={<AppLayout />}>
-        <Route path="/" element={<MainPage />} />
+      
+        {/* <Route path="/" element={<MainPage />} /> */}
 
+        {/* 최초 진입 온보딩으로 */}
+        <Route path="/" element={<Navigate to="/onboarding" replace />} />
         <Route path="/wallet" element={<WalletMainPage />} />
 
         <Route path="/map">
