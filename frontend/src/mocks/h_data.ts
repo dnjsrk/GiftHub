@@ -9,6 +9,8 @@ import type {
   OrderWire,
 } from "@/api/trade";
 
+import type { SearchPostWire } from "@/api/search";
+
 export const ok = <T,>(data: T, message = "OK"): ApiRes<T> => ({
   success: true,
   message,
@@ -315,6 +317,35 @@ export const makeOrder = (postId: number, finalPrice: number): OrderWire => {
   return order;
 };
 
+
+// --------------------------------------------------------------------
+// 검색 전용 변환기 (PostRecord → SearchPostWire)
+// --------------------------------------------------------------------
+export const toSearchPost = (r: PostRecord): SearchPostWire => ({
+  id: r.post_id,
+  menu: r.menu_name,
+  brand: r.brand_name,
+  image_url: r.menu_image_url,
+  regular_price: r.menu_price,
+  discount_price: r.post_price,
+  discount_rate: r.menu_price > 0 ? Math.round(((r.menu_price - r.post_price) / r.menu_price) * 100) : 0,
+});
+
+// --------------------------------------------------------------------
+// Cursor Encode/Decode 유틸 (createdAt + id 기반)
+// --------------------------------------------------------------------
+export function encodeCursor(createdAt: string, id: number): string {
+  return btoa(`${createdAt},${id}`);
+}
+
+export function decodeCursor(cursor: string): { createdAt: string; id: number } | null {
+  try {
+    const [createdAt, idStr] = atob(cursor).split(",");
+    return { createdAt, id: Number(idStr) };
+  } catch {
+    return null;
+  }
+}
 
 // 메모리 초기화
 export const resetMocks = () => {

@@ -17,6 +17,7 @@ import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
 import OnBoarding from './pages/onboarding/OnBoarding';
 import SearchPage from './pages/trade/SearchPage';
+import SearchResultPage from './pages/trade/SearchResultPage';
 
 function App() {
   return (
@@ -42,7 +43,8 @@ function App() {
 
         <Route path="/trade">
           <Route index element={<TradeMainPage />} />
-          <Route path="search" element={<SearchPage />} />         
+          <Route path="search" element={<SearchPage />} />      
+          <Route path="search/results" element={<SearchResultPage />} />             
           <Route path="brand/:brandNo" element={<TradeBrandPage />} />
           <Route path="post/:gifticonNo" element={<TradeDetailPage />} /> 
           <Route path="regist" element={<TradeRegistPage />} />
