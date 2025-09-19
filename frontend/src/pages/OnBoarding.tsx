@@ -187,7 +187,7 @@ const OnBoarding: React.FC<Props> = () => {
               className="w-[180px]"
               onClick={() => {
                 window.location.assign(
-                  '/api/oauth2/authorization/ssafy',
+                  '/oauth2/authorization/ssafy',
                 );
               }}
             >
