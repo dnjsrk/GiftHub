@@ -18,7 +18,7 @@ services:
   #   command: sh -c "chmod -R 777 /app/data && sleep 1 && java -Duser.timezone=Asia/Seoul -jar app.jar"
 
   frontend:
-    image: gifthubReact
+    image: gifthub-react
     build:
       context: ./frontend
     container_name: gifthub-react-container
