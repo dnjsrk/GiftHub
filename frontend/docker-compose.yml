@@ -20,7 +20,7 @@ services:
   frontend:
     image: gifthub-react
     build:
-      context: ./frontend
+      context: .
     container_name: gifthub-react-container
     ports:
       # - "5173:80"
