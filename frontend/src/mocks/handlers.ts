@@ -353,8 +353,8 @@ export const handlers = [
   }),
 
   // Chart/오승언/메뉴별 평균 판매가 조회 / GET 요청
-  // /api/menu/price_history
-  http.get('/api/menu/price_history', () => {
+  // /api/menus/price-history
+  http.get('/api/menus/price-history', () => {
     return HttpResponse.json({
       status: 'OK',
       message: '가격 기록 조회 성공',

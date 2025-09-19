@@ -28,7 +28,7 @@ export type PostWire = {
 };
 
 // Chart/오승언/메뉴별 평균 판매가 조회 / GET 요청
-// /api/menu/price_history
+// /api/menus/price-history
 export type PriceHistoryItemWire = {
   date: string;
   average_price: number;
@@ -54,16 +54,14 @@ export async function createPost(
 }
 
 // Chart/오승언/메뉴별 평균 판매가 조회 / GET 요청
-// /api/menu/price_history
+// /api/menus/price-history
 export async function fetchMenuPriceHistory(
   gifticonId: number,
-  jwt: string,
 ): Promise<MenuPriceHistoryWire> {
   const res = await spring.get<ApiRes<MenuPriceHistoryWire>>(
-    '/api/menu/price_history',
+    '/api/menus/price-history',
     {
       params: { gifticonId },
-      headers: { Authorization: `Bearer ${jwt}` },
     },
   );
   if (res.data.status !== 'OK') throw new Error(res.data.message);
