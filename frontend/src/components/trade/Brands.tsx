@@ -1,4 +1,3 @@
-// src/components/trade/Brands.tsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
@@ -9,13 +8,13 @@ type Props = {
   /** 상단 고정 on/off (기본 true) */
   sticky?: boolean;
   /** 헤더 높이 + 노치 반영해서 오프셋(px or calc) */
-  stickyTop?: string; // default: 'calc(env(safe-area-inset-top) + 56px)'
+  stickyTop?: string;
 };
 
 function Brands({
   className = '',
   sticky = true,
-  stickyTop = 'calc(env(safe-area-inset-top) + 56px)', // 헤더 높이 56px(h-14) 가정
+  stickyTop = 'calc(env(safe-area-inset-top) + 56px)', 
 }: Props) {
   const nav = useNavigate();
   const [brands, setBrands] = useState<BrandWire[]>([]);
