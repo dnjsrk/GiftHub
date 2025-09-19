@@ -9,10 +9,8 @@ export type BrandNameWire = {
   brand: string;
 };
 
-export async function fetchBrandName(jwt: string): Promise<BrandNameWire[]> {
-  const res = await spring.get<ApiRes<BrandNameWire[]>>('/api/brands/me', {
-    headers: { Authorization: `Bearer ${jwt}` },
-  });
+export async function fetchBrandName(): Promise<BrandNameWire[]> {
+  const res = await spring.get<ApiRes<BrandNameWire[]>>('/api/brands/me', {});
   if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }
@@ -30,12 +28,10 @@ export type MyGifticonsWire = {
 
 export async function fetchMyGifticonsByBrand(
   brand: string,
-  jwt: string,
 ): Promise<MyGifticonsWire[]> {
   const res = await spring.get<ApiRes<MyGifticonsWire[]>>(
     '/api/gifticons/brand',
     {
-      headers: { Authorization: `Bearer ${jwt}` },
       params: { brand },
     },
   );
