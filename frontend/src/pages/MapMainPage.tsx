@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import MapLabel from '@/components/map/MapLabel';
 import PlaceBottomSheet from '@/components/map/PlaceBottomSheet';
+import {
+  fetchBrandName,
+  fetchMyGifticonsByBrand,
+  type MyGifticonsWire,
+} from '@/api/map';
 
 // Kakao SDK
 const KAKAO_SDK_SRC = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${
@@ -44,13 +49,12 @@ function ensureKakaoLoaded(): Promise<void> {
 }
 
 const MapMainPage: React.FC = () => {
-  const mapElRef = useRef<HTMLDivElement>(null); // 지도 DOM
-  const mapRef = useRef<kakao.maps.Map | null>(null); // 지도 인스턴스
-  const placesRef = useRef<kakao.maps.services.Places | null>(null); // 장소검색
-  const poiMarkersRef = useRef<kakao.maps.Marker[]>([]); // 검색 결과 마커들
+  const mapElRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<kakao.maps.Map | null>(null);
+  const placesRef = useRef<kakao.maps.services.Places | null>(null);
+  const poiMarkersRef = useRef<kakao.maps.Marker[]>([]);
 
-  const myPosRef = useRef<kakao.maps.LatLng | null>(null); // 내 위치
-  const myMarkerRef = useRef<kakao.maps.Marker | null>(null); // 내 위치 마커
+  const myMarkerRef = useRef<kakao.maps.Marker | null>(null);
   const geoWatchIdRef = useRef<number | null>(null);
 
   const [label, setLabel] = useState<'gifticon' | 'affiliate'>('gifticon');
@@ -58,6 +62,10 @@ const MapMainPage: React.FC = () => {
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(
     null,
   );
+  const [myBrands, setMyBrands] = useState<string[]>([]);
+  const [myPos, setMyPos] = useState<kakao.maps.LatLng | null>(null);
+  const [gifticons, setGifticons] = useState<MyGifticonsWire[]>([]);
+  const [loadingGifticons, setLoadingGifticons] = useState(false);
 
   // 마커 전부 제거(내 위치 마커는 유지)
   const clearPoiMarkers = () => {
@@ -99,6 +107,10 @@ const MapMainPage: React.FC = () => {
 
             // 마커 클릭 → 바텀시트
             window.kakao.maps.event.addListener(marker, 'click', () => {
+              // 브랜드명을 포함하는 가게명
+              const brand =
+                myBrands.find((b) => place.place_name.includes(b)) ?? '';
+
               setSelectedPlace({
                 id: place.id,
                 name: place.place_name,
@@ -106,6 +118,20 @@ const MapMainPage: React.FC = () => {
                 phone: place.phone,
               });
               setSheetOpen(true);
+
+              if (brand) {
+                const jwt = localStorage.getItem('jwt') ?? '';
+                setLoadingGifticons(true);
+                fetchMyGifticonsByBrand(brand, jwt)
+                  .then((list) => setGifticons(list))
+                  .catch((e) => {
+                    console.error('기프티콘 불러오기 실패', e);
+                    setGifticons([]);
+                  })
+                  .finally(() => setLoadingGifticons(false));
+              } else {
+                setGifticons([]);
+              }
             });
           });
         },
@@ -114,12 +140,12 @@ const MapMainPage: React.FC = () => {
     });
   };
 
-  // 예시
   const runSearchForLabel = () => {
-    const base = myPosRef.current ?? mapRef.current?.getCenter();
+    const base = myPos ?? mapRef.current?.getCenter();
     if (!base) return;
     if (label === 'gifticon') {
-      searchAndDraw(['스타벅스', '투썸플레이스'], base);
+      if (myBrands.length === 0) return;
+      searchAndDraw(myBrands, base);
     } else {
       searchAndDraw('bhc', base);
     }
@@ -151,7 +177,7 @@ const MapMainPage: React.FC = () => {
         if (!mapRef.current) return;
         const { latitude, longitude } = pos.coords;
         const here = new window.kakao.maps.LatLng(latitude, longitude);
-        myPosRef.current = here;
+        setMyPos(here);
 
         mapRef.current.setCenter(here);
 
@@ -168,8 +194,6 @@ const MapMainPage: React.FC = () => {
         } else {
           myMarkerRef.current.setPosition(here);
         }
-
-        runSearchForLabel();
       };
 
       // 내 위치를 가져오지 못했을 때
@@ -179,7 +203,7 @@ const MapMainPage: React.FC = () => {
           DEFAULT_CENTER.lat,
           DEFAULT_CENTER.lng,
         );
-        myPosRef.current = fallback;
+        setMyPos(fallback);
 
         // 내 위치 마커가 없으면 새로 생성
         if (!myMarkerRef.current) {
@@ -190,8 +214,6 @@ const MapMainPage: React.FC = () => {
         } else {
           myMarkerRef.current.setPosition(fallback);
         }
-
-        runSearchForLabel();
       };
 
       // 현재 위치
@@ -207,7 +229,7 @@ const MapMainPage: React.FC = () => {
           (pos) => {
             const { latitude, longitude } = pos.coords;
             const here = new window.kakao.maps.LatLng(latitude, longitude);
-            myPosRef.current = here;
+            setMyPos(here);
             if (myMarkerRef.current) myMarkerRef.current.setPosition(here);
           },
           () => undefined,
@@ -235,15 +257,28 @@ const MapMainPage: React.FC = () => {
       mapRef.current = null;
       placesRef.current = null;
       myMarkerRef.current = null;
-      myPosRef.current = null;
+      setMyPos(null);
     };
   }, []);
 
-  // 라벨 변경 시 재검색
+  // 브랜드 불러오기
+  useEffect(() => {
+    const jwt = localStorage.getItem('jwt') ?? '';
+    fetchBrandName(jwt)
+      .then((list) => setMyBrands(list.map((b) => b.brand)))
+      .catch((e) => {
+        console.error('브랜드 불러오기 실패', e);
+        setMyBrands([]);
+      });
+  }, []);
+
+  // 위치, 브랜드, 라벨이 준비되면 검색 실행
   useEffect(() => {
     if (!mapRef.current) return;
+    if (!myPos) return;
+    if (label === 'gifticon' && myBrands.length === 0) return;
     runSearchForLabel();
-  }, [label]);
+  }, [label, myBrands, myPos]);
 
   return (
     <div className="relative w-full" style={{ height: '85dvh' }}>
@@ -265,6 +300,7 @@ const MapMainPage: React.FC = () => {
         open={sheetOpen}
         setOpen={setSheetOpen}
         place={selectedPlace}
+        gifticons={gifticons}
       />
     </div>
   );

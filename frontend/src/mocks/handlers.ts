@@ -16,6 +16,8 @@ import {
   makePostFromGifticon,
   resolveUserFromAuth,
   menuPriceHistoryMock,
+  brandNameMock,
+  myGifticonsByBrandMock,
 } from './g_data';
 import {
   testMock,
@@ -358,6 +360,26 @@ export const handlers = [
       status: 'OK',
       message: '가격 기록 조회 성공',
       data: menuPriceHistoryMock,
+    });
+  }),
+
+  // Map/오승언/내가 가진 기프티콘 브랜드 목록 조회 / GET 요청
+  // /api/brands/me
+  http.get('/api/brands/me', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '나의 기프티콘 브랜드 목록 조회에 성공하였습니다.',
+      data: brandNameMock,
+    });
+  }),
+
+  // Map/오승언/특정 브랜드의 내가 가진 기프티콘 목록 조회 / GET 요청
+  // /api/gifticons/brand
+  http.get('/api/gifticons/brand', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '특정 브랜드의 내가 가진 기프티콘 목록 조회에 성공하였습니다.',
+      data: myGifticonsByBrandMock,
     });
   }),
 

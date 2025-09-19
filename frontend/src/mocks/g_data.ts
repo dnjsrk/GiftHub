@@ -1,5 +1,6 @@
 import type { PostWire, MenuPriceHistoryWire } from '@/api/post';
 import { myGifticonsMock, type GifticonApiItem } from './data';
+import type { BrandNameWire, MyGifticonsWire } from '@/api/map';
 
 type UserRecord = {
   user_id: number;
@@ -103,3 +104,39 @@ export const menuPriceHistoryMock: MenuPriceHistoryWire = {
     { date: '2025-09-10', average_price: 3800 },
   ],
 };
+
+// 지도(브랜드 이름)
+export const brandNameMock: BrandNameWire[] = [
+  {
+    brand_id: 1,
+    brand: '스타벅스',
+  },
+  {
+    brand_id: 2,
+    brand: 'bhc',
+  },
+  {
+    brand_id: 3,
+    brand: '투썸플레이스',
+  },
+];
+
+// 자도(브랜드 별 기프티콘)
+export const myGifticonsByBrandMock: MyGifticonsWire[] = [
+  {
+    id: 1,
+    post_id: null,
+    image_url: 's3://giftom/americano.jpg',
+    brand: '스타벅스',
+    title: '아메리카노 2잔',
+    expires_at: '2025-09-11',
+  },
+  {
+    id: 2,
+    post_id: null,
+    image_url: 's3://giftom/americano.jpg',
+    brand: '스타벅스',
+    title: '아메리카노 2잔',
+    expires_at: '2025-09-11',
+  },
+];
