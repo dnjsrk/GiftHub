@@ -20,7 +20,7 @@ export default function AppLayout() {
         </main>
 
         {/* 프레임 기준으로 정확히 바닥에 붙임 */}
-        <Footer className="absolute bottom-0 left-0 right-0" />
+        <Footer className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[412px] z-30" />
       </div>
     </div>
   );

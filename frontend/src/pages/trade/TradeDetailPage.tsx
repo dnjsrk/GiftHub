@@ -29,6 +29,9 @@ const TradeDetailPage: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState("");
   const [visible, setVisible] = useState(false);
 
+  // JWT 확보
+  const jwt = typeof window !== "undefined" ? localStorage.getItem("jwt") : null;
+
   // 상세 로드
   useEffect(() => {
     (async () => {
@@ -58,7 +61,7 @@ const TradeDetailPage: React.FC = () => {
       detail.menu_price > 0
         ? Math.round((1 - detail.post_price / detail.menu_price) * 100)
         : 0;
-    const exp = new Date(detail.expire_at);
+    const exp = new Date(detail.expires_at);
     const daysLeft = Math.max(0, Math.ceil((+exp - Date.now()) / 86400000));
     return {
       saveRate: rate,
@@ -136,9 +139,9 @@ const TradeDetailPage: React.FC = () => {
             </Button>
           </div>
         </div>
-      </div> {/* ✅ 닫는 div 추가 */}
-
-      {/* 가격 찔러보기 모달 → /api/forks */}
+      </div>
+      
+      {/* 가격 찔러보기 모달 */}
       <TradePriceModal
         open={openPriceModal}
         title={detail.menu_name}
@@ -151,18 +154,19 @@ const TradeDetailPage: React.FC = () => {
         }}
       />
 
-      {/* 구매 확정 모달 → /api/orders */}
+      {/* 구매 확정 모달 */}
       <TradeDecisionModal
-        open={openDecisionModal}
-        title={detail.menu_name}
-        message="구매하시겠습니까?"
-        onClose={() => setOpenDecisionModal(false)}
-        onConfirm={async () => {
-          await createOrder(detail.post_id, detail.post_price);
-          setOpenDecisionModal(false);
-          setSuccessMsg("구매가 완료되었습니다.");
-        }}
-      />
+          open={openDecisionModal}
+          title={detail.menu_name}
+          message="구매하시겠습니까?"
+          onClose={() => setOpenDecisionModal(false)}
+          onConfirm={async () => {
+            // 전역 axios가 Authorization을 붙이므로 jwt 인자 없이 사용
+            await createOrder(detail.post_id);           // body: { paymentMethod: "BALANCE" }
+            setSuccessMsg("구매가 완료되었습니다.");
+            // 여기서 setOpenDecisionModal(false) 하지 않음 (모달이 내부에서 닫음)
+          }}
+        />
 
       {/* 토스트 */}
       {successMsg && (
