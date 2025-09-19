@@ -19,6 +19,7 @@ import {
   brandNameMock,
   myGifticonsByBrandMock,
   userDataMock,
+  myOffersPageMock,
 } from './g_data';
 import {
   testMock,
@@ -26,7 +27,6 @@ import {
   myGifticonsMock,
   gifticonTotalCountMock,
   notificationsMock,
-  forkMock,
 } from './data';
 
 // MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
@@ -412,13 +412,13 @@ export const handlers = [
     });
   }),
 
-  // 마이페이지/찔러보기한 기프티콘 조회 / GET요청
-  // /api/user/fork
-  http.get('/api/user/fork', () => {
+  // 사용자별 가격 찔러보기 목록 조회 / GET요청
+  // /api/payments/my-offers?
+  http.get('/api/payments/my-offers', () => {
     return HttpResponse.json({
-      success: true,
-      message: '찔러보기한 기프티콘 조회 성공',
-      data: forkMock,
+      status: 'OK',
+      message: '내 찔러보기 조회에 성공하였습니다.',
+      data: myOffersPageMock,
     });
   }),
 ];
