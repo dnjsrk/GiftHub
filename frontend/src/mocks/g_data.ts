@@ -1,6 +1,8 @@
-import type { PostWire, MenuPriceHistoryWire } from '@/api/post';
 import { myGifticonsMock, type GifticonApiItem } from './data';
+import type { PostWire, MenuPriceHistoryWire } from '@/api/post';
 import type { BrandNameWire, MyGifticonsWire } from '@/api/map';
+import type { UserDataWire, OfferWire, MyOffersPageWire } from '@/api/mypage';
+import americano from '@/assets/item/americano.png';
 
 type UserRecord = {
   user_id: number;
@@ -105,6 +107,8 @@ export const menuPriceHistoryMock: MenuPriceHistoryWire = {
   ],
 };
 
+//------지도-------
+
 // 지도(브랜드 이름)
 export const brandNameMock: BrandNameWire[] = [
   {
@@ -140,3 +144,185 @@ export const myGifticonsByBrandMock: MyGifticonsWire[] = [
     expires_at: '2025-09-11',
   },
 ];
+
+//------마이페이지-------
+export const userDataMock: UserDataWire = {
+  user_id: 1,
+  name: '조수인',
+  email: 'chosuin0826@naver.com',
+  balance: 30000,
+  created_at: '2024-01-15T10:30:00',
+};
+
+export const forkMock: OfferWire[] = [
+  {
+    post_id: 1,
+    fork_id: 456,
+    post_title: '스타벅스 아메리카노',
+    offer_price: 3000,
+    original_price: 4500,
+    status: 'PENDING',
+    created_at: '2025-01-15T10:30:00',
+    brand_name: '스타벅스',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 2,
+    fork_id: 457,
+    post_title: '투썸플레이스 케이크',
+    offer_price: 25000,
+    original_price: 30000,
+    status: 'APPROVED',
+    created_at: '2025-01-14T15:20:00',
+    brand_name: '투썸플레이스',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 3,
+    fork_id: 458,
+    post_title: '이디야 콜드브루',
+    offer_price: 3500,
+    original_price: 4800,
+    status: 'REJECTED',
+    created_at: '2025-01-13T09:10:00',
+    brand_name: '이디야',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 4,
+    fork_id: 459,
+    post_title: '메가커피 라떼',
+    offer_price: 2800,
+    original_price: 4000,
+    status: 'PENDING',
+    created_at: '2025-01-12T18:00:00',
+    brand_name: '메가커피',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 5,
+    fork_id: 460,
+    post_title: '파리바게뜨 바게뜨빵',
+    offer_price: 4500,
+    original_price: 5500,
+    status: 'APPROVED',
+    created_at: '2025-01-11T11:45:00',
+    brand_name: '파리바게뜨',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 6,
+    fork_id: 461,
+    post_title: '던킨도너츠 세트',
+    offer_price: 7000,
+    original_price: 9000,
+    status: 'PENDING',
+    created_at: '2025-01-10T14:00:00',
+    brand_name: '던킨',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 7,
+    fork_id: 462,
+    post_title: '롯데리아 불고기버거 세트',
+    offer_price: 5500,
+    original_price: 6500,
+    status: 'APPROVED',
+    created_at: '2025-01-09T13:30:00',
+    brand_name: '롯데리아',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 8,
+    fork_id: 463,
+    post_title: '버거킹 와퍼세트',
+    offer_price: 6000,
+    original_price: 7500,
+    status: 'REJECTED',
+    created_at: '2025-01-08T17:40:00',
+    brand_name: '버거킹',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 9,
+    fork_id: 464,
+    post_title: '맥도날드 빅맥세트',
+    offer_price: 5200,
+    original_price: 6800,
+    status: 'PENDING',
+    created_at: '2025-01-07T10:10:00',
+    brand_name: '맥도날드',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 10,
+    fork_id: 465,
+    post_title: 'BHC 치킨세트',
+    offer_price: 15000,
+    original_price: 20000,
+    status: 'APPROVED',
+    created_at: '2025-01-06T20:00:00',
+    brand_name: 'BHC',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 11,
+    fork_id: 466,
+    post_title: '교촌치킨 허니콤보',
+    offer_price: 16000,
+    original_price: 21000,
+    status: 'PENDING',
+    created_at: '2025-01-05T21:00:00',
+    brand_name: '교촌치킨',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 12,
+    fork_id: 467,
+    post_title: 'BBQ 황금올리브',
+    offer_price: 17000,
+    original_price: 22000,
+    status: 'REJECTED',
+    created_at: '2025-01-04T19:30:00',
+    brand_name: 'BBQ',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 13,
+    fork_id: 468,
+    post_title: 'GS25 도시락',
+    offer_price: 4000,
+    original_price: 5000,
+    status: 'APPROVED',
+    created_at: '2025-01-03T12:15:00',
+    brand_name: 'GS25',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 14,
+    fork_id: 469,
+    post_title: 'CU 편의점 커피',
+    offer_price: 1500,
+    original_price: 2000,
+    status: 'PENDING',
+    created_at: '2025-01-02T08:45:00',
+    brand_name: 'CU',
+    s3_image_url: americano,
+  },
+  {
+    post_id: 15,
+    fork_id: 470,
+    post_title: '세븐일레븐 샌드위치',
+    offer_price: 2200,
+    original_price: 3000,
+    status: 'APPROVED',
+    created_at: '2025-01-01T09:20:00',
+    brand_name: '세븐일레븐',
+    s3_image_url: americano,
+  },
+];
+
+export const myOffersPageMock: MyOffersPageWire = {
+  cursor: null,
+  items: forkMock,
+};
