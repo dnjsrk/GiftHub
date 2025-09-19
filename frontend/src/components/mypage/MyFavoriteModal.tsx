@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import MyGifticonItem from '../common/MyGifticonItem';
 
 export type Gifticon = {
@@ -6,7 +6,7 @@ export type Gifticon = {
   image_url: string;
   brand: string;
   title: string;
-  expires_at: string;
+  offer_price: number;
 };
 
 type MyFavoriteModalProps = {
@@ -15,6 +15,11 @@ type MyFavoriteModalProps = {
   items: Gifticon[];
   title?: string;
   onItemClick?: (g: Gifticon) => void;
+
+  // 무한스크롤용
+  hasMore?: boolean;
+  onLoadMore?: () => void | Promise<void>;
+  loadingMore?: boolean;
 };
 
 const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
@@ -23,10 +28,41 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   items,
   title = '내 즐겨찾기',
   onItemClick,
+  hasMore = false,
+  onLoadMore,
+  loadingMore = false,
 }) => {
   const [startY, setStartY] = useState(0);
   const [currentY, setCurrentY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  // 스크롤 컨테이너 & 센티넬
+  const listRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!hasMore) return;
+    if (!onLoadMore) return;
+    if (!listRef.current || !sentinelRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      {
+        root: listRef.current,
+        rootMargin: '200px',
+        threshold: 0,
+      },
+    );
+
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [open, hasMore, onLoadMore]);
 
   // 터치 시작: 시작 Y 기록 + 드래깅 시작
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -43,7 +79,6 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   // 터치 종료: 이동 거리에 따라 열기/닫기 결정
   const handleTouchEnd = () => {
     if (!isDragging) return;
-
     const deltaY = startY - currentY;
 
     if (deltaY > 50) {
@@ -53,7 +88,6 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
       // 아래로 드래그하면 모달 닫기
       setOpen(false);
     }
-
     setIsDragging(false);
   };
 
@@ -72,7 +106,6 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   // 마우스 업: 이동 거리에 따라 열기/닫기 결정
   const handleMouseUp = () => {
     if (!isDragging) return;
-
     const deltaY = startY - currentY;
 
     if (deltaY > 50) {
@@ -80,7 +113,6 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
     } else if (deltaY < -50) {
       setOpen(false);
     }
-
     setIsDragging(false);
   };
 
@@ -121,7 +153,7 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
         </h2>
 
         {/* 찔러보기한 상품들 */}
-        <div className="overflow-y-auto h-[calc(100%-80px)]">
+        <div ref={listRef} className="overflow-y-auto h-[calc(100%-80px)]">
           {items.length === 0 ? (
             <div className="text-2 body-2 text-center py-10">
               즐겨찾기한 기프티콘이 없어요
@@ -135,10 +167,27 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
                   image_url={g.image_url}
                   brand={g.brand}
                   title={g.title}
-                  expires_at={g.expires_at}
+                  offer_price={g.offer_price}
+                  context="mypage"
                   onClick={() => onItemClick?.(g)}
                 />
               ))}
+
+              {/* 무한스크롤 */}
+              {(hasMore || loadingMore) && (
+                <div
+                  ref={sentinelRef}
+                  className="col-span-2 flex justify-center py-4"
+                >
+                  {loadingMore ? (
+                    <span className="text-3 body-2">불러오는 중…</span>
+                  ) : (
+                    <span className="text-3 body-2">
+                      더 불러올 항목이 있어요
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import man from '@/assets/mypage/man.png';
 import coin from '@/assets/mypage/coin.png';
 import MyFavoriteModal, {
@@ -7,19 +9,24 @@ import MyFavoriteModal, {
 import Button from '@/components/common/Button';
 import {
   fetchUserData,
-  fetchFork,
   logoutUser,
   deleteUser,
+  fetchMyOffers,
   type UserDataWire,
-  type Fork,
+  type OfferWire,
 } from '@/api/mypage';
 
 const MyPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userData, setUserData] = useState<UserDataWire | null>(null);
-  const [fork, setFork] = useState<Fork[]>([]);
+  const [offers, setOffers] = useState<OfferWire[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const navigate = useNavigate();
 
   // 페이지 스크롤 완전 비활성화
   useEffect(() => {
@@ -36,13 +43,14 @@ const MyPage = () => {
         setLoading(true);
         setError(null);
 
-        const [profile, fork] = await Promise.all([
+        const [profile, offersPage] = await Promise.all([
           fetchUserData(),
-          fetchFork(),
+          fetchMyOffers({ limit: 10 }),
         ]);
 
         setUserData(profile);
-        setFork(fork);
+        setOffers(offersPage.items);
+        setCursor(offersPage.cursor ?? null);
       } catch (err) {
         setError(
           err instanceof Error
@@ -58,8 +66,34 @@ const MyPage = () => {
     loadData();
   }, []);
 
+  const loadMore = useCallback(async () => {
+    if (!cursor) return;
+    if (loadingMoreRef.current) return;
+
+    try {
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+      const next = await fetchMyOffers({ cursor, limit: 12 });
+      setOffers((prev) => [...prev, ...next.items]);
+      setCursor(next.cursor ?? null);
+    } catch (err) {
+      console.error('loadMore failed', err);
+    } finally {
+      setLoadingMore(false);
+      loadingMoreRef.current = false;
+    }
+  }, [cursor]);
+
+  const modalItems: Gifticon[] = offers.map((o) => ({
+    id: o.post_id,
+    image_url: o.s3_image_url,
+    brand: o.brand_name,
+    title: o.post_title,
+    offer_price: o.offer_price,
+  }));
+
   const handleItemClick = (g: Gifticon) => {
-    console.log('go detail:', g.id);
+    navigate(`/post/${g.id}`);
   };
 
   const handleLogout = async () => {
@@ -155,9 +189,12 @@ const MyPage = () => {
       <MyFavoriteModal
         open={isModalOpen}
         setOpen={setIsModalOpen}
-        items={fork}
+        items={modalItems}
         title="찔러보기 한 상품"
         onItemClick={handleItemClick}
+        hasMore={!!cursor}
+        onLoadMore={loadMore}
+        loadingMore={loadingMore}
       />
     </div>
   );
