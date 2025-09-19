@@ -10,7 +10,7 @@ import TradeDetailPage from './pages/trade/TradeDetailPage';
 import TradeMainPage from './pages/trade/TradeMainPage';
 import TradeRegistPage from './pages/trade/TradeRegistPage';
 import AlertPage from './pages/AlertPage';
-import MainPage from './pages/MainPage';
+import MainPage from './pages/mainPage';
 import MapDetailPage from './pages/MapDetailPage';
 import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
