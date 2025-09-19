@@ -139,8 +139,8 @@ const TradeDetailPage: React.FC = () => {
             </Button>
           </div>
         </div>
-      </div> {/* 닫는 div 추가 */}
-
+      </div>
+      
       {/* 가격 찔러보기 모달 */}
       <TradePriceModal
         open={openPriceModal}
@@ -156,24 +156,17 @@ const TradeDetailPage: React.FC = () => {
 
       {/* 구매 확정 모달 */}
       <TradeDecisionModal
-        open={openDecisionModal}
-        title={detail.menu_name}
-        message="구매하시겠습니까?"
-        onClose={() => setOpenDecisionModal(false)}
-        onConfirm={async () => {
-          if (!jwt) {
-            setErr("로그인이 필요합니다.");
-            return;
-          }
-          try {
-            await createOrder(detail.post_id, jwt);
-            setOpenDecisionModal(false);
+          open={openDecisionModal}
+          title={detail.menu_name}
+          message="구매하시겠습니까?"
+          onClose={() => setOpenDecisionModal(false)}
+          onConfirm={async () => {
+            // 전역 axios가 Authorization을 붙이므로 jwt 인자 없이 사용
+            await createOrder(detail.post_id);           // body: { paymentMethod: "BALANCE" }
             setSuccessMsg("구매가 완료되었습니다.");
-          } catch (e: any) {
-            setErr(e?.message ?? "구매에 실패했습니다.");
-          }
-        }}
-      />
+            // 여기서 setOpenDecisionModal(false) 하지 않음 (모달이 내부에서 닫음)
+          }}
+        />
 
       {/* 토스트 */}
       {successMsg && (
