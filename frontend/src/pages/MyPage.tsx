@@ -6,21 +6,18 @@ import MyFavoriteModal, {
 } from '@/components/mypage/MyFavoriteModal';
 import Button from '@/components/common/Button';
 import {
-  fetchUserProfile,
+  fetchUserData,
   fetchFork,
-  fetchUserBalance,
   logoutUser,
   deleteUser,
-  type UserProfile,
+  type UserDataWire,
   type Fork,
-  type UserBalance,
 } from '@/api/mypage';
 
 const MyPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [userData, setUserData] = useState<UserDataWire | null>(null);
   const [fork, setFork] = useState<Fork[]>([]);
-  const [userBalance, setUserBalance] = useState<UserBalance | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,15 +36,13 @@ const MyPage = () => {
         setLoading(true);
         setError(null);
 
-        const [profile, fork, balance] = await Promise.all([
-          fetchUserProfile(),
+        const [profile, fork] = await Promise.all([
+          fetchUserData(),
           fetchFork(),
-          fetchUserBalance(),
         ]);
 
-        setUserProfile(profile);
+        setUserData(profile);
         setFork(fork);
-        setUserBalance(balance);
       } catch (err) {
         setError(
           err instanceof Error
@@ -124,13 +119,11 @@ const MyPage = () => {
           {/* 우측 섹션 */}
           <div className="flex flex-col items-center text-white flex-1 mr-10 mt-10">
             <div className="text-sm mb-2">
-              {userProfile?.nickname || '사용자'}님의 잔여 금액
+              {userData?.name || '사용자'}님의 잔여 금액
             </div>
             <div className="flex items-center gap-3">
               <img src={coin} alt="코인" className="w-[30px]" />
-              <div className="text-3xl font-bold">
-                {userBalance?.balance || 0}
-              </div>
+              <div className="text-3xl font-bold">{userData?.balance || 0}</div>
             </div>
             <div className="pt-8">
               <div className="pb-3">

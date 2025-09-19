@@ -1,6 +1,7 @@
 import type { PostWire, MenuPriceHistoryWire } from '@/api/post';
 import { myGifticonsMock, type GifticonApiItem } from './data';
 import type { BrandNameWire, MyGifticonsWire } from '@/api/map';
+import type { UserDataWire } from '@/api/mypage';
 
 type UserRecord = {
   user_id: number;
@@ -105,6 +106,8 @@ export const menuPriceHistoryMock: MenuPriceHistoryWire = {
   ],
 };
 
+//------지도-------
+
 // 지도(브랜드 이름)
 export const brandNameMock: BrandNameWire[] = [
   {
@@ -140,3 +143,12 @@ export const myGifticonsByBrandMock: MyGifticonsWire[] = [
     expires_at: '2025-09-11',
   },
 ];
+
+//------마이페이지-------
+export const userDataMock: UserDataWire = {
+  user_id: 1,
+  name: '조수인',
+  email: 'chosuin0826@naver.com',
+  balance: 30000,
+  created_at: '2024-01-15T10:30:00',
+};
