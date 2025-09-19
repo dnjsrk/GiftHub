@@ -21,7 +21,7 @@ import SearchResultPage from './pages/trade/SearchResultPage';
 
 import TokenSniffer from './utils/TokenSniffer';
 import RouteGate from './utils/RouteGate';
-
+ 
 function App() {
   return (
     <>
