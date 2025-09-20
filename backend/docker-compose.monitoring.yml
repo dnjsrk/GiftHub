@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   prometheus:
     image: prom/prometheus:latest
-    container_name: prometheus
+    container_name: gifthub-prometheus
     ports:
       - "9090:9090"
     volumes:
@@ -21,7 +19,7 @@ services:
 
   grafana:
     image: grafana/grafana:latest
-    container_name: grafana
+    container_name: gifthub-grafana
     ports:
       - "3000:3000"
     environment:
