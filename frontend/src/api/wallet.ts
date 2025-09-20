@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { spring } from './client';
 
 // 개인 보관함 / 오승언 / 내 기프티콘 목록 조회 / GET요청
 // /api/gifticons
@@ -30,7 +30,7 @@ export async function fetchMyGifticons(params: {
 }> {
   const { status, cursor, limit = 10 } = params;
 
-  const res = await axios.get<GifticonsResponse>('/api/gifticons', {
+  const res = await spring.get<GifticonsResponse>('/api/gifticons', {
     params: { status, limit, cursor: cursor ?? undefined },
   });
   if (res.data.status !== 'OK') {
@@ -57,7 +57,7 @@ type CountsResponse = {
 };
 
 export async function fetchMyGifticonCounts(): Promise<MyGifticonCountsWire> {
-  const res = await axios.get<CountsResponse>('/api/gifticons/count');
+  const res = await spring.get<CountsResponse>('/api/gifticons/count');
   if (res.data.status !== 'OK') {
     throw new Error(res.data.message || 'fetchMyGifticonCounts failed');
   }
@@ -91,7 +91,7 @@ export async function fetchMyGifticonCounts(): Promise<MyGifticonCountsWire> {
 // export async function fetchSingleTradeDetail(
 //   post_id: number,
 // ): Promise<SingleTradeDetailWire> {
-//   const res = await axios.get<TradeDetailResponse>(`/api/posts/${post_id}`);
+//   const res = await spring.get<TradeDetailResponse>(`/api/posts/${post_id}`);
 
 //   if (res.data.status !== 'OK' || !res.data.data) {
 //     throw new Error(res.data.message || 'fetchSingleTradeDetail failed');

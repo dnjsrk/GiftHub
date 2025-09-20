@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import man from '@/assets/mypage/man.png';
 import coin from '@/assets/mypage/coin.png';
 import MyFavoriteModal, {
@@ -6,23 +8,25 @@ import MyFavoriteModal, {
 } from '@/components/mypage/MyFavoriteModal';
 import Button from '@/components/common/Button';
 import {
-  fetchUserProfile,
-  fetchFork,
-  fetchUserBalance,
+  fetchUserData,
   logoutUser,
   deleteUser,
-  type UserProfile,
-  type Fork,
-  type UserBalance,
+  fetchMyOffers,
+  type UserDataWire,
+  type OfferWire,
 } from '@/api/mypage';
 
 const MyPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [fork, setFork] = useState<Fork[]>([]);
-  const [userBalance, setUserBalance] = useState<UserBalance | null>(null);
+  const [userData, setUserData] = useState<UserDataWire | null>(null);
+  const [offers, setOffers] = useState<OfferWire[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const navigate = useNavigate();
 
   // 페이지 스크롤 완전 비활성화
   useEffect(() => {
@@ -39,15 +43,14 @@ const MyPage = () => {
         setLoading(true);
         setError(null);
 
-        const [profile, fork, balance] = await Promise.all([
-          fetchUserProfile(),
-          fetchFork(),
-          fetchUserBalance(),
+        const [profile, offersPage] = await Promise.all([
+          fetchUserData(),
+          fetchMyOffers({ limit: 10 }),
         ]);
 
-        setUserProfile(profile);
-        setFork(fork);
-        setUserBalance(balance);
+        setUserData(profile);
+        setOffers(offersPage.items);
+        setCursor(offersPage.cursor ?? null);
       } catch (err) {
         setError(
           err instanceof Error
@@ -63,8 +66,34 @@ const MyPage = () => {
     loadData();
   }, []);
 
+  const loadMore = useCallback(async () => {
+    if (!cursor) return;
+    if (loadingMoreRef.current) return;
+
+    try {
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+      const next = await fetchMyOffers({ cursor, limit: 12 });
+      setOffers((prev) => [...prev, ...next.items]);
+      setCursor(next.cursor ?? null);
+    } catch (err) {
+      console.error('loadMore failed', err);
+    } finally {
+      setLoadingMore(false);
+      loadingMoreRef.current = false;
+    }
+  }, [cursor]);
+
+  const modalItems: Gifticon[] = offers.map((o) => ({
+    id: o.post_id,
+    image_url: o.s3_image_url,
+    brand: o.brand_name,
+    title: o.post_title,
+    offer_price: o.offer_price,
+  }));
+
   const handleItemClick = (g: Gifticon) => {
-    console.log('go detail:', g.id);
+    navigate(`/post/${g.id}`);
   };
 
   const handleLogout = async () => {
@@ -124,13 +153,11 @@ const MyPage = () => {
           {/* 우측 섹션 */}
           <div className="flex flex-col items-center text-white flex-1 mr-10 mt-10">
             <div className="text-sm mb-2">
-              {userProfile?.nickname || '사용자'}님의 잔여 금액
+              {userData?.name || '사용자'}님의 잔여 금액
             </div>
             <div className="flex items-center gap-3">
               <img src={coin} alt="코인" className="w-[30px]" />
-              <div className="text-3xl font-bold">
-                {userBalance?.balance || 0}
-              </div>
+              <div className="text-3xl font-bold">{userData?.balance || 0}</div>
             </div>
             <div className="pt-8">
               <div className="pb-3">
@@ -162,9 +189,12 @@ const MyPage = () => {
       <MyFavoriteModal
         open={isModalOpen}
         setOpen={setIsModalOpen}
-        items={fork}
+        items={modalItems}
         title="찔러보기 한 상품"
         onItemClick={handleItemClick}
+        hasMore={!!cursor}
+        onLoadMore={loadMore}
+        loadingMore={loadingMore}
       />
     </div>
   );

@@ -529,6 +529,13 @@
     }
     scrollbar-width: none;
   }
+  .no-scrollbar {
+    -ms-overflow-style: none;    /* IE/Edge(레거시) */
+    scrollbar-width: none;       /* Firefox */
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;               /* Chrome/Safari */
+  }
 }
 
 /* 살짝 뜨는 느낌 */

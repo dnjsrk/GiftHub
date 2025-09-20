@@ -8,17 +8,25 @@ import {
   toDetail,
   makeFork,
   makeOrder,
+  toSearchPost,
+  encodeCursor,
+  decodeCursor,
 } from '@/mocks/h_data';
-import { makePostFromGifticon, resolveUserFromAuth } from './g_data';
+import {
+  makePostFromGifticon,
+  resolveUserFromAuth,
+  menuPriceHistoryMock,
+  brandNameMock,
+  myGifticonsByBrandMock,
+  userDataMock,
+  myOffersPageMock,
+} from './g_data';
 import {
   testMock,
   paramTestMock,
   myGifticonsMock,
   gifticonTotalCountMock,
   notificationsMock,
-  userProfileMock,
-  forkMock,
-  userBalanceMock,
 } from './data';
 
 // MyGifticion 무한스크롤 페이지네이션 관련 코드 시작
@@ -150,6 +158,73 @@ export const handlers = [
   }),
 
   // ──────────────────────────────────────────────
+  // 검색 / 장준우  / GET요청
+  // /api/search?keyword=...&cursor=BASE64(createdAt,id)
+  http.get('/api/search', ({ request }) => {
+    const url = new URL(request.url);
+    const keyword = (url.searchParams.get('keyword') || '').trim();
+    const cursor = url.searchParams.get('cursor') || null;
+
+    // 테스트 편의: pageSize 쿼리 지원 (없으면 10)
+    const pageSize = Number(url.searchParams.get('pageSize') || '10');
+
+    if (!keyword) {
+      return HttpResponse.json(err('keyword 파라미터가 필요합니다.'), {
+        status: 400,
+      });
+    }
+
+    // 1) 키워드 필터 (메뉴명/브랜드명)
+    const q = keyword.toLowerCase();
+    const filtered = postRecordsMock.filter(
+      (r) =>
+        r.menu_name.toLowerCase().includes(q) ||
+        r.brand_name.toLowerCase().includes(q),
+    );
+
+    // 2) 정렬: created_at desc, post_id desc
+    const sorted = [...filtered].sort((a, b) => {
+      if (a.created_at === b.created_at) return b.post_id - a.post_id;
+      return a.created_at < b.created_at ? 1 : -1;
+    });
+
+    // 3) 커서 해석 → 시작 인덱스
+    let start = 0;
+    if (cursor) {
+      const cur = decodeCursor(cursor);
+      if (!cur) {
+        return HttpResponse.json(err('잘못된 cursor 값입니다.'), {
+          status: 400,
+        });
+      }
+      const idx = sorted.findIndex(
+        (r) => r.created_at === cur.createdAt && r.post_id === cur.id,
+      );
+      start = idx >= 0 ? idx + 1 : 0;
+    }
+
+    // 4) 페이지 슬라이스
+    const page = sorted.slice(start, start + pageSize);
+
+    // 5) nextCursor / hasNext
+    const last = page[page.length - 1] || null;
+    const hasNext = start + page.length < sorted.length;
+    const nextCursor = last
+      ? encodeCursor(last.created_at, last.post_id)
+      : null;
+
+    // 6) 응답 (success 포맷) — search.ts의 unwrap이 status/success 모두 지원
+    return HttpResponse.json(
+      ok(
+        {
+          posts: page.map(toSearchPost),
+          paging: { nextCursor, hasNext },
+        },
+        '검색 결과 조회에 성공하였습니다.',
+      ),
+    );
+  }),
+
   // Trade/오승언/브랜드 조회 / GET요청
   // /api/brands
   http.get('/api/brands', async () => {
@@ -277,57 +352,73 @@ export const handlers = [
     }
   }),
 
-  // --------------------------------------------------------
+  // Chart/오승언/메뉴별 평균 판매가 조회 / GET 요청
+  // /api/menus/price-history
+  http.get('/api/menus/price-history', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '가격 기록 조회 성공',
+      data: menuPriceHistoryMock,
+    });
+  }),
 
-  // 아직 api 없음
+  // Map/오승언/내가 가진 기프티콘 브랜드 목록 조회 / GET 요청
+  // /api/brands/me
+  http.get('/api/brands/me', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '나의 기프티콘 브랜드 목록 조회에 성공하였습니다.',
+      data: brandNameMock,
+    });
+  }),
+
+  // Map/오승언/특정 브랜드의 내가 가진 기프티콘 목록 조회 / GET 요청
+  // /api/gifticons/brand
+  http.get('/api/gifticons/brand', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '특정 브랜드의 내가 가진 기프티콘 목록 조회에 성공하였습니다.',
+      data: myGifticonsByBrandMock,
+    });
+  }),
 
   // 마이페이지/사용자 정보 조회 / GET요청
-  // /api/user/profile
-  http.get('/api/user/profile', () => {
+  // /api/users/me
+  http.get('/api/users/me', () => {
     return HttpResponse.json({
-      success: true,
-      message: '사용자 정보 조회 성공',
-      data: userProfileMock,
-    });
-  }),
-
-  // 마이페이지/찔러보기한 기프티콘 조회 / GET요청
-  // /api/user/fork
-  http.get('/api/user/fork', () => {
-    return HttpResponse.json({
-      success: true,
-      message: '찔러보기한 기프티콘 조회 성공',
-      data: forkMock,
-    });
-  }),
-
-  // 마이페이지/잔여금액 조회 / GET요청
-  // /api/user/balance
-  http.get('/api/user/balance', () => {
-    return HttpResponse.json({
-      success: true,
-      message: '잔여금액 조회 성공',
-      data: userBalanceMock,
+      status: 'OK',
+      message: '사용자 잔액 조회에 성공하였습니다.',
+      data: userDataMock,
     });
   }),
 
   // 마이페이지/사용자 로그아웃 / POST요청
-  // /api/user/logout
-  http.post('/api/user/logout', () => {
+  // /api/auth/logout
+  http.post('/api/auth/logout', () => {
     return HttpResponse.json({
-      success: true,
-      message: '사용자 로그아웃 성공',
+      status: 'OK',
+      message: '로그아웃 되었습니다.',
       data: null,
     });
   }),
 
   // 마이페이지/사용자 탈퇴 / DELETE요청
-  // /api/user/delete
-  http.delete('/api/user/delete', () => {
+  // /api/auth/account
+  http.delete('/api/auth/account', () => {
     return HttpResponse.json({
-      success: true,
-      message: '사용자 탈퇴 성공',
+      status: 'OK',
+      message: '회원탈퇴에 성공하였습니다.',
       data: null,
+    });
+  }),
+
+  // 사용자별 가격 찔러보기 목록 조회 / GET요청
+  // /api/payments/my-offers?
+  http.get('/api/payments/my-offers', () => {
+    return HttpResponse.json({
+      status: 'OK',
+      message: '내 찔러보기 조회에 성공하였습니다.',
+      data: myOffersPageMock,
     });
   }),
 ];

@@ -1,27 +1,26 @@
-// src/components/trade/Brands.tsx
-import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
-import { fetchBrands, type BrandWire } from "@/api/trade";
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Search } from 'lucide-react';
+import { fetchBrands, type BrandWire } from '@/api/trade';
 
 type Props = {
   className?: string;
   /** 상단 고정 on/off (기본 true) */
   sticky?: boolean;
   /** 헤더 높이 + 노치 반영해서 오프셋(px or calc) */
-  stickyTop?: string; // default: 'calc(env(safe-area-inset-top) + 56px)'
+  stickyTop?: string;
 };
 
 function Brands({
-  className = "",
+  className = '',
   sticky = true,
-  stickyTop = "calc(env(safe-area-inset-top) + 56px)", // 헤더 높이 56px(h-14) 가정
+  stickyTop = 'calc(env(safe-area-inset-top) + 56px)', 
 }: Props) {
   const nav = useNavigate();
   const [brands, setBrands] = useState<BrandWire[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -29,7 +28,7 @@ function Brands({
         const data = await fetchBrands();
         setBrands(data);
       } catch (e: any) {
-        setErr(e?.message ?? "브랜드를 불러오지 못했습니다.");
+        setErr(e?.message ?? '브랜드를 불러오지 못했습니다.');
       } finally {
         setLoading(false);
       }
@@ -46,15 +45,18 @@ function Brands({
     <section
       className={[
         // 검색창 + 브랜드 그리드 전체를 sticky
-        sticky ? "sticky z-40 bg-white" : "",
-        "px-4 pt-3 pb-2",
+        sticky ? 'sticky z-40 bg-white' : '',
+        'px-4 pt-3 pb-2',
         className,
-      ].join(" ")}
+      ].join(' ')}
       style={sticky ? { top: stickyTop } : undefined}
     >
       {/* 검색 */}
       <label className="relative block mb-3">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2" size={18} />
+        <Search
+          className="absolute left-3 top-1/2 -translate-y-1/2"
+          size={18}
+        />
         <input
           type="search"
           placeholder="검색어를 입력해주세요"
@@ -62,7 +64,9 @@ function Brands({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           // 검색 페이지로 이동하려면:
-          readOnly onFocus={() => nav("/trade/search")} onClick={() => nav("/trade/search")}
+          readOnly
+          onFocus={() => nav('/trade/search')}
+          onClick={() => nav('/trade/search')}
         />
       </label>
 
@@ -92,13 +96,21 @@ function Brands({
               title={b.name}
             >
               <div className="w-16 h-16 rounded-2xl bg-emerald-50 ring-1 ring-emerald-100 grid place-items-center overflow-hidden shadow-sm">
-                <img src={b.logo_url} alt={b.name} className="w-10 h-10 object-contain" />
+                <img
+                  src={b.logo_url}
+                  alt={b.name}
+                  className="w-10 h-10 object-contain"
+                />
               </div>
-              <p className="mt-1 text-[11px] text-center text-zinc-600 truncate">{b.name}</p>
+              <p className="mt-1 text-[11px] text-center text-zinc-600 truncate">
+                {b.name}
+              </p>
             </button>
           ))}
           {filtered.length === 0 && (
-            <p className="text-sm text-zinc-400 col-span-full">검색 결과가 없습니다.</p>
+            <p className="text-sm text-zinc-400 col-span-full">
+              검색 결과가 없습니다.
+            </p>
           )}
         </div>
       )}

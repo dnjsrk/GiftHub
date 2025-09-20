@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { spring } from './client';
 
 type ApiRes<T> = { success: boolean; message: string; data: T };
 
@@ -31,7 +31,7 @@ export type NotificationWire =
 // 알림/장준우/알림 목록 조회 / GET요청
 // /api/notifications
 export async function fetchNotifications(): Promise<NotificationWire[]> {
-  const res = await axios.get<ApiRes<unknown>>('/api/notifications');
+  const res = await spring.get<ApiRes<unknown>>('/api/notifications');
   if (!res.data || !('success' in res.data) || !res.data.success) {
     throw new Error((res.data as any)?.message ?? 'fetchNotifications failed');
   }
@@ -40,5 +40,5 @@ export async function fetchNotifications(): Promise<NotificationWire[]> {
 }
 
 export async function respondDeal(id: string, action: 'accept' | 'reject') {
-  await axios.post(`/api/notifications/${id}/${action}`);
+  await spring.post(`/api/notifications/${id}/${action}`);
 }

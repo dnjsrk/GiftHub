@@ -1,12 +1,308 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import MapLabel from '@/components/map/MapLabel';
+import PlaceBottomSheet from '@/components/map/PlaceBottomSheet';
+import {
+  fetchBrandName,
+  fetchMyGifticonsByBrand,
+  type MyGifticonsWire,
+} from '@/api/map';
 
-type Props = {};
+// Kakao SDK
+const KAKAO_SDK_SRC = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${
+  import.meta.env.VITE_KAKAO_MAP_API_KEY
+}&autoload=false&libraries=services`;
 
-const MapMainPage = (props: Props) => {
+const DEFAULT_CENTER = { lat: 37.501422, lng: 127.039539 };
+const RADIUS_M = 2000 as const; // 반경 2km
+
+// 가게 상세 모달
+type SelectedPlace = {
+  id: string;
+  name: string;
+  address: string;
+  phone?: string;
+};
+
+// SDK 로더
+function ensureKakaoLoaded(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    // 이미 로드되어 있으면 load만 호출
+    if (window.kakao?.maps) {
+      window.kakao.maps.load(() => resolve());
+      return;
+    }
+    // 같은 src의 스크립트가 있으면 그 onload만 기다림
+    const baseSrc = KAKAO_SDK_SRC.split('&autoload')[0];
+    const exist = document.querySelector<HTMLScriptElement>(
+      `script[src^="${baseSrc}"]`,
+    );
+    const script = exist ?? document.createElement('script');
+    if (!exist) {
+      script.src = KAKAO_SDK_SRC;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+    script.addEventListener('load', () => {
+      window.kakao.maps.load(() => resolve());
+    });
+  });
+}
+
+const MapMainPage: React.FC = () => {
+  const mapElRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<kakao.maps.Map | null>(null);
+  const placesRef = useRef<kakao.maps.services.Places | null>(null);
+  const poiMarkersRef = useRef<kakao.maps.Marker[]>([]);
+
+  const myMarkerRef = useRef<kakao.maps.Marker | null>(null);
+  const geoWatchIdRef = useRef<number | null>(null);
+
+  const [label, setLabel] = useState<'gifticon' | 'affiliate'>('gifticon');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(
+    null,
+  );
+  const [myBrands, setMyBrands] = useState<string[]>([]);
+  const [myPos, setMyPos] = useState<kakao.maps.LatLng | null>(null);
+  const [gifticons, setGifticons] = useState<MyGifticonsWire[]>([]);
+  const [loadingGifticons, setLoadingGifticons] = useState(false);
+
+  // 마커 전부 제거(내 위치 마커는 유지)
+  const clearPoiMarkers = () => {
+    poiMarkersRef.current.forEach((mk) => mk.setMap(null));
+    poiMarkersRef.current = [];
+  };
+
+  // 내가 가진 기프티콘 브랜드
+  const searchAndDraw = (
+    keywords: string | string[],
+    location: kakao.maps.LatLng,
+  ) => {
+    const places = placesRef.current;
+    const map = mapRef.current;
+    if (!places || !map) return;
+
+    clearPoiMarkers();
+
+    const opt: kakao.maps.services.KeywordSearchOptions = {
+      location,
+      radius: RADIUS_M,
+    };
+    const arr = Array.isArray(keywords) ? keywords : [keywords];
+
+    arr.forEach((keyword) => {
+      places.keywordSearch(
+        keyword,
+        (data, status) => {
+          if (status !== 'OK') return;
+
+          data.forEach((place) => {
+            const pos = new window.kakao.maps.LatLng(
+              Number(place.y),
+              Number(place.x),
+            );
+            const marker = new window.kakao.maps.Marker({ position: pos });
+            marker.setMap(map);
+            poiMarkersRef.current.push(marker);
+
+            // 마커 클릭 → 바텀시트
+            window.kakao.maps.event.addListener(marker, 'click', () => {
+              // 브랜드명을 포함하는 가게명
+              const brand =
+                myBrands.find((b) => place.place_name.includes(b)) ?? '';
+
+              setSelectedPlace({
+                id: place.id,
+                name: place.place_name,
+                address: place.road_address_name ?? place.address_name ?? '',
+                phone: place.phone,
+              });
+              setSheetOpen(true);
+
+              if (brand) {
+                const jwt = localStorage.getItem('jwt') ?? '';
+                setLoadingGifticons(true);
+                fetchMyGifticonsByBrand(brand, jwt)
+                  .then((list) => setGifticons(list))
+                  .catch((e) => {
+                    console.error('기프티콘 불러오기 실패', e);
+                    setGifticons([]);
+                  })
+                  .finally(() => setLoadingGifticons(false));
+              } else {
+                setGifticons([]);
+              }
+            });
+          });
+        },
+        opt,
+      );
+    });
+  };
+
+  const runSearchForLabel = () => {
+    const base = myPos ?? mapRef.current?.getCenter();
+    if (!base) return;
+    if (label === 'gifticon') {
+      if (myBrands.length === 0) return;
+      searchAndDraw(myBrands, base);
+    } else {
+      searchAndDraw('bhc', base);
+    }
+  };
+
+  // Kakao SDK 로드 & 지도 초기화
+  useEffect(() => {
+    let destroyed = false;
+
+    ensureKakaoLoaded().then(() => {
+      if (destroyed || !mapElRef.current) return;
+
+      // 지도 생성
+      const center = new window.kakao.maps.LatLng(
+        DEFAULT_CENTER.lat,
+        DEFAULT_CENTER.lng,
+      );
+      const map = new window.kakao.maps.Map(mapElRef.current, {
+        center,
+        level: 1,
+      });
+      mapRef.current = map;
+
+      // 장소 검색 객체
+      placesRef.current = new window.kakao.maps.services.Places(map);
+
+      // 내 위치 성공/실패 핸들러
+      const onLocateSuccess = (pos: GeolocationPosition) => {
+        if (!mapRef.current) return;
+        const { latitude, longitude } = pos.coords;
+        const here = new window.kakao.maps.LatLng(latitude, longitude);
+        setMyPos(here);
+
+        mapRef.current.setCenter(here);
+
+        // 내 위치 마커 생성/갱신
+        if (!myMarkerRef.current) {
+          myMarkerRef.current = new window.kakao.maps.Marker({
+            position: here,
+            image: new window.kakao.maps.MarkerImage(
+              'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png',
+              new window.kakao.maps.Size(24, 35),
+            ),
+          });
+          myMarkerRef.current.setMap(mapRef.current);
+        } else {
+          myMarkerRef.current.setPosition(here);
+        }
+      };
+
+      // 내 위치를 가져오지 못했을 때
+      const onLocateError = () => {
+        // 기본(멀캠)
+        const fallback = new window.kakao.maps.LatLng(
+          DEFAULT_CENTER.lat,
+          DEFAULT_CENTER.lng,
+        );
+        setMyPos(fallback);
+
+        // 내 위치 마커가 없으면 새로 생성
+        if (!myMarkerRef.current) {
+          myMarkerRef.current = new window.kakao.maps.Marker({
+            position: fallback,
+          });
+          myMarkerRef.current.setMap(mapRef.current!);
+        } else {
+          myMarkerRef.current.setPosition(fallback);
+        }
+      };
+
+      // 현재 위치
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          onLocateSuccess,
+          onLocateError,
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
+        );
+
+        // 위치 추적
+        geoWatchIdRef.current = navigator.geolocation.watchPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            const here = new window.kakao.maps.LatLng(latitude, longitude);
+            setMyPos(here);
+            if (myMarkerRef.current) myMarkerRef.current.setPosition(here);
+          },
+          () => undefined,
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 },
+        );
+      } else {
+        onLocateError();
+      }
+    });
+
+    return () => {
+      destroyed = true;
+
+      // 검색 마커 제거
+      poiMarkersRef.current.forEach((mk) => mk.setMap(null));
+      poiMarkersRef.current = [];
+
+      // 내 위치 마커 제거
+      if (myMarkerRef.current) myMarkerRef.current.setMap(null);
+      // 위치 추적 제거
+      if (geoWatchIdRef.current !== null && navigator.geolocation?.clearWatch) {
+        navigator.geolocation.clearWatch(geoWatchIdRef.current);
+      }
+
+      mapRef.current = null;
+      placesRef.current = null;
+      myMarkerRef.current = null;
+      setMyPos(null);
+    };
+  }, []);
+
+  // 브랜드 불러오기
+  useEffect(() => {
+    const jwt = localStorage.getItem('jwt') ?? '';
+    fetchBrandName(jwt)
+      .then((list) => setMyBrands(list.map((b) => b.brand)))
+      .catch((e) => {
+        console.error('브랜드 불러오기 실패', e);
+        setMyBrands([]);
+      });
+  }, []);
+
+  // 위치, 브랜드, 라벨이 준비되면 검색 실행
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (!myPos) return;
+    if (label === 'gifticon' && myBrands.length === 0) return;
+    runSearchForLabel();
+  }, [label, myBrands, myPos]);
+
   return (
-    <>
-      <div>MapMainPage</div>
-    </>
+    <div className="relative w-full" style={{ height: '85dvh' }}>
+      {/* 지도 */}
+      <div ref={mapElRef} className="absolute inset-0 z-0" />
+
+      {/* 상단 라벨 */}
+      <div
+        className="absolute left-0 right-0 flex justify-center z-20 pointer-events-none"
+        style={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
+      >
+        <div className="pointer-events-auto">
+          <MapLabel selected={label} onSelect={setLabel} />
+        </div>
+      </div>
+
+      {/* 바텀시트 */}
+      <PlaceBottomSheet
+        open={sheetOpen}
+        setOpen={setSheetOpen}
+        place={selectedPlace}
+        gifticons={gifticons}
+      />
+    </div>
   );
 };
 

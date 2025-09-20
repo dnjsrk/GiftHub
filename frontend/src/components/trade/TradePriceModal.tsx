@@ -3,21 +3,21 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Button from "../common/Button";
 
 type Props = {
-  open: boolean;                 // 모달 열림 여부
-  title: string;                 // 제목
-  listPrice: number;             // 상한(판매가)
-  defaultValue?: number;         // 초기값(선택)
-  onClose: () => void;           // 닫기
-  onSubmit: (p: { proposed: number }) => Promise<void> | void; // 제출
+  open: boolean;
+  title: string;
+  listPrice: number;
+  defaultValue?: number;
+  onClose: () => void;
+  onSubmit: (p: { proposed: number }) => Promise<void> | void;
+  /** 'center' | 'bottom' (기본: 'center' = 모바일 바텀/데스크탑 중앙) */
+  placement?: "center" | "bottom";
 };
 
-// 천단위 포맷
 const fmt = (n: number | string) =>
   new Intl.NumberFormat("ko-KR").format(
     Number(String(n).replace(/[^\d]/g, ""))
   );
 
-// 입력 문자열 → 숫자
 const toNum = (s: string) => {
   const d = s.replace(/[^\d]/g, "");
   return d ? Number(d) : null;
@@ -30,12 +30,12 @@ const TradePriceModal: React.FC<Props> = ({
   defaultValue,
   onClose,
   onSubmit,
+  placement = "center",
 }) => {
   const [raw, setRaw] = useState("");
   const [val, setVal] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState(false);
-
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -49,7 +49,6 @@ const TradePriceModal: React.FC<Props> = ({
     }
     setTouched(false);
     setLoading(false);
-
     const t = setTimeout(() => inputRef.current?.focus(), 50);
     return () => clearTimeout(t);
   }, [open, defaultValue]);
@@ -89,24 +88,48 @@ const TradePriceModal: React.FC<Props> = ({
 
   if (!open) return null;
 
+  // 정렬: center는 모바일 바닥 → sm↑ 중앙, bottom은 항상 바닥
+  const containerAlign =
+    placement === "bottom"
+      ? "items-end justify-center"
+      : "items-end sm:items-center justify-center";
+
+  // 박스 모양/여백
+  const boxShape =
+    placement === "bottom"
+      ? "rounded-t-2xl mb-4 pb-[env(safe-area-inset-bottom)]"
+      : "rounded-t-2xl sm:rounded-2xl mb-4 sm:mb-0 pb-[env(safe-area-inset-bottom)] sm:pb-5";
+
   return (
     <div
       role="dialog"
       aria-modal
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40"
-      onClick={onClose} // 바깥 클릭 시 닫기
+      className={`
+        fixed inset-0 z-[1200]
+        flex ${containerAlign}
+        bg-black/40
+        backdrop-brightness-75 backdrop-saturate-75
+      `}
+      onClick={onClose}
     >
       <section
-        className="w-full sm:w-[360px] rounded-2xl bg-white p-5 shadow-lg"
-        onClick={(e) => e.stopPropagation()} // 내부 클릭은 버블 차단
+        className={`
+          bg-white shadow-lg ${boxShape}
+          p-4
+          w-[90vw] max-w-[300px]   /* 모바일: 90vw, 최대 300px */
+          sm:w-[340px] md:w-[380px]
+        `}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="title-3 text-zinc-700 truncate">{title}</h2>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-[15px] font-semibold text-zinc-700 truncate">
+            {title}
+          </h2>
           <button
             aria-label="닫기"
             onClick={onClose}
-            className="w-8 h-8 -mr-1 text-zinc-400 hover:text-zinc-600"
+            className="w-6 h-6 -mr-1 text-zinc-400 hover:text-zinc-600"
           >
             ✕
           </button>
@@ -114,7 +137,7 @@ const TradePriceModal: React.FC<Props> = ({
 
         {/* 입력 */}
         <label className="block">
-          <div className="rounded-full border border-zinc-200 h-12 px-4 flex items-center">
+          <div className="rounded-full border border-zinc-200 h-11 px-4 flex items-center">
             <input
               ref={inputRef}
               inputMode="numeric"
@@ -122,29 +145,21 @@ const TradePriceModal: React.FC<Props> = ({
               type="tel"
               value={raw ? fmt(raw) : ""}
               onChange={onChange}
-              onKeyDown={onKeyDown}             
-              className="w-full outline-none text-base text-right"
+              onKeyDown={onKeyDown}
+              className="w-full outline-none text-[15px] text-right"
               aria-label="제안 가격"
+              placeholder="금액 입력"
             />
             <span className="ml-1 text-zinc-500">원</span>
           </div>
         </label>
 
-        {/* 필요 시 메시지 재활성화
-        {error ? (
-          <p className="mt-2 body-3 text-red-500 text-right">{error}</p>
-        ) : (
-          <p className="mt-2 body-3 text-zinc-500 text-right">
-            {val != null ? <>제안가: <b>₩{fmt(val)}</b></> : <>제안가를 입력하세요.</>}
-          </p>
-        )} */}
-
-        {/* 버튼 */}
-        <div className="mt-4 flex justify-between gap-2">
+        {/* 버튼: 가변폭 */}
+        <div className="mt-3 flex gap-2">
           <Button
             variant="tertiary"
             size="m"
-            className="w-[160px]"
+            className="flex-1 min-w-0"
             onClick={onClose}
             disabled={loading}
           >
@@ -153,7 +168,7 @@ const TradePriceModal: React.FC<Props> = ({
           <Button
             variant="primary"
             size="m"
-            className="w-[160px]"
+            className="flex-1 min-w-0"
             onClick={submit}
             disabled={!canSubmit}
           >
@@ -162,7 +177,7 @@ const TradePriceModal: React.FC<Props> = ({
         </div>
 
         {/* 가이드 */}
-        <div className="mt-3 text-[11px] text-zinc-400">
+        <div className="mt-2 text-[11px] text-zinc-400 text-right">
           판매가 상한: ₩{fmt(listPrice)}
         </div>
       </section>
