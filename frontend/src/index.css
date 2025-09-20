@@ -241,7 +241,7 @@
   #root {
     width: 100vw;
     height: 100vh;
-    max-width: 412px;
+    max-width: 430px;
     max-height: 917px;
     margin: 0 auto;
     background: var(--bg-1);

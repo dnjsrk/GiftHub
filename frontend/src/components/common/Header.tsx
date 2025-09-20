@@ -12,7 +12,9 @@ const TITLES: Record<string, string> = {
   '/mypage': '마이페이지',
 };
 
-export default function Header() {
+type Props = React.HTMLAttributes<HTMLElement>;
+
+export default function Header({ className }: Props) {
   const nav = useNavigate();
   const { pathname } = useLocation();
 
@@ -31,43 +33,47 @@ export default function Header() {
   // 보관함에서 CirclePlus 클릭 시 모달 관련 로직 끝
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
-      <div className="h-14 flex items-center justify-between px-4">
-        {/* 왼쪽 */}
-        {isQuick ? (
-          // <span className="w-8 h-8" />
-          <button
-            onClick={() => nav('/wallet')}
-            className="w-8 h-8 flex items-center justify-center"
-          >
-            <Wallet size={22} />
-          </button>
-        ) : (
-          <button
-            onClick={() => nav(-1)}
-            className="w-8 h-8 flex items-center justify-center"
-          >
-            <ArrowLeft size={22} />
-          </button>
-        )}
+    <header
+      className={[
+        'fixed top-0 left-1/2 -translate-x-1/2 z-50 bg-white shadow-sm h-14 flex items-center justify-between px-4 w-full max-w-[430px]',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {/* 왼쪽 */}
+      {isQuick ? (
+        <button
+          onClick={() => nav('/wallet')}
+          className="w-8 h-8 flex items-center justify-center"
+        >
+          <Wallet size={22} />
+        </button>
+      ) : (
+        <button
+          onClick={() => nav(-1)}
+          className="w-8 h-8 flex items-center justify-center"
+        >
+          <ArrowLeft size={22} />
+        </button>
+      )}
 
-        {/* 중앙 (동적으로 변경된 제목) */}
-        <div className="text-lg font-semibold text-zinc-700">{title}</div>
+      {/* 중앙 (동적으로 변경된 제목) */}
+      <div className="text-lg font-semibold text-zinc-700">{title}</div>
 
-        {/* 오른쪽 */}
-        {isWallet ? (
-          <button onClick={open}>
-            <CirclePlus size={22} />
-          </button>
-        ) : (
-          <button
-            onClick={() => (isQuick ? nav('/mypage') : nav('/alert'))}
-            className="w-8 h-8 flex items-center justify-center"
-          >
-            {isQuick ? <UserRound size={22} /> : <Bell size={22} />}
-          </button>
-        )}
-      </div>
+      {/* 오른쪽 */}
+      {isWallet ? (
+        <button onClick={open}>
+          <CirclePlus size={22} />
+        </button>
+      ) : (
+        <button
+          onClick={() => (isQuick ? nav('/mypage') : nav('/alert'))}
+          className="w-8 h-8 flex items-center justify-center"
+        >
+          {isQuick ? <UserRound size={22} /> : <Bell size={22} />}
+        </button>
+      )}
     </header>
   );
 }
