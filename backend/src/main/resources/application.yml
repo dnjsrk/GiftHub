@@ -95,6 +95,12 @@ springdoc:
   default-consumes-media-type: application/json
   default-produces-media-type: application/json
 
+swagger:
+  security:
+    user:
+      name: ${SWAGGER_USER}
+      password: ${SWAGGER_PASSWORD}
+
 management:
   endpoints:
     web:
