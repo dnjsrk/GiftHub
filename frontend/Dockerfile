@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+COPY .env .
 RUN npm run build
 
 FROM nginx:stable-alpine
