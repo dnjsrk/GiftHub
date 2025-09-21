@@ -1,4 +1,4 @@
-import { ArrowLeft, UserRound, Bell, CirclePlus, Wallet } from 'lucide-react';
+import { ChevronLeft, UserRound, Bell, CirclePlus, Wallet } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
 
@@ -35,7 +35,7 @@ export default function Header({ className }: Props) {
   return (
     <header
       className={[
-        'fixed top-0 left-1/2 -translate-x-1/2 z-50 bg-white shadow-sm h-14 flex items-center justify-between px-4 w-full max-w-[430px]',
+        'fixed top-0 left-1/2 -translate-x-1/2 z-50 bg-white h-14 flex items-center justify-between px-4 w-full max-w-[430px]',
         className,
       ]
         .filter(Boolean)
@@ -54,7 +54,7 @@ export default function Header({ className }: Props) {
           onClick={() => nav(-1)}
           className="w-8 h-8 flex items-center justify-center"
         >
-          <ArrowLeft size={22} />
+          <ChevronLeft size={22} />
         </button>
       )}
 

@@ -1,14 +1,14 @@
 // src/components/common/Footer.tsx
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Globe, Home, type LucideIcon } from 'lucide-react';
+import { CreditCard, MapPin, Home, type LucideIcon } from 'lucide-react';
 
 type TabKey = 'quick' | 'map' | 'home';
 type Tab = { key: TabKey; label: string; path: string; icon: LucideIcon };
 
 const TABS: Tab[] = [
-  { key: 'quick', label: 'Quick', path: '/', icon: Bookmark },
-  { key: 'map', label: 'Map', path: '/map', icon: Globe },
+  { key: 'quick', label: 'Quick', path: '/', icon: CreditCard },
+  { key: 'map', label: 'Map', path: '/map', icon: MapPin },
   { key: 'home', label: 'Market', path: '/trade', icon: Home },
 ];
 
@@ -49,15 +49,11 @@ const Footer: React.FC<Props> = ({ className }) => {
               <Icon
                 aria-hidden
                 size={26}
-                strokeWidth={1.75}
+                strokeWidth={isActive ? 2.25 : 1.75}
                 className={isActive ? 'text-1' : 'text-3'}
+                fill="none"
               />
-              {isActive && (
-                <span
-                  className="absolute -bottom-1.5 block h-1 w-24 rounded-full"
-                  style={{ backgroundColor: 'var(--text-1)' }}
-                />
-              )}
+
               <span className={`label-m ${isActive ? 'text-1' : 'text-3'}`}>
                 {label}
               </span>
