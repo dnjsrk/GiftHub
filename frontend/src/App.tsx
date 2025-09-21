@@ -59,9 +59,7 @@ function App() {
           <Route index element={<TradeMainPage />} />
           <Route path="search" element={<SearchPage />} />      
           <Route path="search/results" element={<SearchResultPage />} />             
-          {/* <Route path="/trade/brand/:brandId" element={<TradeBrandPage />} /> */}
-          {/* /trade 안에 /trade가 또 들어가서 중첩 라우트 변경 */}
-          <Route path="/brand/:brandId" element={<TradeBrandPage />} />
+          <Route path="/trade/brand/:brandId" element={<TradeBrandPage />} />
 
           <Route path="post/:gifticonNo" element={<TradeDetailPage />} /> 
           <Route path="regist" element={<TradeRegistPage />} />
