@@ -179,10 +179,12 @@ const WalletMainPage = () => {
   // 3) 모달 성공 콜백
   const handleModalSuccess = async () => {
     // 새로 등록된 기프티콘은 AVAILABLE로 들어오므로 UX상 이 탭으로 맞추는 게 자연스러움
-    if (selected !== 'available') setSelected('available');
-
-    await refreshCounts();
-    await reloadFirstPage();
+    if (selected !== 'available') {
+      setSelected('available');
+    } else {
+      await reloadFirstPage();
+    }
+      await refreshCounts();
   };
 
   return (
