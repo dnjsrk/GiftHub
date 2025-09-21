@@ -23,7 +23,7 @@ export default function TokenSniffer() {
     if (!token) return;
 
     setAccessToken(token); // 저장 + axios 헤더 장착
-    nav('.', { replace: true }); // 현재 경로 유지, 쿼리만 제거
+    nav('/main', { replace: true }); // 현재 경로 유지, 쿼리만 제거
   }, [search, hash, nav]);
 
   return null;

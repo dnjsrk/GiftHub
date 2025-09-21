@@ -20,7 +20,7 @@ import SearchPage from './pages/trade/SearchPage';
 import SearchResultPage from './pages/trade/SearchResultPage';
 
 import TokenSniffer from './utils/TokenSniffer';
-import RouteGate from './utils/RouteGate';
+// import RouteGate from './utils/RouteGate';
  
 function App() {
   return (
@@ -30,7 +30,10 @@ function App() {
 
       <Routes>
         {/* 루트 진입시 한 번만 목적지로 보냄 */}
-        <Route path="/" element={<RouteGate />} />
+        {/* <Route path="/" element={<RouteGate />} /> */}
+
+        {/* 초기 진입은 온보딩으로 고정 */}
+        <Route path="/" element={<Navigate to="/onboarding" replace />} />
 
         {/* ===== 온보딩 Header/Footer X ===== */}
         <Route element={<OnboardingLayout />}>
@@ -42,7 +45,6 @@ function App() {
         {/* ===== 일반 Header/Footer O ===== */}
         <Route element={<AppLayout />}>
           <Route path="/main" element={<MainPage />} />
-
           <Route path="/wallet" element={<WalletMainPage />} />
 
           <Route path="/map">
@@ -57,7 +59,10 @@ function App() {
           <Route index element={<TradeMainPage />} />
           <Route path="search" element={<SearchPage />} />      
           <Route path="search/results" element={<SearchResultPage />} />             
-          <Route path="/trade/brand/:brandId" element={<TradeBrandPage />} />
+          {/* <Route path="/trade/brand/:brandId" element={<TradeBrandPage />} /> */}
+          {/* /trade 안에 /trade가 또 들어가서 중첩 라우트 변경 */}
+          <Route path="/brand/:brandId" element={<TradeBrandPage />} />
+
           <Route path="post/:gifticonNo" element={<TradeDetailPage />} /> 
           <Route path="regist" element={<TradeRegistPage />} />
           {/* 수정하기로 이동할 시 기존 post를 불러오기 위한 페이지 */}
@@ -67,7 +72,8 @@ function App() {
       </Route>
 
         {/* 나머지 경로 → 메인으로 */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* <Route path="*" element={<Navigate to="/" replace />} /> */}
+        <Route path="*" element={<Navigate to="/onboarding" replace />} />
       </Routes>
     </>
   );
