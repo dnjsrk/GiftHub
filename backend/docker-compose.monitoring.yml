@@ -1,11 +1,10 @@
 services:
   prometheus:
-    image: prom/prometheus:latest
+    build: ./monitoring/prometheus
     container_name: gifthub-prometheus
     ports:
       - "9090:9090"
     volumes:
-      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
