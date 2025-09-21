@@ -1,8 +1,15 @@
-import React, { useEffect, useRef, useState, useCallback, useLayoutEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { fetchPosts, type PostListItem, type SortMode } from "@/api/trade";
-import Brands from "@/components/trade/Brands";
-import TradeGifticonItem from "@/components/trade/TradeGifticonItem";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useLayoutEffect,
+} from 'react';
+import { useNavigate } from 'react-router-dom';
+import { fetchPosts, type PostListItem, type SortMode } from '@/api/trade';
+import Brands from '@/components/trade/Brands';
+import TradeGifticonItem from '@/components/trade/TradeGifticonItem';
+import { Plus } from 'lucide-react';
 
 const PAGE_LIMIT = 10;
 
@@ -29,18 +36,23 @@ export default function TradeMainPage() {
       try {
         setLoading(true);
         setErr(null);
-        const res = await fetchPosts({ sortMode: "LATEST" as SortMode, limit: PAGE_LIMIT });
+        const res = await fetchPosts({
+          sortMode: 'LATEST' as SortMode,
+          limit: PAGE_LIMIT,
+        });
         if (!alive) return;
         setPosts(res.items);
         setCursor(res.cursor ?? null);
         setHasMore(Boolean(res.cursor));
       } catch (e: any) {
-        if (alive) setErr(e?.message ?? "목록을 불러오지 못했습니다.");
+        if (alive) setErr(e?.message ?? '목록을 불러오지 못했습니다.');
       } finally {
         if (alive) setLoading(false);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // 2) 다음 페이지
@@ -48,12 +60,16 @@ export default function TradeMainPage() {
     if (isLoadingMore || !hasMore) return;
     setIsLoadingMore(true);
     try {
-      const res = await fetchPosts({ sortMode: "LATEST", limit: PAGE_LIMIT, cursor });
-      setPosts(prev => prev.concat(res.items));
+      const res = await fetchPosts({
+        sortMode: 'LATEST',
+        limit: PAGE_LIMIT,
+        cursor,
+      });
+      setPosts((prev) => prev.concat(res.items));
       setCursor(res.cursor ?? null);
       setHasMore(Boolean(res.cursor));
     } catch (e) {
-      console.warn("loadMore error:", e);
+      console.warn('loadMore error:', e);
     } finally {
       setIsLoadingMore(false);
     }
@@ -66,8 +82,10 @@ export default function TradeMainPage() {
     if (!rootEl || !sentEl) return;
 
     const io = new IntersectionObserver(
-      entries => { if (entries[0].isIntersecting) loadMore(); },
-      { root: rootEl, rootMargin: "300px", threshold: 0 }
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { root: rootEl, rootMargin: '300px', threshold: 0 },
     );
 
     io.observe(sentEl);
@@ -76,7 +94,7 @@ export default function TradeMainPage() {
 
   // 4) 피드 컨테이너 높이 계산: 100dvh - (브랜드 영역 높이) - (푸터 높이)
   //    푸터 높이는 AppLayout에서 CSS 변수 --footer-h 로 노출했다고 가정
-  const [feedHeight, setFeedHeight] = useState<string>("auto");
+  const [feedHeight, setFeedHeight] = useState<string>('auto');
   useLayoutEffect(() => {
     const measure = () => {
       const brandsH = brandsRef.current?.getBoundingClientRect().height ?? 0;
@@ -85,13 +103,16 @@ export default function TradeMainPage() {
     };
     measure();
     // 리사이즈/폰 회전에 대응
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, []);
 
   const handleClick = (item: PostListItem) => {
     if (item.postId) nav(`/trade/post/${item.postId}`);
-    else alert("해당 항목은 상세 이동을 지원하지 않습니다. (목록 응답에 post_id 미포함)");
+    else
+      alert(
+        '해당 항목은 상세 이동을 지원하지 않습니다. (목록 응답에 post_id 미포함)',
+      );
   };
 
   return (
@@ -106,16 +127,18 @@ export default function TradeMainPage() {
         ref={feedRef}
         className="px-4 overflow-auto no-scrollbar"
         style={{
-          height: feedHeight,                               // calc(100dvh - 브랜드높이 - footer)
-          paddingBottom: "calc(var(--footer-h, 0px) + 24px)",// 고정 푸터 가림 방지
-          WebkitOverflowScrolling: "touch",                 // iOS 부드러운 스크롤
+          height: feedHeight, // calc(100dvh - 브랜드높이 - footer)
+          paddingBottom: 'calc(var(--footer-h, 0px) + 24px)', // 고정 푸터 가림 방지
+          WebkitOverflowScrolling: 'touch', // iOS 부드러운 스크롤
         }}
       >
-
         {loading && (
           <div className="space-y-3 py-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-2xl border bg-zinc-50 animate-pulse" />
+              <div
+                key={i}
+                className="h-24 rounded-2xl border bg-zinc-50 animate-pulse"
+              />
             ))}
           </div>
         )}
@@ -131,23 +154,40 @@ export default function TradeMainPage() {
             <div className="space-y-3">
               {posts.map((item, idx) => (
                 <TradeGifticonItem
-                  key={item.postId ?? `${item.menuImageUrl}-${item.menuName}-${idx}`}
+                  key={
+                    item.postId ??
+                    `${item.menuImageUrl}-${item.menuName}-${idx}`
+                  }
                   item={item}
                   subInfoMode="brand"
                   onClick={() => handleClick(item)}
-                  className={!item.postId ? "opacity-90" : ""}
+                  className={!item.postId ? 'opacity-90' : ''}
                 />
               ))}
             </div>
 
             {(hasMore || isLoadingMore) && (
-              <div ref={sentinelRef} className="py-6 text-center text-xs text-zinc-400">
-                {isLoadingMore ? "불러오는 중..." : "아래로 당기면 더 보기"}
+              <div
+                ref={sentinelRef}
+                className="py-6 text-center text-xs text-zinc-400"
+              >
+                {isLoadingMore ? '불러오는 중...' : '아래로 당기면 더 보기'}
               </div>
             )}
           </>
         )}
       </section>
+      <button
+        type="button"
+        onClick={() => nav('/trade/regist')}
+        className="fixed bottom-[100px] right-6 z-50
+             flex items-center justify-center
+             w-14 h-14
+             bg-[var(--primary)] 
+             radius-m"
+      >
+        <Plus size={24} className="text-white" />
+      </button>
     </div>
   );
 }
