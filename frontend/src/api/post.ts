@@ -42,13 +42,8 @@ export type MenuPriceHistoryWire = {
 
 // Trade/조수인/거래글 등록 / POST요청
 // /api/posts
-export async function createPost(
-  body: CreatePostBody,
-  jwt: string,
-): Promise<PostWire> {
-  const res = await spring.post<ApiRes<PostWire>>('/api/posts', body, {
-    headers: { Authorization: `Bearer ${jwt}` },
-  });
+export async function createPost(body: CreatePostBody): Promise<PostWire> {
+  const res = await spring.post<ApiRes<PostWire>>('/api/posts', body);
   if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }
