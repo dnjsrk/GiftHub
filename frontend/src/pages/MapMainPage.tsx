@@ -6,6 +6,8 @@ import {
   fetchMyGifticonsByBrand,
   type MyGifticonsWire,
 } from '@/api/map';
+import myMarkerImg from '@/assets/map/my_marker.png';
+import greenMarkerImg from '@/assets/map/green_marker.png';
 
 // Kakao SDK
 const KAKAO_SDK_SRC = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${
@@ -101,7 +103,14 @@ const MapMainPage: React.FC = () => {
               Number(place.y),
               Number(place.x),
             );
-            const marker = new window.kakao.maps.Marker({ position: pos });
+            const marker = new window.kakao.maps.Marker({
+              position: pos,
+              image: new window.kakao.maps.MarkerImage(
+                greenMarkerImg,
+                new window.kakao.maps.Size(32, 36),
+              ),
+            });
+
             marker.setMap(map);
             poiMarkersRef.current.push(marker);
 
@@ -185,8 +194,8 @@ const MapMainPage: React.FC = () => {
           myMarkerRef.current = new window.kakao.maps.Marker({
             position: here,
             image: new window.kakao.maps.MarkerImage(
-              'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png',
-              new window.kakao.maps.Size(24, 35),
+              myMarkerImg,
+              new window.kakao.maps.Size(40, 40),
             ),
           });
           myMarkerRef.current.setMap(mapRef.current);
