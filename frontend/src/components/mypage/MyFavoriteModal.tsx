@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import MyGifticonItem from '../common/MyGifticonItem';
 
 export type Gifticon = {
@@ -27,7 +28,6 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   setOpen,
   items,
   title = '내 즐겨찾기',
-  onItemClick,
   hasMore = false,
   onLoadMore,
   loadingMore = false,
@@ -39,6 +39,8 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   // 스크롤 컨테이너 & 센티넬
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const nav = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -169,7 +171,7 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
                   title={g.title}
                   offer_price={g.offer_price}
                   context="mypage"
-                  onClick={() => onItemClick?.(g)}
+                  onClick={() => nav(`/trade/post/${g.id}`)}
                 />
               ))}
 

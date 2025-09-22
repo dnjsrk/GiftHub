@@ -7,6 +7,7 @@ import MyFavoriteModal, {
   type Gifticon,
 } from '@/components/mypage/MyFavoriteModal';
 import Button from '@/components/common/Button';
+import { clearToken } from '@/lib/token';
 import {
   fetchUserData,
   logoutUser,
@@ -99,7 +100,9 @@ const MyPage = () => {
   const handleLogout = async () => {
     try {
       await logoutUser();
+      clearToken();
       console.log('로그아웃 성공');
+      navigate('/');
     } catch (err) {
       console.error('로그아웃 실패:', err);
       setError('로그아웃에 실패했습니다.');
