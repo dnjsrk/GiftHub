@@ -9,8 +9,10 @@ const firebaseConfig = {
   storageBucket: import.meta.env.VITE_FB_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FB_SENDER_ID,
   appId: import.meta.env.VITE_FB_APP_ID,
-  measurementId: import.meta.env.VITE_FB_MEASUREMENT_ID
+  measurementId: import.meta.env.VITE_FB_MEASUREMENT_ID,
 };
+
+console.log("[FCM] firebaseConfig.projectId =", firebaseConfig.projectId);
 
 const app = initializeApp(firebaseConfig);
 
@@ -18,10 +20,17 @@ let messaging: Messaging | undefined;
 
 /** 브라우저가 FCM(Web Push)을 지원하는지 확인 후 messaging 인스턴스 준비 */
 export async function setupMessaging() {
-  const supported = await isSupported().catch(() => false);
+  const supported = await isSupported().catch((err) => {
+    console.error("[FCM] isSupported check error:", err);
+    return false;
+  });
+  console.log("[FCM] isSupported =", supported);
+
   if (!supported) return undefined;
+
   if (!messaging) {
     messaging = getMessaging(app);
+    console.log("[FCM] messaging instance created");
   }
   return messaging;
 }
@@ -33,20 +42,27 @@ export async function setupMessaging() {
  */
 export async function obtainFcmToken(): Promise<string | null> {
   const msg = await setupMessaging();
-  if (!msg) return null;
+  if (!msg) {
+    console.warn("[FCM] messaging not available");
+    return null;
+  }
 
   try {
-    // 이미 등록된 SW 인스턴스 확보 (중복 register 방지)
+    console.log("[FCM] waiting for serviceWorker.ready…");
     const swReg = await navigator.serviceWorker.ready;
+    console.log("[FCM] serviceWorker.ready:", swReg.active?.scriptURL);
+
+    console.log("[FCM] vapidKey =", import.meta.env.VITE_FB_VAPID_PUBLIC_KEY);
 
     const token = await getToken(msg, {
       vapidKey: import.meta.env.VITE_FB_VAPID_PUBLIC_KEY,
-      serviceWorkerRegistration: swReg
+      serviceWorkerRegistration: swReg,
     });
 
+    console.log("[FCM] getToken result:", token);
     return token ?? null;
-  } catch (e) {
-    console.error("FCM getToken error:", e);
+  } catch (e: any) {
+    console.error("[FCM] getToken error:", e?.name, e?.message || e);
     return null;
   }
 }
@@ -54,6 +70,13 @@ export async function obtainFcmToken(): Promise<string | null> {
 /** 포그라운드 메시지 수신 (탭이 열려 있을 때) */
 export async function onForegroundMessage(cb: (payload: any) => void) {
   const msg = await setupMessaging();
-  if (!msg) return;
-  onMessage(msg, cb);
+  if (!msg) {
+    console.warn("[FCM] onForegroundMessage: messaging not ready");
+    return;
+  }
+  console.log("[FCM] onForegroundMessage: listener attached");
+  onMessage(msg, (payload) => {
+    console.log("[FCM] foreground message received:", payload);
+    cb(payload);
+  });
 }
