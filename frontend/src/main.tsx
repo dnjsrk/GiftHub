@@ -5,20 +5,27 @@ import App from './App.tsx';
 import { BrowserRouter } from 'react-router-dom';
 
 // MSW 활성화 함수
-async function enableMocking() {
-  if (!import.meta.env.DEV) {
-    return;
-  }
-  // MSW 브라우저 워커를 가져온다.
-  const { worker } = await import('./mocks/browser.ts');
+// async function enableMocking() {
+//   if (!import.meta.env.DEV) {
+//     return;
+//   }
+//   // MSW 브라우저 워커를 가져온다.
+//   const { worker } = await import('./mocks/browser.ts');
 
-  return worker.start({
-    // 처리되지 않은 요청은 실제 네트워크로 보내도록 허용
-    onUnhandledRequest: 'bypass',
-  });
-}
+//   return worker.start({
+//     // 처리되지 않은 요청은 실제 네트워크로 보내도록 허용
+//     onUnhandledRequest: 'bypass',
+//   });
+// }
 
 const root = createRoot(document.getElementById('root')!);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .register('/firebase-messaging-sw.js')
+    .then(() => console.log('FCM Service Worker registered'))
+    .catch(console.error);
+}
 
 // npm run dev 환경에서 msw 적용 / 실제 빌드시에는 자동으로 적용되지 않음.
 // enableMocking().then(() => {
