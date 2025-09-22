@@ -86,12 +86,20 @@ const TradeDetailPage: React.FC = () => {
     <>
       <div className="px-5 pb-28">
         {/* 이미지 */}
-        <div className="w-full flex justify-center pt-6">
+        <div className="relative w-full aspect-[4/3] rounded-xl bg-white">
           <img
             src={detail.menu_image_url}
             alt={detail.menu_name}
-            className="max-h-80 object-contain"
+            className="absolute inset-0 w-full h-full object-contain"
           />
+        </div>
+
+        {/* 판매자 배지 */}
+        <div className="mt-4">
+          <div className="rounded-2xl bg-emerald-50 px-4 py-3">
+            <div className="text-xs text-zinc-500 mb-1">판매자</div>
+            <div className="text-zinc-700 font-bold">{detail.seller_name}</div>
+          </div>
         </div>
 
         {/* 제목/설명 */}
