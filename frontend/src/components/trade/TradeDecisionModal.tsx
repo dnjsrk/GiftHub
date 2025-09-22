@@ -52,15 +52,20 @@ const TradeDecisionModal: React.FC<TradeDecisionModalProps> = ({
     <div
       role="dialog"
       aria-modal
-      className={`fixed inset-0 z-50 flex ${alignClass} bg-black/40`}
+      className={`fixed inset-0 z-[1000] flex ${alignClass}`}
       onClick={onClose}
     >
+      {/* 백드롭 */}
+      <div className="absolute inset-0 bg-black/50" />
+
+      {/* 패널 */}
       <section
         className={`
+          relative z-[1001]
           bg-white shadow-lg ${sheetSpacing}
           p-4
-          w-[min(90vw,300px)]    /* 모바일에서는 최대 90% / 300px */
-          sm:w-[340px] md:w-[380px]  /* 큰 화면에서 단계별 확장 */
+          w-[min(90vw,300px)]
+          sm:w-[340px] md:w-[380px]
         `}
         onClick={(e) => e.stopPropagation()}
       >
@@ -83,7 +88,7 @@ const TradeDecisionModal: React.FC<TradeDecisionModalProps> = ({
           {message}
         </p>
 
-        {/* 버튼: flex-1로 가변폭 */}
+        {/* 버튼 */}
         <div className="mt-3 flex gap-2">
           <Button
             variant="tertiary"

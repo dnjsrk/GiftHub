@@ -1,19 +1,12 @@
-// src/api/trade.ts
 import { spring } from './client';
 
 // 공통 응답 래퍼 (서버 스펙)
-type ApiRes<T> = {
-  status: 'OK' | 'CREATED' | 'ERROR' | string;
-  message: string;
-  data: T;
-};
+type ApiRes<T> = {status: 'OK' | 'CREATED' | 'ERROR' | string; message: string; data: T;};
 
 // 공통: 정렬 모드
 export type SortMode = 'LATEST' | 'PRICE_ASC' | 'EXPIRY_ASC';
 
-/* =========================================================
- * Trade/오승언/브랜드 조회  — GET /api/brands
- * ========================================================= */
+// Trade/오승언/브랜드 조회  — GET /api/brands
 type BrandResWire = {
   brand_id: number | string;
   name: string;
@@ -37,8 +30,8 @@ export async function fetchBrands(): Promise<BrandWire[]> {
 
   return rows
     .map((b): BrandWire | null => {
-      const idNum = Number(b?.brand_id); // <-- brand_id 사용!
-      if (!Number.isFinite(idNum)) return null; // 방어
+      const idNum = Number(b?.brand_id);
+      if (!Number.isFinite(idNum)) return null; 
       return {
         id: idNum,
         name: (b.name ?? "").trim(),
@@ -152,8 +145,10 @@ export async function fetchPostsByBrand(
 
 // Trade/조수인/거래글 상세 — GET /api/posts/{postId}
 type OfferRes = { user_id: number; user_name: string; offered_price: number };
+
 type PostDetailRes = {
-  offer: OfferRes[] | null;
+  offers: OfferRes[] | null;
+  seller_name: string;
   post_id: number;
   menu_image_url: string;
   menu_name: string;
@@ -167,8 +162,10 @@ type PostDetailRes = {
   expires_at: string;
   total_offered_price: number;
 };
+
 export type PostDetailWire = {
-  offer: OfferRes[];
+  offers: OfferRes[];
+  seller_name: string;
   post_id: number;
   menu_image_url: string;
   menu_name: string;
@@ -187,7 +184,7 @@ export async function fetchPostDetail(postId: number): Promise<PostDetailWire> {
   const res = await spring.get<ApiRes<PostDetailRes>>(`/api/posts/${postId}`);
   if (res.data.status === 'ERROR') throw new Error(res.data.message || '상세 조회 실패');
   const d = res.data.data;
-  return { ...d, offer: Array.isArray(d.offer) ? d.offer : [] };
+  return { ...d, offers: Array.isArray(d.offers) ? d.offers : [] };
 }
 
 // Trade/조수인/거래글 수정 — PUT /api/posts/{postId}
@@ -202,7 +199,6 @@ export async function updatePostPrice(postId: number, price: number, jwt: string
 }
 
 export async function deletePost(postId: number, jwt: string): Promise<void> {
-  // 문서 상 DELETE /api/post/{postId} (단수)
   const res = await spring.delete<ApiRes<null>>(`/api/post/${postId}`, {
     headers: { Authorization: `Bearer ${jwt}` },
   });
@@ -210,14 +206,10 @@ export async function deletePost(postId: number, jwt: string): Promise<void> {
 }
 
 
-/* =========================================================
- * Trade/조수인/즉시구매 — POST /api/posts/{postId}/purchase/instance
- *  - Authorization: Bearer {jwt} (필수)
- *  - Body: { paymentMethod: 'BALANCE' }
- * ========================================================= */
+// Trade/조수인/즉시구매 — POST /api/posts/{postId}/purchase/instance
 export type PaymentMethod = 'BALANCE';
 
-/** 즉시구매 응답 모델 */
+// 즉시구매 응답 모델
 export type OrderWire = {
   payment_id: number;
   order_id: number;
@@ -238,7 +230,7 @@ export async function createOrder(
   const res = await spring.post<ApiRes<null>>(
     `/api/payments/posts/${postId}/purchase/instance`,
     { paymentMethod },
-    // 헤더는 client.ts 전역 설정
+    // 헤더 client.ts 전역 설정
   );
   if (String(res.data.status).toUpperCase() !== 'OK') {
     throw new Error(res.data.message || '즉시구매 실패');
@@ -246,27 +238,7 @@ export async function createOrder(
   // 반환값 없음
 }
 
-// export async function createOrder(
-//   postId: number,
-//   jwt: string,
-//   paymentMethod: PaymentMethod = 'BALANCE',
-// ): Promise<OrderWire> {
-//   const res = await spring.post<ApiRes<OrderWire>>(
-//     `/api/posts/${postId}/purchase/instance`,
-//     { paymentMethod },
-//     { headers: { Authorization: `Bearer ${jwt}` } },
-//   );
-//   if (res.data.status === 'ERROR') {
-//     throw new Error(res.data.message || '즉시구매 실패');
-//   }
-//   return res.data.data;
-// }
-
-/* =========================================================
- * Trade/조수인/찔러보기 — POST /api/payments/posts/{postId}/purchase/offer
- *  - Authorization: Bearer {jwt} (필수)
- *  - Body: { paymentMethod: 'BALANCE' }
- * ========================================================= */
+ // Trade/조수인/찔러보기 — POST /api/payments/posts/{postId}/purchase/offer
 type OfferStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | string;
 
 export type PriceOfferWire = {
@@ -286,13 +258,11 @@ export async function createFork(
   const res = await spring.post<ApiRes<null>>(
     `/api/payments/posts/${postId}/purchase/offer`,
     {
-      post_id: postId,            
-      offered_price: offeredPrice, 
+      offer_price: offeredPrice,  
     }
   );
 
   if (String(res.data.status).toUpperCase() !== 'OK') {
     throw new Error(res.data.message || '가격 찔러보기 생성 실패');
   }
-  // 반환값 없음
 }
