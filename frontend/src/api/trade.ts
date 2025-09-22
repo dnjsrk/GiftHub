@@ -145,8 +145,10 @@ export async function fetchPostsByBrand(
 
 // Trade/조수인/거래글 상세 — GET /api/posts/{postId}
 type OfferRes = { user_id: number; user_name: string; offered_price: number };
+
 type PostDetailRes = {
-  offer: OfferRes[] | null;
+  offers: OfferRes[] | null;
+  seller_name: string;
   post_id: number;
   menu_image_url: string;
   menu_name: string;
@@ -160,8 +162,10 @@ type PostDetailRes = {
   expires_at: string;
   total_offered_price: number;
 };
+
 export type PostDetailWire = {
-  offer: OfferRes[];
+  offers: OfferRes[];
+  seller_name: string;
   post_id: number;
   menu_image_url: string;
   menu_name: string;
@@ -180,7 +184,7 @@ export async function fetchPostDetail(postId: number): Promise<PostDetailWire> {
   const res = await spring.get<ApiRes<PostDetailRes>>(`/api/posts/${postId}`);
   if (res.data.status === 'ERROR') throw new Error(res.data.message || '상세 조회 실패');
   const d = res.data.data;
-  return { ...d, offer: Array.isArray(d.offer) ? d.offer : [] };
+  return { ...d, offers: Array.isArray(d.offers) ? d.offers : [] };
 }
 
 // Trade/조수인/거래글 수정 — PUT /api/posts/{postId}
@@ -195,7 +199,6 @@ export async function updatePostPrice(postId: number, price: number, jwt: string
 }
 
 export async function deletePost(postId: number, jwt: string): Promise<void> {
-  // 문서 상 DELETE /api/post/{postId} (단수)
   const res = await spring.delete<ApiRes<null>>(`/api/post/${postId}`, {
     headers: { Authorization: `Bearer ${jwt}` },
   });
@@ -206,7 +209,7 @@ export async function deletePost(postId: number, jwt: string): Promise<void> {
 // Trade/조수인/즉시구매 — POST /api/posts/{postId}/purchase/instance
 export type PaymentMethod = 'BALANCE';
 
-/** 즉시구매 응답 모델 */
+// 즉시구매 응답 모델
 export type OrderWire = {
   payment_id: number;
   order_id: number;
