@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Navigation, Phone } from 'lucide-react';
 import GifticonHorizontalList, {
   type Gifticon,
 } from '@/components/map/GifticonHorizontalList';
@@ -50,14 +51,22 @@ const PlaceBottomSheet: React.FC<Props> = ({
   const translateY = open ? `translateY(${deltaY}px)` : 'translateY(100%)';
 
   return (
-    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[412px]">
+    <div
+      className={`
+        fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[430px]
+        transition-transform duration-300 ease-out
+        ${open ? 'pointer-events-auto' : 'pointer-events-none'}
+      `}
+      style={{
+        transform: translateY,
+      }}
+    >
       {/* 시트 */}
       <div
-        className="bg-white rounded-t-3xl px-5 pt-3 pb-6 transition-transform duration-300 ease-out shadow-2xl"
+        className="bg-white rounded-t-3xl px-5 pt-3 pb-6 shadow-2xl"
         style={{
-          height: '48vh',
+          height: '58vh',
           maxHeight: '64vh',
-          transform: translateY,
           touchAction: 'none',
         }}
         onTouchStart={handleTouchStart}
@@ -80,13 +89,13 @@ const PlaceBottomSheet: React.FC<Props> = ({
         {/* 상세정보 */}
         <div className="space-y-2 mb-4">
           <div className="flex gap-2 items-center">
-            <div className="label-m text-2 shrink-0">주소</div>
+            <Navigation className="w-4 h-4 text-2 shrink-0" />
             <div className="body-2 text-1 leading-none truncate">
               {place.address || '정보 없음'}
             </div>
           </div>
           <div className="flex gap-2 items-center">
-            <div className="label-m text-2 shrink-0">전화번호</div>
+            <Phone className="w-4 h-4 text-2 shrink-0" />
             <div className="body-2 text-1 leading-none">
               {place.phone || '정보 없음'}
             </div>
@@ -98,9 +107,9 @@ const PlaceBottomSheet: React.FC<Props> = ({
 
         {/* 사용 가능한 기프티콘 */}
         <div className="mt-3">
-          <div className="label-l text-1 mb-2">사용 가능한 기프티콘</div>
+          <div className="label-l text-1 mt-4 mb-2">사용 가능한 기프티콘</div>
           <GifticonHorizontalList
-            items={gifticons.length ? gifticons : gifticons}
+            items={gifticons}
             onItemClick={onGifticonClick}
           />
         </div>

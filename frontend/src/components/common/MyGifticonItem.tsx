@@ -11,6 +11,7 @@ type MyGifticonItemProps = {
   onClick?: () => void;
   selected?: string;
   context?: 'default' | 'mypage';
+  actionType?: 'detail' | 'use' | 'edit' | 'sell';
 };
 
 const formatDate = (dateStr?: string) => {
@@ -22,6 +23,13 @@ const formatDate = (dateStr?: string) => {
   return `${y}. ${m}. ${d}`;
 };
 
+const buttonLabelMap = {
+  detail: '상세보기',
+  use: '사용하기',
+  edit: '가격수정하기',
+  sell: '판매하러가기',
+} as const;
+
 const MyGifticonItem = ({
   brand,
   title,
@@ -30,15 +38,15 @@ const MyGifticonItem = ({
   image_url,
   onClick,
   selected,
-  context,
+  actionType,
 }: MyGifticonItemProps) => {
   return (
-    <div className="flex flex-col items-start p-s gap-xs bg-3 radius-s w-full relative">
+    <div className="flex flex-col items-start p-s gap-s bg-3 radius-s w-full relative h-[230px]">
       {/* 이미지 */}
       <img
         src={image_url}
         alt={title}
-        className="w-full h-[106px] object-cover radius-s"
+        className="w-full h-[100px] object-cover radius-s mb-2"
       />
       {selected === 'used' && (
         <div className="absolute top-4 right-4 z-10 pointer-events-none">
@@ -74,11 +82,7 @@ const MyGifticonItem = ({
             className="w-[150px] font-light"
             onClick={onClick}
           >
-            {context === 'mypage'
-              ? '상세보기'
-              : selected === 'available'
-                ? '판매하러가기'
-                : '가격수정하기'}
+            {actionType ? buttonLabelMap[actionType] : '상세보기'}
           </Button>
         )}
       </div>

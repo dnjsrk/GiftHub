@@ -12,7 +12,6 @@ import TradeMainPage from './pages/trade/TradeMainPage';
 import TradeRegistPage from './pages/trade/TradeRegistPage';
 import AlertPage from './pages/AlertPage';
 import MainPage from './pages/mainPage';
-import MapDetailPage from './pages/MapDetailPage';
 import MapMainPage from './pages/MapMainPage';
 import MyPage from './pages/MyPage';
 import WalletMainPage from './pages/WalletMainPage';
@@ -22,7 +21,7 @@ import SearchResultPage from './pages/trade/SearchResultPage';
 
 import TokenSniffer from './utils/TokenSniffer';
 // import RouteGate from './utils/RouteGate';
- 
+
 function App() {
   return (
     <>
@@ -54,7 +53,6 @@ function App() {
 
           <Route path="/map">
             <Route index element={<MapMainPage />} />
-            <Route path=":shopNo" element={<MapDetailPage />} />
           </Route>
 
           <Route path="/alert" element={<AlertPage />} />

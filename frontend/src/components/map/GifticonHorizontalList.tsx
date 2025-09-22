@@ -2,7 +2,7 @@ import React from 'react';
 import MyGifticonItem from '../common/MyGifticonItem';
 
 export type Gifticon = {
-  id: number;
+  gifticon_id: number;
   image_url: string;
   brand: string;
   title: string;
@@ -26,17 +26,17 @@ const GifticonHorizontalList: React.FC<Props> = ({
 
   return (
     <div className="overflow-x-auto no-scrollbar">
-      <div className="flex gap-3 px-1 py-2 snap-x snap-mandatory">
+      <div className="flex gap-5 px-1 py-2 snap-x snap-mandatory">
         {items.map((g) => (
-          <div key={g.id} className="snap-start shrink-0 w-[180px]">
+          <div key={g.gifticon_id} className="snap-start shrink-0 w-[180px]">
             <MyGifticonItem
-              id={g.id}
+              gifticon_id={g.gifticon_id}
               image_url={g.image_url}
               brand={g.brand}
               title={g.title}
               expires_at={g.expires_at}
               onClick={() => onItemClick?.(g)}
-              selected="available"
+              actionType="use"
             />
           </div>
         ))}

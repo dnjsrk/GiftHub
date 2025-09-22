@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MapLabel from '@/components/map/MapLabel';
 import PlaceBottomSheet from '@/components/map/PlaceBottomSheet';
 import {
@@ -6,9 +6,12 @@ import {
   fetchMyGifticonsByBrand,
   type MyGifticonsWire,
 } from '@/api/map';
+import myMarkerImg from '@/assets/map/my_marker.png';
+import greenMarkerImg from '@/assets/map/green_marker.png';
+import ssafyMarkerImg from '@/assets/map/ssafy_marker.png';
 
 // Kakao SDK
-const KAKAO_SDK_SRC = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${
+const KAKAO_SDK_SRC = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${
   import.meta.env.VITE_KAKAO_MAP_API_KEY
 }&autoload=false&libraries=services`;
 
@@ -65,96 +68,116 @@ const MapMainPage: React.FC = () => {
   const [myBrands, setMyBrands] = useState<string[]>([]);
   const [myPos, setMyPos] = useState<kakao.maps.LatLng | null>(null);
   const [gifticons, setGifticons] = useState<MyGifticonsWire[]>([]);
-  const [loadingGifticons, setLoadingGifticons] = useState(false);
 
-  // 마커 전부 제거(내 위치 마커는 유지)
-  const clearPoiMarkers = () => {
+  // 마커 전부 제거
+  const clearPoiMarkers = useCallback(() => {
+    if (poiMarkersRef.current.length === 0) return;
     poiMarkersRef.current.forEach((mk) => mk.setMap(null));
     poiMarkersRef.current = [];
-  };
+  }, []);
+
+  // 마커 이미지 선택
+  const getMarkerImage = useCallback(
+    () =>
+      new window.kakao.maps.MarkerImage(
+        label === 'affiliate' ? ssafyMarkerImg : greenMarkerImg,
+        label === 'affiliate'
+          ? new window.kakao.maps.Size(30, 23)
+          : new window.kakao.maps.Size(32, 36),
+      ),
+    [label],
+  );
 
   // 내가 가진 기프티콘 브랜드
-  const searchAndDraw = (
-    keywords: string | string[],
-    location: kakao.maps.LatLng,
-  ) => {
-    const places = placesRef.current;
-    const map = mapRef.current;
-    if (!places || !map) return;
+  const searchAndDraw = useCallback(
+    (keywords: string | string[], location: kakao.maps.LatLng) => {
+      const places = placesRef.current;
+      const map = mapRef.current;
+      if (!places || !map) return;
 
-    clearPoiMarkers();
+      clearPoiMarkers();
 
-    const opt: kakao.maps.services.KeywordSearchOptions = {
-      location,
-      radius: RADIUS_M,
-    };
-    const arr = Array.isArray(keywords) ? keywords : [keywords];
+      const opt: kakao.maps.services.KeywordSearchOptions = {
+        location,
+        radius: RADIUS_M,
+      };
+      const arr = Array.isArray(keywords) ? keywords : [keywords];
 
-    arr.forEach((keyword) => {
-      places.keywordSearch(
-        keyword,
-        (data, status) => {
-          if (status !== 'OK') return;
+      arr.forEach((keyword) => {
+        places.keywordSearch(
+          keyword,
+          (data, status) => {
+            if (status !== 'OK') return;
 
-          data.forEach((place) => {
-            const pos = new window.kakao.maps.LatLng(
-              Number(place.y),
-              Number(place.x),
-            );
-            const marker = new window.kakao.maps.Marker({ position: pos });
-            marker.setMap(map);
-            poiMarkersRef.current.push(marker);
+            data.forEach((place) => {
+              const pos = new window.kakao.maps.LatLng(
+                Number(place.y),
+                Number(place.x),
+              );
 
-            // 마커 클릭 → 바텀시트
-            window.kakao.maps.event.addListener(marker, 'click', () => {
-              // 브랜드명을 포함하는 가게명
-              const brand =
-                myBrands.find((b) => place.place_name.includes(b)) ?? '';
-
-              setSelectedPlace({
-                id: place.id,
-                name: place.place_name,
-                address: place.road_address_name ?? place.address_name ?? '',
-                phone: place.phone,
+              const marker = new window.kakao.maps.Marker({
+                position: pos,
+                image: getMarkerImage(),
               });
-              setSheetOpen(true);
 
-              if (brand) {
-                const jwt = localStorage.getItem('jwt') ?? '';
-                setLoadingGifticons(true);
-                fetchMyGifticonsByBrand(brand, jwt)
-                  .then((list) => setGifticons(list))
-                  .catch((e) => {
-                    console.error('기프티콘 불러오기 실패', e);
-                    setGifticons([]);
-                  })
-                  .finally(() => setLoadingGifticons(false));
-              } else {
-                setGifticons([]);
-              }
+              marker.setMap(map);
+              poiMarkersRef.current.push(marker);
+
+              // 마커 클릭 → 바텀시트
+              window.kakao.maps.event.addListener(marker, 'click', () => {
+                // 브랜드명을 포함하는 가게명
+                const brand =
+                  myBrands.find((b) => place.place_name.includes(b)) ?? '';
+
+                setSelectedPlace({
+                  id: place.id,
+                  name: place.place_name,
+                  address: place.road_address_name ?? place.address_name ?? '',
+                  phone: place.phone,
+                });
+                setSheetOpen(true);
+
+                if (brand) {
+                  fetchMyGifticonsByBrand(brand)
+                    .then((list) => setGifticons(list))
+                    .catch(() => setGifticons([]));
+                } else {
+                  setGifticons([]);
+                }
+              });
             });
-          });
-        },
-        opt,
-      );
-    });
-  };
+          },
+          opt,
+        );
+      });
+    },
+    [clearPoiMarkers, getMarkerImage, myBrands],
+  );
 
-  const runSearchForLabel = () => {
+  // 라벨 상태별 검색 실행
+  const runSearchForLabel = useCallback(() => {
     const base = myPos ?? mapRef.current?.getCenter();
     if (!base) return;
     if (label === 'gifticon') {
       if (myBrands.length === 0) return;
       searchAndDraw(myBrands, base);
     } else {
-      searchAndDraw('bhc', base);
+      searchAndDraw(
+        [
+          '요술포차역삼점',
+          '토즈 역삼점',
+          '바른커피',
+          '아우어베이커리 역삼점',
+          '카페루스터',
+        ],
+        base,
+      );
     }
-  };
+  }, [label, myBrands, myPos, searchAndDraw]);
 
   // Kakao SDK 로드 & 지도 초기화
   useEffect(() => {
     let destroyed = false;
-
     ensureKakaoLoaded().then(() => {
       if (destroyed || !mapElRef.current) return;
 
@@ -178,7 +201,6 @@ const MapMainPage: React.FC = () => {
         const { latitude, longitude } = pos.coords;
         const here = new window.kakao.maps.LatLng(latitude, longitude);
         setMyPos(here);
-
         mapRef.current.setCenter(here);
 
         // 내 위치 마커 생성/갱신
@@ -186,8 +208,8 @@ const MapMainPage: React.FC = () => {
           myMarkerRef.current = new window.kakao.maps.Marker({
             position: here,
             image: new window.kakao.maps.MarkerImage(
-              'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png',
-              new window.kakao.maps.Size(24, 35),
+              myMarkerImg,
+              new window.kakao.maps.Size(40, 40),
             ),
           });
           myMarkerRef.current.setMap(mapRef.current);
@@ -221,7 +243,11 @@ const MapMainPage: React.FC = () => {
         navigator.geolocation.getCurrentPosition(
           onLocateSuccess,
           onLocateError,
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
+          {
+            enableHighAccuracy: true,
+            timeout: 8000,
+            maximumAge: 0,
+          },
         );
 
         // 위치 추적
@@ -253,7 +279,6 @@ const MapMainPage: React.FC = () => {
       if (geoWatchIdRef.current !== null && navigator.geolocation?.clearWatch) {
         navigator.geolocation.clearWatch(geoWatchIdRef.current);
       }
-
       mapRef.current = null;
       placesRef.current = null;
       myMarkerRef.current = null;
@@ -263,29 +288,22 @@ const MapMainPage: React.FC = () => {
 
   // 브랜드 불러오기
   useEffect(() => {
-    const jwt = localStorage.getItem('jwt') ?? '';
-    fetchBrandName(jwt)
-      .then((list) => setMyBrands(list.map((b) => b.brand)))
-      .catch((e) => {
-        console.error('브랜드 불러오기 실패', e);
-        setMyBrands([]);
-      });
+    fetchBrandName()
+      .then((list) => setMyBrands(list.map((b) => b.name)))
+      .catch(() => setMyBrands([]));
   }, []);
 
-  // 위치, 브랜드, 라벨이 준비되면 검색 실행
+  // 위치/브랜드 준비되면 검색 실행
   useEffect(() => {
     if (!mapRef.current) return;
     if (!myPos) return;
     if (label === 'gifticon' && myBrands.length === 0) return;
     runSearchForLabel();
-  }, [label, myBrands, myPos]);
+  }, [label, myBrands, myPos, runSearchForLabel]);
 
   return (
     <div className="relative w-full" style={{ height: '85dvh' }}>
-      {/* 지도 */}
       <div ref={mapElRef} className="absolute inset-0 z-0" />
-
-      {/* 상단 라벨 */}
       <div
         className="absolute left-0 right-0 flex justify-center z-20 pointer-events-none"
         style={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
