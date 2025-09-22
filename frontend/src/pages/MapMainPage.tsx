@@ -8,7 +8,7 @@ import {
 } from '@/api/map';
 
 // Kakao SDK
-const KAKAO_SDK_SRC = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${
+const KAKAO_SDK_SRC = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${
   import.meta.env.VITE_KAKAO_MAP_API_KEY
 }&autoload=false&libraries=services`;
 
@@ -120,9 +120,8 @@ const MapMainPage: React.FC = () => {
               setSheetOpen(true);
 
               if (brand) {
-                const jwt = localStorage.getItem('jwt') ?? '';
                 setLoadingGifticons(true);
-                fetchMyGifticonsByBrand(brand, jwt)
+                fetchMyGifticonsByBrand(brand)
                   .then((list) => setGifticons(list))
                   .catch((e) => {
                     console.error('기프티콘 불러오기 실패', e);
@@ -263,9 +262,8 @@ const MapMainPage: React.FC = () => {
 
   // 브랜드 불러오기
   useEffect(() => {
-    const jwt = localStorage.getItem('jwt') ?? '';
-    fetchBrandName(jwt)
-      .then((list) => setMyBrands(list.map((b) => b.brand)))
+    fetchBrandName()
+      .then((list) => setMyBrands(list.map((b) => b.name)))
       .catch((e) => {
         console.error('브랜드 불러오기 실패', e);
         setMyBrands([]);

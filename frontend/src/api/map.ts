@@ -6,7 +6,7 @@ type ApiRes<T> = { status: 'OK' | 'ERROR'; message: string; data: T };
 // /api/brands/me
 export type BrandNameWire = {
   brand_id: number;
-  brand: string;
+  name: string;
 };
 
 export async function fetchBrandName(): Promise<BrandNameWire[]> {
