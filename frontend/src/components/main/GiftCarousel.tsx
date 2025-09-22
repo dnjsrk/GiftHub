@@ -15,6 +15,7 @@ type GiftCarouselProps = {
   onUse?: (card: GiftCard) => void; // 사용처리 콜백
   onEndReach?: () => void; // 맨 끝 도달 콜백
   className?: string;
+  onCardClick?: (card: GiftCard) => void;  // 선택
 };
 
 const LIFT_MAX = 60; // 최대 들어올리는 픽셀
@@ -37,11 +38,13 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
   onUse,
   onEndReach,
   className = '',
+  onCardClick,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   
   const [index, setIndex] = useState(0);
-  
+  const tapRef = useRef({ x: 0, y: 0, t: 0 });
+
   // 들어올리기 상태
   const [lift, setLift] = useState(0); // 음수: 위로
   const [liftOpen, setLiftOpen] = useState(false);
@@ -352,6 +355,19 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
                     style={{
                       transform: `translate3d(0, ${translateY}px, 0)`,
                       willChange: 'transform',
+                    }}
+
+                    onPointerDown={(e) => {
+                      tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+                    }}
+                    onPointerUp={(e) => {
+                      // 드래그가 아니고 빠른 탭일 때만
+                      const dx = Math.abs(e.clientX - tapRef.current.x);
+                      const dy = Math.abs(e.clientY - tapRef.current.y);
+                      const dt = Date.now() - tapRef.current.t;
+                      if (dx < 8 && dy < 8 && dt < 300 && onCardClick) {
+                        onCardClick(card);
+                      }
                     }}
                   >
                     <img

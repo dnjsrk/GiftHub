@@ -6,6 +6,7 @@ import type { MyGifticonsWire } from '@/api/wallet';
 import { useNavigate } from 'react-router-dom';
 import { parseKRWFromTitle } from '@/utils/money';
 import { getBalance, upsertBalance, removeBalance, deduct } from '@/utils/balanceStore';
+import QuickGiftModal from '@/components/main/QuickGiftModal';
 
 type CarouselItem = {
   id: number;                 // ← 캐러셀이 쓰는 표준 키
@@ -22,6 +23,24 @@ const MainPage = () => {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const nav = useNavigate();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [target, setTarget] = useState<CarouselItem | null>(null); // 모달 창이 뜰 선택된 아이템
+
+  const openUse = (card: CarouselItem) => {
+    setTarget(card);
+    setModalOpen(true);
+  };
+
+  const handleUpdated = async (nextRemain: number) => {
+    if (nextRemain > 0) {
+      // 부분 사용 → 잔액만 갱신
+      setCards(prev => prev.map(c => c.id === target!.id ? { ...c, remain: nextRemain } : c));
+    } else {
+      // 전액/일반 사용 → 서버와 동기화
+      await load(); // 또는 리스트에서 제거 + 카운트-1
+    }
+  };
 
   // API → 캐러셀 아이템으로 정규화
   const toCarouselItem = (g: MyGifticonsWire): CarouselItem => {
@@ -155,9 +174,24 @@ const MainPage = () => {
       <div className="mx-auto w-full max-w-[420px]">
         <GiftCarousel
           items={cards}
-          onUse={handleUse}
+          onUse={openUse}
           onEndReach={() => nav('/wallet')}
         />
+
+        {target && (
+        <QuickGiftModal
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          gift={{
+            id: target.id,
+            title: target.name,
+            imageUrl: target.imageUrl,
+            face: target.price,
+            remain: target.remain,
+          }}
+          onUpdated={handleUpdated}
+        />
+      )}
       </div>
     </>
   );
