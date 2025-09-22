@@ -126,7 +126,7 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
           height: 'calc(100vh - 20vh)',
           maxHeight: '90vh',
           width: '100%',
-          maxWidth: '412px',
+          maxWidth: '430px',
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -156,14 +156,14 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
         <div ref={listRef} className="overflow-y-auto h-[calc(100%-80px)]">
           {items.length === 0 ? (
             <div className="text-2 body-2 text-center py-10">
-              즐겨찾기한 기프티콘이 없어요
+              찔러보기한 기프티콘이 없어요
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 pb-6">
               {items.map((g) => (
                 <MyGifticonItem
                   key={g.id}
-                  id={g.id}
+                  gifticon_id={g.id}
                   image_url={g.image_url}
                   brand={g.brand}
                   title={g.title}
