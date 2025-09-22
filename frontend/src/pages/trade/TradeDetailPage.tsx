@@ -1,10 +1,8 @@
-// src/pages/trade/TradeDetailPage.tsx
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/common/Button";
 import TradePriceModal from "@/components/trade/TradePriceModal";
 import TradeDecisionModal from "@/components/trade/TradeDecisionModal";
-
 import {
   fetchPostDetail,
   createFork,
@@ -28,9 +26,6 @@ const TradeDetailPage: React.FC = () => {
   const [openDecisionModal, setOpenDecisionModal] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [visible, setVisible] = useState(false);
-
-  // JWT 확보
-  const jwt = typeof window !== "undefined" ? localStorage.getItem("jwt") : null;
 
   // 상세 로드
   useEffect(() => {
@@ -82,6 +77,11 @@ const TradeDetailPage: React.FC = () => {
     );
   }
 
+  // ===== 하단 액션바 오프셋: 토스트 위치 계산에 사용 =====
+  const ACTION_BAR_BOTTOM = 90; // px (하단 액션바가 붙는 bottom 값)
+  const TOAST_GAP = 16;         // px (액션바 위 여유)
+  const toastBottomPx = ACTION_BAR_BOTTOM + TOAST_GAP;
+
   return (
     <>
       <div className="px-5 pb-28">
@@ -125,7 +125,7 @@ const TradeDetailPage: React.FC = () => {
         <div
           className="fixed bottom-[90px] left-0 right-0 
                      px-5 pb-3 bg-white  
-                     max-w-[390px] mx-auto"
+                     max-w-[390px] mx-auto z-40"
         >
           <div className="grid grid-cols-2 gap-3">
             <Button
@@ -140,45 +140,64 @@ const TradeDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
-      
+
       {/* 가격 찔러보기 모달 */}
       <TradePriceModal
         open={openPriceModal}
         title={detail.menu_name}
         listPrice={detail.menu_price}
         onClose={() => setOpenPriceModal(false)}
-        onSubmit={async ({ proposed }) => {
-          await createFork(detail.post_id, proposed);
-          setOpenPriceModal(false);
-          setSuccessMsg("가격 찔러보기가 완료되었습니다.");
+        onSubmit={async ({ offeredPrice }) => { 
+          if (offeredPrice == null) return;
+          try {
+            await createFork(detail.post_id, offeredPrice);  
+            setOpenPriceModal(false);
+            setSuccessMsg("가격 찔러보기가 완료되었습니다.");
+          } catch (e: any) {
+            if (e.response?.status === 400) {
+              setOpenPriceModal(false);
+              setSuccessMsg("이미 찔러보기한 기프티콘입니다.");
+            } else {
+              setOpenPriceModal(false);
+              setSuccessMsg("가격 찔러보기에 실패했습니다.");
+            }
+          }
         }}
       />
 
       {/* 구매 확정 모달 */}
       <TradeDecisionModal
-          open={openDecisionModal}
-          title={detail.menu_name}
-          message="구매하시겠습니까?"
-          onClose={() => setOpenDecisionModal(false)}
-          onConfirm={async () => {
-            // 전역 axios가 Authorization을 붙이므로 jwt 인자 없이 사용
-            await createOrder(detail.post_id);           // body: { paymentMethod: "BALANCE" }
-            setSuccessMsg("구매가 완료되었습니다.");
-            // 여기서 setOpenDecisionModal(false) 하지 않음 (모달이 내부에서 닫음)
-          }}
-        />
+        open={openDecisionModal}
+        title={detail.menu_name}
+        message="구매하시겠습니까?"
+        onClose={() => setOpenDecisionModal(false)}
+        onConfirm={async () => {
+          await createOrder(detail.post_id); // body: { paymentMethod: "BALANCE" } 내부 처리
+          setSuccessMsg("구매가 완료되었습니다.");
+        }}
+      />
 
       {/* 토스트 */}
       {successMsg && (
         <div
-          className={`fixed bottom-24 left-1/2 -translate-x-1/2
-                      text-emerald-600 font-medium
-                      transition-opacity duration-1000
-                      ${visible ? "opacity-100" : "opacity-0"}`}
+          className={`
+            fixed left-1/2 -translate-x-1/2
+            px-4 py-2 rounded-full bg-emerald-50 text-emerald-700
+            font-medium shadow-md
+            transition-opacity duration-700
+            ${visible ? "opacity-100" : "opacity-0"}
+            z-[1200] pointer-events-none
+            whitespace-nowrap overflow-hidden text-ellipsis
+            max-w-[calc(100vw-32px)]
+          `}
+          style={{
+            bottom: `calc(env(safe-area-inset-bottom, 0px) + 106px)` // 액션바 위 간격
+          }}
         >
           {successMsg}
         </div>
       )}
+
     </>
   );
 };
