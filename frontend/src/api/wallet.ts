@@ -78,7 +78,6 @@ export async function uploadGifticon(image: Blob) {
 
 // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
 // /api/gifticons/count
-
 export type MyGifticonCountsWire = {
   available: number;
   for_sale: number;
@@ -97,6 +96,38 @@ export async function fetchMyGifticonCounts(): Promise<MyGifticonCountsWire> {
     throw new Error(res.data.message || 'fetchMyGifticonCounts failed');
   }
   return res.data.data;
+}
+
+// 개인 보관함 / 오승언 / 기프티콘 사용 / POST요청
+// /api/gifticons/use
+type VoidDataResponse = {
+  status: string;
+  message: string;
+  data: {};
+};
+
+export async function markGifticonUsed(gifticonId: number): Promise<void> {
+  try {
+    const res = await spring.post<VoidDataResponse>('/api/gifticons/use', null, {
+      params: { gifticonId },
+      // 필요시 headers: { 'Content-Type': 'application/json' },
+    });
+    if (res.data.status !== 'OK') {
+      throw new Error(res.data.message || 'use API failed');
+    }
+  } catch (e: any) {
+    // 서버가 POST를 안받고 GET만 받는 경우 대비(스웨거가 애매할 때 유용)
+    if (e?.response?.status === 405) {
+      const res = await spring.get<VoidDataResponse>('/api/gifticons/use', {
+        params: { gifticonId },
+      });
+      if (res.data.status !== 'OK') {
+        throw new Error(res.data.message || 'use API failed (GET fallback)');
+      }
+      return;
+    }
+    throw e;
+  }
 }
 
 // 거래글 / 조수인 / 단일 거래글 조회(상세페이지) / GET 요청
