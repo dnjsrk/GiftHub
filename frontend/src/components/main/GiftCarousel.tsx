@@ -4,7 +4,8 @@ import UseCheckBtn from '@components/main/UseCheckBtn';
 export type GiftCard = {
   id: number;
   name: string;
-  price?: number;
+  price?: number;     // face
+  remain?: number;    // 잔액(있으면 이걸 우선 표시)
   imageUrl?: string;
   isUsed?: boolean;
 };
@@ -51,9 +52,13 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
   const [edgePull, setEdgePull] = useState(0); // 0~1, 꼬리 침투 정도
   
   const isVertDraggingRef = useRef(false);
+  // useEffect(() => {
+  //   isVertDraggingRef.current = isVertDragging;
+  // }, [isVertDragging]);
+
   useEffect(() => {
-    isVertDraggingRef.current = isVertDragging;
-  }, [isVertDragging]);
+    if (!isVertDragging) dragIndexRef.current = index;
+  }, [index, isVertDragging]);
 
   // 현재 스크롤이 오른쪽 끝 근처인지(여유 8px)
   const isNearRightEnd = (el: HTMLElement) => {
@@ -119,6 +124,20 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
     setLiftOpen(false);
     setIsVertDragging(false);
   }, [index]);
+
+  useEffect(() => {
+    setEdgeHint(false);
+    setEdgePull(0);
+    setLift(0);
+    setLiftOpen(false);
+    setIsVertDragging(false);
+
+    // index 범위 보정
+    setIndex(prev => {
+      const max = Math.max(0, items.length - 1);
+      return Math.min(prev, max);
+    });
+  }, [items]); 
 
   // 데스크탑 드래그 + 모바일 수직 스와이프 / 항상 touch-action: none (브라우저 스크롤 개입 차단)
   useEffect(() => {
@@ -276,10 +295,12 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       )),
     [items.length, index],
   );
-
-  const current = items[index];
   // 수직 드래그 동안엔 dragIndex 고정 카드만 올림
   const activeSlide = isVertDragging ? dragIndexRef.current : index;
+
+  // 🔧 추가
+  const currentIndex = isVertDragging ? dragIndexRef.current : index;
+  const current = items[currentIndex];   // <-- 기존: const current = items[index];
 
   return (
     <div
@@ -376,13 +397,15 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
             <div className="flex justify-center mt-1 text-[15px] font-semibold text-gray-900">
               {current.name}
             </div>
+
             {typeof current.price === 'number' && (
-            <div className="flex justify-center mt-2 text-[20px] fw-400">
-              <span className="text-green-600">
-                {current.price.toLocaleString()}
-              </span>
-              원
-            </div>)}
+              <div className="flex justify-center mt-2 text-[20px] fw-400">
+                <span className="text-green-600">
+                  {(current.remain ?? current.price).toLocaleString()}
+                </span>
+                원
+              </div>
+            )}
           </div>
         )}
       </section>

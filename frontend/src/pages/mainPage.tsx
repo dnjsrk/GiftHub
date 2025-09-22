@@ -1,16 +1,17 @@
+// MainPage.tsx
 import React, { useEffect, useState } from 'react';
 import GiftCarousel from '@/components/main/GiftCarousel';
-import { fetchMyGifticonCounts, fetchMyGifticons } from '@/api/wallet';
+import { fetchMyGifticonCounts, fetchMyGifticons, markGifticonUsed } from '@/api/wallet';
 import type { MyGifticonsWire } from '@/api/wallet';
 import { useNavigate } from 'react-router-dom';
 import { parseKRWFromTitle } from '@/utils/money';
 import { getBalance, upsertBalance, removeBalance, deduct } from '@/utils/balanceStore';
 
 type CarouselItem = {
-  gifticonId: number;
+  id: number;                 // ← 캐러셀이 쓰는 표준 키
   name: string;
-  price?: number;        // face value (원권일 때만)
-  remain?: number;       // 저장된 잔액(있으면 표시에 사용)
+  price?: number;             // face value(금액권일 때만)
+  remain?: number;            // 저장된 잔액(있으면 표시)
   imageUrl?: string;
   barcode?: string;
 };
@@ -22,19 +23,17 @@ const MainPage = () => {
   const [err, setErr] = useState<string | null>(null);
   const nav = useNavigate();
 
-
-  // 보관함 응답 → 캐러셀 아이템으로 매핑
+  // API → 캐러셀 아이템으로 정규화
   const toCarouselItem = (g: MyGifticonsWire): CarouselItem => {
-    // ⚠️ 실제 키 이름 확인: 아래 두 줄은 샘플에 맞게 교체
-    const id = g.gifticon_Id;           // <-- 필수
-    const imageUrl = g.imageUrl;       // <-- 필수 (백엔드 스키마에 맞춰 주세요)
+    const id = g.gifticon_id;
+    const imageUrl = g.image_url;
 
-    const face = parseKRWFromTitle(g.title); // 파싱 성공이면 금액권
+    const face = parseKRWFromTitle(g.title); // 성공 시 금액권
     const saved = getBalance(id);
-    if (!saved && face) upsertBalance(id, face); // 초기화(잔액=face)
+    if (!saved && face) upsertBalance(id, face);        // 초기화(잔액=face)
 
-    const remain = saved?.remain ?? face ?? undefined;
-    const price  = face ?? undefined;
+    const remain = saved?.remain ?? face ?? undefined;  // 표시용 잔액
+    const price  = face ?? undefined;                   // 표시/초기화용 face
 
     return {
       id,
@@ -52,8 +51,9 @@ const MainPage = () => {
     try {
       const [counts, list] = await Promise.all([
         fetchMyGifticonCounts(),
-        fetchMyGifticons({ status: 'available', limit: 10 }), // 최대 5개만
+        fetchMyGifticons({ status: 'available', limit: 10 }),
       ]);
+      console.log(list);
       setCountAvailable(counts.available);
       setCards(list.items.map(toCarouselItem));
     } catch (e: any) {
@@ -64,52 +64,80 @@ const MainPage = () => {
   };
 
   useEffect(() => { load(); }, []);
-  // useEffect(() => {
-  //   let dead = false;
-  //   (async () => {
-  //     await load();
-  //     if (dead) return;
-  //   })();
-  //   return () => {
-  //     dead = true;
-  //   };
-  // }, []);
 
   const handleUse = async (card: CarouselItem) => {
-    // 원권이 아닌 일반 기프티콘: 그냥 사용 완료 처리
+    // ── 일반권
     if (!card.price) {
       if (!window.confirm('정말 사용완료 처리 하시겠습니까?')) return;
-      // remove balance entry just in case
-      removeBalance(card.id);
+
+      // 낙관적 UI
+      const prevCards = cards;
       setCards(prev => prev.filter(c => c.id !== card.id));
       setCountAvailable(v => Math.max(0, v - 1));
-      return;
-  };
 
-    // 원권(금액형): 금액 차감 입력 받기
+      try {
+        await markGifticonUsed(card.id);
+        removeBalance(card.id);       // 혹시 남아있을 잔액 로컬 정리
+        await load();                 // ✅ 서버 데이터로 재동기화
+      } catch (e: any) {
+        // 롤백
+        setCards(prevCards);
+        setCountAvailable(v => v + 1);
+        alert(e?.message ?? '사용 처리에 실패했어요.');
+      }
+    return;
+  }
+
+    // 금액권: 차감
     const currentRemain = card.remain ?? card.price;
-    const used = window.prompt(`얼마를 사용했나요? (잔액: ${currentRemain.toLocaleString()}원)`, '');
-    if (used == null) return; // 취소
+    const used = window.prompt(
+      `얼마를 사용했나요? (잔액: ${currentRemain.toLocaleString()}원)`,
+      ''
+    );
+    if (used == null) return;
     const usedNum = Number(String(used).replace(/[^\d]/g, ''));
     if (!Number.isFinite(usedNum) || usedNum <= 0) {
       alert('올바른 금액을 입력해 주세요.');
       return;
     }
 
-    // 저장소 차감
-    const next = deduct(card.id, usedNum) ??
-                 (upsertBalance(card.id, card.price, currentRemain), deduct(card.id, usedNum));
+    // 저장소 차감(없으면 초기화 후 차감)
+    const next =
+      deduct(card.id, usedNum) ??
+      (upsertBalance(card.id, card.price, currentRemain), deduct(card.id, usedNum));
 
-    if (!next) return; // 안전망
+    if (!next) return;
 
-    if (next.remain <= 0) {
-      if (window.confirm('잔액이 0원이 되어 사용완료 처리합니다. 계속할까요?')) {
-        removeBalance(card.id);
-        setCards(prev => prev.filter(c => c.id !== card.id));
-        setCountAvailable(v => Math.max(0, v - 1));
+    // 잔액 > 0 → 로컬 UI 업데이트만
+    if (next.remain > 0) {
+      setCards(prev =>
+        prev.map(c => (c.id === card.id ? { ...c, remain: next.remain } : c))
+      );
+      return;
+    }
+
+    // 잔액 == 0 → 서버에 사용 처리
+    if (window.confirm('잔액이 0원이 되어 사용완료(판매완료) 처리합니다. 계속할까요?')) {
+      // 낙관적 UI 반영
+      const prevCards = cards;
+      setCards(prev => prev.filter(c => c.id !== card.id));
+      setCountAvailable(v => Math.max(0, v - 1));
+
+      try {
+        await markGifticonUsed(card.id);   // 서버 상태: for_sale
+        removeBalance(card.id);            // 로컬 잔액 스토어 정리
+        await load(); 
+      } catch (e: any) {
+        // 롤백
+        setCards(prevCards);
+        setCountAvailable(v => v + 1);
+        alert(e?.message ?? '사용 처리에 실패했어요.');
       }
     } else {
-      setCards(prev => prev.map(c => c.id === card.id ? { ...c, remain: next.remain } : c));
+      // 취소 시 로컬 잔액 UI만 반영(차감 결과는 유지)
+      setCards(prev =>
+        prev.map(c => (c.id === card.id ? { ...c, remain: next.remain } : c))
+      );
     }
   };
 
@@ -120,18 +148,15 @@ const MainPage = () => {
     <>
       <section className="label-l p-m shadow-sm">
         <p className="text-[#464a4d]">
-          기프티콘
-          <span className="text-[#25a36a] fw-700"> {countAvailable}장</span>
+          기프티콘 <span className="text-[#25a36a] fw-700"> {countAvailable}장</span>
         </p>
       </section>
+
       <div className="mx-auto w-full max-w-[420px]">
         <GiftCarousel
           items={cards}
           onUse={handleUse}
-          onEndReach={() => (
-            // 캐러셀을 끝까지 오른쪽으로 넘겼을 때 보관함으로 이동
-            nav('/wallet')
-          )}  
+          onEndReach={() => nav('/wallet')}
         />
       </div>
     </>
