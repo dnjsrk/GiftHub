@@ -3,7 +3,7 @@ import { spring } from './client';
 // 개인 보관함 / 오승언 / 내 기프티콘 목록 조회 / GET요청
 // /api/gifticons
 export type MyGifticonsWire = {
-  id: number;
+  gifticon_id: number;
   post_id: number | null; // 연동된 거래글 ID
   image_url: string;
   brand: string;

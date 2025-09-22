@@ -1,32 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import GiftCarousel from '@/components/main/GiftCarousel';
 import { fetchMyGifticonCounts, fetchMyGifticons } from '@/api/wallet';
-// 내 기프티콘 사용처리 하는 API 신규제작 필요
-
 import type { MyGifticonsWire } from '@/api/wallet';
 import { useNavigate } from 'react-router-dom';
+import { parseKRWFromTitle } from '@/utils/money';
+import { getBalance, upsertBalance, removeBalance, deduct } from '@/utils/balanceStore';
+
 type CarouselItem = {
-  id: number;
+  gifticonId: number;
   name: string;
-  price?: number;
+  price?: number;        // face value (원권일 때만)
+  remain?: number;       // 저장된 잔액(있으면 표시에 사용)
   imageUrl?: string;
   barcode?: string;
 };
-
-// export type GiftCard = {
-//   id: number;
-//   image_url: string;
-//   brand: string;
-//   title: string;
-//   expires_at: string;
-//   post_id: number | null;
-// };
-
-// export type MyGifticonCountsWire = {
-//   available: number;
-//   for_sale: number;
-//   used: number;
-// };
 
 const MainPage = () => {
   const [countAvailable, setCountAvailable] = useState(0);
@@ -37,13 +24,27 @@ const MainPage = () => {
 
 
   // 보관함 응답 → 캐러셀 아이템으로 매핑
-  const toCarouselItem = (g: MyGifticonsWire): CarouselItem => ({
-    id: g.id,
-    name: g.title, // title을 표시명으로
-    price: 0, // 가격 데이터가 없으니 0(또는 숨기려면 GiftCarousel에 optional 처리 권장)
-    imageUrl: g.image_url,
-    barcode: `GH-${String(g.id).padStart(8, '0')}`, // 임시 바코드(없으면 컴포넌트 optional 처리 추천)
-  });
+  const toCarouselItem = (g: MyGifticonsWire): CarouselItem => {
+    // ⚠️ 실제 키 이름 확인: 아래 두 줄은 샘플에 맞게 교체
+    const id = g.gifticon_Id;           // <-- 필수
+    const imageUrl = g.imageUrl;       // <-- 필수 (백엔드 스키마에 맞춰 주세요)
+
+    const face = parseKRWFromTitle(g.title); // 파싱 성공이면 금액권
+    const saved = getBalance(id);
+    if (!saved && face) upsertBalance(id, face); // 초기화(잔액=face)
+
+    const remain = saved?.remain ?? face ?? undefined;
+    const price  = face ?? undefined;
+
+    return {
+      id,
+      name: g.title,
+      price,
+      remain,
+      imageUrl,
+      barcode: `GH-${String(id).padStart(8, '0')}`,
+    };
+  };
 
   const load = async () => {
     setLoading(true);
@@ -51,7 +52,7 @@ const MainPage = () => {
     try {
       const [counts, list] = await Promise.all([
         fetchMyGifticonCounts(),
-        fetchMyGifticons({ status: 'available', limit: 5 }), // 최대 5개만
+        fetchMyGifticons({ status: 'available', limit: 10 }), // 최대 5개만
       ]);
       setCountAvailable(counts.available);
       setCards(list.items.map(toCarouselItem));
@@ -62,33 +63,53 @@ const MainPage = () => {
     }
   };
 
-  useEffect(() => {
-    let dead = false;
-    (async () => {
-      await load();
-      if (dead) return;
-    })();
-    return () => {
-      dead = true;
-    };
-  }, []);
+  useEffect(() => { load(); }, []);
+  // useEffect(() => {
+  //   let dead = false;
+  //   (async () => {
+  //     await load();
+  //     if (dead) return;
+  //   })();
+  //   return () => {
+  //     dead = true;
+  //   };
+  // }, []);
 
   const handleUse = async (card: CarouselItem) => {
-    if (!window.confirm('정말 사용완료 처리 하시겠습니까?')) return;
-
-    try {
-      // 아직 API가 없으면 아래 호출을 주석 처리하고 setState만 해도 됨
-      // await markGifticonUsed(card.id);
-
-      // UI 즉시 반영: 현재 리스트에서 제거
+    // 원권이 아닌 일반 기프티콘: 그냥 사용 완료 처리
+    if (!card.price) {
+      if (!window.confirm('정말 사용완료 처리 하시겠습니까?')) return;
+      // remove balance entry just in case
+      removeBalance(card.id);
       setCards(prev => prev.filter(c => c.id !== card.id));
-      // 카운트도 감소
       setCountAvailable(v => Math.max(0, v - 1));
+      return;
+  };
 
-      // (선택) 서버의 진짜 상태와 동기화하고 싶으면 다시 리로드
-      // await load();
-    } catch (e: any) {
-      alert(e?.message ?? '사용완료 처리에 실패했습니다.');
+    // 원권(금액형): 금액 차감 입력 받기
+    const currentRemain = card.remain ?? card.price;
+    const used = window.prompt(`얼마를 사용했나요? (잔액: ${currentRemain.toLocaleString()}원)`, '');
+    if (used == null) return; // 취소
+    const usedNum = Number(String(used).replace(/[^\d]/g, ''));
+    if (!Number.isFinite(usedNum) || usedNum <= 0) {
+      alert('올바른 금액을 입력해 주세요.');
+      return;
+    }
+
+    // 저장소 차감
+    const next = deduct(card.id, usedNum) ??
+                 (upsertBalance(card.id, card.price, currentRemain), deduct(card.id, usedNum));
+
+    if (!next) return; // 안전망
+
+    if (next.remain <= 0) {
+      if (window.confirm('잔액이 0원이 되어 사용완료 처리합니다. 계속할까요?')) {
+        removeBalance(card.id);
+        setCards(prev => prev.filter(c => c.id !== card.id));
+        setCountAvailable(v => Math.max(0, v - 1));
+      }
+    } else {
+      setCards(prev => prev.map(c => c.id === card.id ? { ...c, remain: next.remain } : c));
     }
   };
 
