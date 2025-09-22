@@ -3,7 +3,7 @@ import { spring } from './client';
 // 개인 보관함 / 오승언 / 내 기프티콘 목록 조회 / GET요청
 // /api/gifticons
 export type MyGifticonsWire = {
-  id: number;
+  gifticon_id: number;
   post_id: number | null; // 연동된 거래글 ID
   image_url: string;
   brand: string;
@@ -14,7 +14,7 @@ export type MyGifticonsWire = {
 export type GifticonStatus = 'available' | 'for_sale' | 'used';
 
 type ApiResponse<T> = {
-  status: string;   // "OK" | "CREATED" | "ERROR" ...
+  status: string; // "OK" | "CREATED" | "ERROR" ...
   message: string;
   data: T;
 };
@@ -24,7 +24,10 @@ type GifticonsData = {
   items: MyGifticonsWire[];
 };
 
-const serverStatusMap: Record<GifticonStatus, 'AVAILABLE' | 'FOR_SALE' | 'USED'> = {
+const serverStatusMap: Record<
+  GifticonStatus,
+  'AVAILABLE' | 'FOR_SALE' | 'USED'
+> = {
   available: 'AVAILABLE',
   for_sale: 'FOR_SALE',
   used: 'USED',
@@ -41,7 +44,11 @@ export async function fetchMyGifticons(params: {
 }> {
   const { status, cursor, limit = 10 } = params;
   const res = await spring.get<ApiResponse<GifticonsData>>('/api/gifticons', {
-    params: { status: serverStatusMap[status], limit, cursor: cursor ?? undefined },
+    params: {
+      status: serverStatusMap[status],
+      limit,
+      cursor: cursor ?? undefined,
+    },
   });
 
   if (res.data.status !== 'OK') {
@@ -61,14 +68,13 @@ export async function uploadGifticon(image: Blob) {
 
   const res = await spring.post<ApiResponse<{}>>('/api/gifticons', fd);
 
-  if (res.data.status === 'CREATED' || res.data.status === "OK") {
+  if (res.data.status === 'CREATED' || res.data.status === 'OK') {
     return true;
   }
 
   // 서버 오류 메시지 살려서 throw
   throw new Error(res.data?.message ?? '기프티콘 등록 실패');
 }
-
 
 // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
 // /api/gifticons/count

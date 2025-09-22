@@ -41,8 +41,6 @@ const TradeRegistPage: React.FC = () => {
 
   const hasTarget = !!gifticonId;
 
-  const getJwt = () => localStorage.getItem('jwt') ?? '';
-
   // 수정: 서버에서 상세 조회
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +67,7 @@ const TradeRegistPage: React.FC = () => {
             setTitle(gifticon.title ?? '');
             setPrice('');
             setImageUrl(gifticon.image_url ?? '');
-            setGifticonId(gifticon.id);
+            setGifticonId(gifticon.gifticon_id);
           } else {
             setTitle('');
             setPrice('');
@@ -93,10 +91,9 @@ const TradeRegistPage: React.FC = () => {
   // gifticonId 바뀔 때 시세 불러오기
   useEffect(() => {
     if (!gifticonId) return;
-    const jwt = getJwt();
     setChartLoading(true);
 
-    fetchMenuPriceHistory(gifticonId, jwt)
+    fetchMenuPriceHistory(gifticonId)
       .then((res) => {
         setChartData(toChartSeries(res.history));
         setTodayPrice(res.today_average_price);
@@ -120,7 +117,7 @@ const TradeRegistPage: React.FC = () => {
   const handleSelect = (g: MyGifticonsWire) => {
     setTitle(g.title);
     setImageUrl(g.image_url);
-    setGifticonId(g.id);
+    setGifticonId(g.gifticon_id);
     setOpen(false);
   };
 
@@ -142,14 +139,13 @@ const TradeRegistPage: React.FC = () => {
 
   const onSubmit = async () => {
     if (!canSubmit) return;
-    const jwt = getJwt();
     try {
       setSubmitting(true);
       const body = {
         gifticon_id: gifticonId!,
         price: Number(price),
       };
-      const res = await createPost(body, jwt);
+      const res = await createPost(body);
       alert('등록 성공! 게시글 ID: ' + res.post_id);
       nav(`/trade/regist/${res.post_id}`, { replace: true });
     } catch (e: any) {
