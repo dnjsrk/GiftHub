@@ -2,14 +2,14 @@ import UsedMark from '../wallet/UsedMark';
 import Button from './Button';
 
 type MyGifticonItemProps = {
-  id: number;
+  gifticon_id: number;
   brand: string;
   title: string;
   expires_at?: string;
   offer_price?: number;
   image_url: string;
   onClick?: () => void;
-  selected?: string; // 추가: 상태에 따라 버튼 상태 변경
+  selected?: string;
   context?: 'default' | 'mypage';
 };
 
@@ -51,7 +51,7 @@ const MyGifticonItem = ({
       {/* 상품명 */}
       <div className="label-m text-1 fw-700">{title}</div>
 
-      {/* 유효기간 / 찔러보기 가격 */}
+      {/* 유효기간 / 제안가 */}
       {offer_price !== undefined ? (
         <div className="label-s text-1">
           제안가{' '}

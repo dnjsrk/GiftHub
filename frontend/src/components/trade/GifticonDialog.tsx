@@ -15,7 +15,7 @@ type Props = {
   onSelect: (g: MyGifticonsWire) => void;
 };
 
-const GifticonDialog: React.FC<Props> = ({ open, onOpenChange }) => {
+const GifticonDialog: React.FC<Props> = ({ open, onOpenChange, onSelect }) => {
   const [items, setItems] = useState<MyGifticonsWire[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -121,10 +121,11 @@ const GifticonDialog: React.FC<Props> = ({ open, onOpenChange }) => {
           <div className="px-[12px] grid grid-cols-2 gap-[16px]">
             {items.map((g) => (
               <MyGifticonItem
-                key={g.id}
+                key={g.gifticon_id}
                 {...g}
                 selected="available"
                 onClick={() => {
+                  onSelect(g);
                   nav('/trade/regist', {
                     state: { gifticon: g, from: 'available' },
                   });
