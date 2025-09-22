@@ -1,4 +1,3 @@
-// TradePriceModal.tsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Button from "../common/Button";
 
@@ -8,8 +7,7 @@ type Props = {
   listPrice: number;
   defaultValue?: number;
   onClose: () => void;
-  onSubmit: (p: { proposed: number }) => Promise<void> | void;
-  /** 'center' | 'bottom' (기본: 'center' = 모바일 바텀/데스크탑 중앙) */
+  onSubmit: (p: { offeredPrice: number }) => Promise<void> | void;
   placement?: "center" | "bottom";
 };
 
@@ -38,6 +36,7 @@ const TradePriceModal: React.FC<Props> = ({
   const [touched, setTouched] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // 초기화 + 포커스
   useEffect(() => {
     if (!open) return;
     if (defaultValue != null) {
@@ -53,6 +52,16 @@ const TradePriceModal: React.FC<Props> = ({
     return () => clearTimeout(t);
   }, [open, defaultValue]);
 
+  // 바디 스크롤 잠금 
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   const onChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     setRaw(e.target.value);
     setTouched(true);
@@ -63,6 +72,10 @@ const TradePriceModal: React.FC<Props> = ({
     if (e.key === "Enter") {
       e.preventDefault();
       if (canSubmit) submit();
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
     }
   };
 
@@ -79,7 +92,7 @@ const TradePriceModal: React.FC<Props> = ({
     if (!canSubmit || val == null) return;
     setLoading(true);
     try {
-      await onSubmit({ proposed: val });
+      await onSubmit({ offeredPrice: val });
       onClose();
     } finally {
       setLoading(false);
@@ -88,42 +101,40 @@ const TradePriceModal: React.FC<Props> = ({
 
   if (!open) return null;
 
-  // 정렬: center는 모바일 바닥 → sm↑ 중앙, bottom은 항상 바닥
   const containerAlign =
     placement === "bottom"
       ? "items-end justify-center"
-      : "items-end sm:items-center justify-center";
+      : "items-center justify-center";
 
-  // 박스 모양/여백
   const boxShape =
     placement === "bottom"
       ? "rounded-t-2xl mb-4 pb-[env(safe-area-inset-bottom)]"
-      : "rounded-t-2xl sm:rounded-2xl mb-4 sm:mb-0 pb-[env(safe-area-inset-bottom)] sm:pb-5";
+      : "rounded-2xl";
 
   return (
     <div
       role="dialog"
       aria-modal
-      className={`
-        fixed inset-0 z-[1200]
-        flex ${containerAlign}
-        bg-black/40
-        backdrop-brightness-75 backdrop-saturate-75
-      `}
+      aria-labelledby="price-modal-title"
+      className={`fixed inset-0 z-[1200] flex ${containerAlign} bg-black/40 backdrop-brightness-75 backdrop-saturate-75`}
       onClick={onClose}
     >
       <section
         className={`
           bg-white shadow-lg ${boxShape}
           p-4
-          w-[90vw] max-w-[300px]   /* 모바일: 90vw, 최대 300px */
+          w-[min(90vw,300px)]
           sm:w-[340px] md:w-[380px]
+          max-h-[80vh] overflow-y-auto
         `}
         onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-[15px] font-semibold text-zinc-700 truncate">
+          <h2
+            id="price-modal-title"
+            className="text-[15px] font-semibold text-zinc-700 truncate"
+          >
             {title}
           </h2>
           <button
@@ -154,7 +165,14 @@ const TradePriceModal: React.FC<Props> = ({
           </div>
         </label>
 
-        {/* 버튼: 가변폭 */}
+        {/* 에러 */}
+        {error && (
+          <div className="mt-2 text-[12px] text-red-500 text-right">
+            {error}
+          </div>
+        )}
+
+        {/* 버튼 */}
         <div className="mt-3 flex gap-2">
           <Button
             variant="tertiary"
