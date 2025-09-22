@@ -18,7 +18,7 @@ export async function fetchBrandName(): Promise<BrandNameWire[]> {
 // Map/오승언/특정 브랜드의 내가 가진 기프티콘 목록 조회 / GET 요청
 // /api/gifticons/brand
 export type MyGifticonsWire = {
-  id: number;
+  gifticon_id: number;
   post_id: null;
   image_url: string;
   brand: string;
