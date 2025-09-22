@@ -1,6 +1,6 @@
 // src/lib/pushRegister.ts
 // 서버에 FCM 토큰 등록/해지 + 중복등록 방지용 로컬 캐시
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_SERVER_BASE_URL || 'http://localhost:8080';
 const KEY = 'fcm_token';
 
 export async function registerFcmToken(token: string) {
