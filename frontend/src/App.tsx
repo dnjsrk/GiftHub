@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 // layouts
 import AppLayout from '@/layouts/AppLayout';
 import OnboardingLayout from '@/layouts/OnboardingLayout';
+import MypageLayout from '@/layouts/MypageLayout';
 
 // page imports
 import TradeBrandPage from './pages/trade/TradeBrandPage';
@@ -21,7 +22,7 @@ import SearchResultPage from './pages/trade/SearchResultPage';
 
 import TokenSniffer from './utils/TokenSniffer';
 import RouteGate from './utils/RouteGate';
- 
+
 function App() {
   return (
     <>
@@ -35,6 +36,10 @@ function App() {
         {/* ===== 온보딩 Header/Footer X ===== */}
         <Route element={<OnboardingLayout />}>
           <Route path="/onboarding" element={<OnBoarding />} />
+        </Route>
+
+        <Route element={<MypageLayout />}>
+          <Route path="/mypage" element={<MyPage />} />
         </Route>
 
         {/* Bearer jwt token 저장 및 리다이렉트를 위한 페이지 */}
@@ -51,20 +56,18 @@ function App() {
           </Route>
 
           <Route path="/alert" element={<AlertPage />} />
-          <Route path="/mypage" element={<MyPage />} />
 
-        <Route path="/trade">
-          <Route index element={<TradeMainPage />} />
-          <Route path="search" element={<SearchPage />} />      
-          <Route path="search/results" element={<SearchResultPage />} />             
-          <Route path="/trade/brand/:brandId" element={<TradeBrandPage />} />
-          <Route path="post/:gifticonNo" element={<TradeDetailPage />} /> 
-          <Route path="regist" element={<TradeRegistPage />} />
-          {/* 수정하기로 이동할 시 기존 post를 불러오기 위한 페이지 */}
-          <Route path="regist/:postId" element={<TradeRegistPage />} />
+          <Route path="/trade">
+            <Route index element={<TradeMainPage />} />
+            <Route path="search" element={<SearchPage />} />
+            <Route path="search/results" element={<SearchResultPage />} />
+            <Route path="/trade/brand/:brandId" element={<TradeBrandPage />} />
+            <Route path="post/:gifticonNo" element={<TradeDetailPage />} />
+            <Route path="regist" element={<TradeRegistPage />} />
+            {/* 수정하기로 이동할 시 기존 post를 불러오기 위한 페이지 */}
+            <Route path="regist/:postId" element={<TradeRegistPage />} />
+          </Route>
         </Route>
-
-      </Route>
 
         {/* 나머지 경로 → 메인으로 */}
         <Route path="*" element={<Navigate to="/" replace />} />
