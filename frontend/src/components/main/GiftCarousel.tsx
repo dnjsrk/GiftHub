@@ -12,6 +12,7 @@ export type GiftCard = {
 type GiftCarouselProps = {
   items: GiftCard[];
   onUse?: (card: GiftCard) => void; // 사용처리 콜백
+  onEndReach?: () => void; // 맨 끝 도달 콜백
   className?: string;
 };
 
@@ -28,6 +29,7 @@ const SLOT_H = CARD_H + SLOT_EXTRA;
 const GiftCarousel: React.FC<GiftCarouselProps> = ({
   items,
   onUse,
+  onEndReach,
   className = '',
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -122,7 +124,19 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       if (!dragging) return;
       dragging = false;
 
-      if (mode === 'h') snapToNearest();
+      if (mode === 'h') {
+        // ❶ 마지막 카드에서 오른쪽으로 스와이프했다면 즉시 onEndReach
+        const swipedRight = dx < -20; // (감도는 취향대로 조절)
+        const startedAtLast = dragIndexRef.current >= items.length - 1;
+        if (swipedRight && startedAtLast) {
+          onEndReach?.();
+          // 이 경우엔 굳이 snap 하지 않아도 됨
+        } else {
+          // 평소처럼 스냅
+          snapToNearest();
+        }
+      }
+
       if (mode === 'v') {
         // 드래그 종료 시 최종 상태를 부드럽게 고정
         setLift((v) => (liftOpen ? -LIFT_MAX : 0));
@@ -212,7 +226,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       el.removeEventListener('pointerleave', onEnd as any);
       el.removeEventListener('lostpointercapture', onEnd as any);
     };
-  }, [index, liftOpen]);
+  }, [index, liftOpen, onEndReach]);
 
   // 점 네비(트랙 밖 고정)
   const dots = useMemo(
@@ -330,12 +344,13 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
             <div className="flex justify-center mt-1 text-[15px] font-semibold text-gray-900">
               {current.name}
             </div>
+            {typeof current.price === 'number' && (
             <div className="flex justify-center mt-2 text-[20px] fw-400">
               <span className="text-green-600">
                 {current.price.toLocaleString()}
               </span>
               원
-            </div>
+            </div>)}
 
             {/* 바코드(예시) */}
             {/* <div className="mt-4 h-[54px] w-full rounded-md bg-[repeating-linear-gradient(90deg,#000_0_2px,#fff_2px_4px)]" />

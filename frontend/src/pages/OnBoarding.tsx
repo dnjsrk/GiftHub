@@ -12,6 +12,7 @@ import ob1 from '@/assets/OnBoarding/onboarding1.png';
 import ob2 from '@/assets/OnBoarding/onboarding2.png';
 import ob3 from '@/assets/OnBoarding/onboarding3.png';
 import ob4 from '@/assets/OnBoarding/onboarding4.png';
+import { loadToken } from '@/lib/token';
 
 export type Slide = {
   id: string | number;
@@ -52,6 +53,11 @@ const OnBoarding: React.FC<Props> = () => {
   const swiperRef = useRef<SwiperType | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const navigate = useNavigate();
+
+  // 이미 토큰이 있으면 메인으로
+  useEffect(() => {
+    if (loadToken()) navigate('/main', { replace: true });
+  }, [navigate]);
 
   // 컨페티
   const fireConfetti = useCallback(() => {
@@ -176,7 +182,7 @@ const OnBoarding: React.FC<Props> = () => {
               size="l"
               className="w-[180px]"
               onClick={() => {
-                navigate('/');
+                navigate('/main');
               }}
             >
               확인하기

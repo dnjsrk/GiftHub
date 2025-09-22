@@ -4,19 +4,30 @@ import { spring } from './client';
 // /api/gifticons
 export type MyGifticonsWire = {
   id: number;
+  post_id: number | null; // 연동된 거래글 ID
   image_url: string;
   brand: string;
   title: string;
   expires_at: string;
-  post_id: number | null;
 };
 
 export type GifticonStatus = 'available' | 'for_sale' | 'used';
 
-type GifticonsResponse = {
-  status: 'OK' | 'ERROR';
+type ApiResponse<T> = {
+  status: string;   // "OK" | "CREATED" | "ERROR" ...
   message: string;
-  data: { items: MyGifticonsWire[]; cursor: string | null }; // 권장 스키마
+  data: T;
+};
+
+type GifticonsData = {
+  cursor: string | null; // 다음 페이지 커서
+  items: MyGifticonsWire[];
+};
+
+const serverStatusMap: Record<GifticonStatus, 'AVAILABLE' | 'FOR_SALE' | 'USED'> = {
+  available: 'AVAILABLE',
+  for_sale: 'FOR_SALE',
+  used: 'USED',
 };
 
 export async function fetchMyGifticons(params: {
@@ -29,10 +40,10 @@ export async function fetchMyGifticons(params: {
   hasMore: boolean;
 }> {
   const { status, cursor, limit = 10 } = params;
-
-  const res = await spring.get<GifticonsResponse>('/api/gifticons', {
-    params: { status, limit, cursor: cursor ?? undefined },
+  const res = await spring.get<ApiResponse<GifticonsData>>('/api/gifticons', {
+    params: { status: serverStatusMap[status], limit, cursor: cursor ?? undefined },
   });
+
   if (res.data.status !== 'OK') {
     throw new Error(res.data.message || 'fetchMyGifticons failed');
   }
@@ -40,6 +51,24 @@ export async function fetchMyGifticons(params: {
   const { items, cursor: nextCursor } = res.data.data;
   return { items, nextCursor, hasMore: nextCursor != null };
 }
+
+// 개인 보관함 / 오승언 / 내 기프티콘 등록 / POST요청
+// /api/gifticons
+export async function uploadGifticon(image: Blob) {
+  const fd = new FormData();
+  // 백엔드가 요구하는 필드명은 'file' 입니다.
+  fd.append('file', image, 'gifticon.jpg');
+
+  const res = await spring.post<ApiResponse<{}>>('/api/gifticons', fd);
+
+  if (res.data.status === 'CREATED' || res.data.status === "OK") {
+    return true;
+  }
+
+  // 서버 오류 메시지 살려서 throw
+  throw new Error(res.data?.message ?? '기프티콘 등록 실패');
+}
+
 
 // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
 // /api/gifticons/count

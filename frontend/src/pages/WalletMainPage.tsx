@@ -146,6 +146,47 @@ const WalletMainPage = () => {
     return () => io.disconnect();
   }, [cursor, hasMore, loading, selected]);
 
+    // 1) 카운트 재조회 함수
+  const refreshCounts = async () => {
+    try {
+      const counts = await fetchMyGifticonCounts();
+      setCanUse(counts.available);
+      setForSale(counts.for_sale);
+      setUsedAlready(counts.used);
+    } catch (e) {
+      console.error('[counts] failed:', e);
+    }
+  };
+
+  // 2) 목록 첫 페이지부터 다시 불러오기
+  const reloadFirstPage = async () => {
+    // 진행 중인 요청 무효화
+    reqIdRef.current++;
+
+    // 상태 초기화
+    setItems([]);
+    setCursor(null);
+    setHasMore(true);
+    setLoading(false);
+
+    // 스크롤 맨 위로
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+
+    // 첫 페이지 로딩
+    await loadMore(true);
+  };
+
+  // 3) 모달 성공 콜백
+  const handleModalSuccess = async () => {
+    // 새로 등록된 기프티콘은 AVAILABLE로 들어오므로 UX상 이 탭으로 맞추는 게 자연스러움
+    if (selected !== 'available') {
+      setSelected('available');
+    } else {
+      await reloadFirstPage();
+    }
+      await refreshCounts();
+  };
+
   return (
     <section className="">
       <p className="title-3 p-m">
@@ -214,6 +255,7 @@ const WalletMainPage = () => {
       <WalletRegistModal
         open={walletRegistOpen}
         onOpenChange={setWalletRegistOpen}
+        onSuccess={handleModalSuccess}
       />
     </section>
   );
