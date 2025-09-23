@@ -1,6 +1,4 @@
-// lib/token.ts
 const KEY = 'access_token';
-// const storage: Storage = sessionStorage;
 const storage: Storage = localStorage;
 
 export function saveToken(raw: string) {

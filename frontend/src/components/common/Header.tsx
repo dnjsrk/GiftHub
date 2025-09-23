@@ -1,6 +1,7 @@
 import { ChevronLeft, UserRound, Bell, CirclePlus, Wallet } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
+import { useAlertStore } from '@/stores/useAlertStore';
 
 const TITLES: Record<string, string> = {
   '/': '내 지갑',
@@ -17,6 +18,7 @@ type Props = React.HTMLAttributes<HTMLElement>;
 export default function Header({ className }: Props) {
   const nav = useNavigate();
   const { pathname } = useLocation();
+  const unread = useAlertStore(s => s.unread);
 
   // 현재 경로에서 제목 찾기
   const entry = Object.entries(TITLES).find(
@@ -31,6 +33,14 @@ export default function Header({ className }: Props) {
   const open = useOverlayStore((s) => s.openWalletRegist);
 
   // 보관함에서 CirclePlus 클릭 시 모달 관련 로직 끝
+
+  // 알림 뱃지
+  const Badge = ({ count }: { count: number }) =>
+    count > 0 ? (
+      <span className="absolute top-3 right-4.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] leading-4 text-center">
+        {count > 9 ? '9+' : count}
+      </span>
+  ) : null;
 
   return (
     <header
@@ -72,6 +82,7 @@ export default function Header({ className }: Props) {
           className="w-8 h-8 flex items-center justify-center"
         >
           {isQuick ? <UserRound size={22} /> : <Bell size={22} />}
+          {!isQuick && <Badge count={unread} />} {/* 벨에만 뱃지 표시 */}
         </button>
       )}
     </header>

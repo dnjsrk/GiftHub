@@ -1,13 +1,12 @@
 FROM node:20 AS build
 WORKDIR /app
 
-ARG VITE_KAKAO_MAP_API_KEY
-ENV VITE_KAKAO_MAP_API_KEY=${VITE_KAKAO_MAP_API_KEY}
-
 # 캐시 최적화
 COPY package.json package-lock.json ./
+
 RUN npm ci
 
+COPY .env .
 COPY . .
 RUN npm run build
 

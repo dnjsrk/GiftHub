@@ -19,14 +19,16 @@ import OnBoarding from './pages/OnBoarding';
 import SearchPage from './pages/trade/SearchPage';
 import SearchResultPage from './pages/trade/SearchResultPage';
 
-import TokenSniffer from './utils/TokenSniffer';
+import FcmRegistrar from './utils/FcmRegistrar';
+import SsoSniffer from './utils/SsoSniffer';
 // import RouteGate from './utils/RouteGate';
 
 function App() {
   return (
     <>
       {/* SSO 라우트 감지 */}
-      <TokenSniffer />
+      <SsoSniffer />
+      <FcmRegistrar />
 
       <Routes>
         {/* 루트 진입시 한 번만 목적지로 보냄 */}

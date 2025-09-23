@@ -1,35 +1,29 @@
 // src/lib/ocr.ts
-import { createWorker } from 'tesseract.js';
+// 프론트 OCR 사용 여부 (기본 false)
+const FE_OCR_ENABLED = import.meta.env.VITE_FE_OCR === 'true';
 
-// 1) 워커 싱글턴
-let workerPromise: Promise<any> | null = null;
-async function getWorker() {
-  if (!workerPromise) {
-    workerPromise = (async () => {
-      const worker = await createWorker({
-        logger: (m) => console.log('[ocr]', m),
-      });
-      await worker.loadLanguage('kor+eng');
-      await worker.initialize('kor+eng');
-      return worker;
-    })();
-  }
-  return workerPromise;
-}
+// 껍데기: FE_OCR을 쓰지 않을 땐 항상 빈 값 반환
+export async function ocrBlob(_blob: Blob): Promise<string> {
+  if (!FE_OCR_ENABLED) return '';
+  // ↓ 실제로 켤 때만 동적 import (번들 용량 증가 방지)
+  const { createWorker } = await import('tesseract.js');
 
-// 2) Blob OCR
-export async function ocrBlob(blob: Blob) {
-  const worker = await getWorker();
+  // ⚠ logger 넘기지 말기 (DataCloneError 방지)
+  const worker = await createWorker();
+  await worker.loadLanguage('kor+eng');
+  await worker.initialize('kor+eng');
+
   const {
     data: { text },
-  } = await worker.recognize(blob);
-  return text;
+  } = await worker.recognize(_blob);
+
+  await worker.terminate();
+  return text ?? '';
 }
 
-// 3) 간단 파서 (브랜드/제품/바코드/유효기간)
+// 필요하면 그대로 사용
 export function parseOCR(text: string) {
   const plain = text.replace(/\s+/g, ' ').trim();
-
   const barcode =
     (plain.match(/(?:\d[\s-]?){12,18}/g) || [])
       .map((s) => s.replace(/\D/g, ''))
@@ -47,18 +41,9 @@ export function parseOCR(text: string) {
     expires = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
   }
 
-  const BRANDS = [
-    '스타벅스',
-    '투썸플레이스',
-    '파리바게뜨',
-    '배달의 민족',
-    'CU',
-    '메가커피',
-    '베스킨라빈스',
-  ];
+  const BRANDS = ['스타벅스','투썸플레이스','파리바게뜨','배달의 민족','CU','메가커피','베스킨라빈스'];
   const brand = BRANDS.find((b) => plain.includes(b)) || '';
 
-  // 아주 단순한 제품명 추정: 브랜드 단어 제외, 한글 2자 이상 토큰 중 앞쪽 몇 개
   const productName = plain
     .split(/[ ]+/)
     .filter((w) => /[가-힣]{2,}/.test(w) && !BRANDS.includes(w))
