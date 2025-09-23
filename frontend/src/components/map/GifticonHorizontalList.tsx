@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import MyGifticonItem from '../common/MyGifticonItem';
+import QuickGiftModal from '@/components/main/QuickGiftModal';
+import { parseKRWFromTitle } from '@/utils/money';
 
 export type Gifticon = {
   gifticon_id: number;
@@ -20,6 +22,15 @@ const GifticonHorizontalList: React.FC<Props> = ({
   onItemClick,
   emptyText = '사용 가능한 기프티콘이 없어요',
 }) => {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [target, setTarget] = useState<Gifticon | null>(null);
+
+  const handleClick = (g: Gifticon) => {
+    setTarget(g);
+    setModalOpen(true);
+    onItemClick?.(g);
+  };
+
   if (!items.length) {
     return <div className="text-2 body-2 py-4">{emptyText}</div>;
   }
@@ -35,12 +46,25 @@ const GifticonHorizontalList: React.FC<Props> = ({
               brand={g.brand}
               title={g.title}
               expires_at={g.expires_at}
-              onClick={() => onItemClick?.(g)}
+              onClick={() => handleClick(g)}
               actionType="use"
             />
           </div>
         ))}
       </div>
+
+      {target && (
+        <QuickGiftModal
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          gift={{
+            id: target.gifticon_id,
+            title: target.title,
+            imageUrl: target.image_url,
+            face: parseKRWFromTitle(target.title),
+          }}
+        />
+      )}
     </div>
   );
 };

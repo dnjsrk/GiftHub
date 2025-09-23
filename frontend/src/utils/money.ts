@@ -1,13 +1,17 @@
 // utils/money.ts
-export function parseKRWFromTitle(title: string): number | null {
-  if (!title) return null;
+export function parseKRWFromTitle(title: string): number | undefined {
+  if (!title) return undefined;
   const t = title.replace(/\s+/g, ''); // 공백 제거
 
   // 1) 한글형: …원 / …원권 으로 끝나는 부분을 문장 안에서 찾음
   // 예) 모바일상품권1만5천원권, 5천원, 3만5천원 등
-  const hangul = t.match(/(?:(\d+)만)?(?:(\d+)천)?(?:(\d+)백)?(?:(\d+)십)?(?:(\d))?원(?:권)?/);
+  const hangul = t.match(
+    /(?:(\d+)만)?(?:(\d+)천)?(?:(\d+)백)?(?:(\d+)십)?(?:(\d))?원(?:권)?/,
+  );
   if (hangul) {
-    const [, man, cheon, baek, sip, il] = hangul.map(v => (v ? parseInt(v, 10) : 0));
+    const [, man, cheon, baek, sip, il] = hangul.map((v) =>
+      v ? parseInt(v, 10) : 0,
+    );
     const value =
       (man || 0) * 10000 +
       (cheon || 0) * 1000 +
@@ -25,7 +29,8 @@ export function parseKRWFromTitle(title: string): number | null {
     if (Number.isFinite(n) && n > 0) return n;
   }
 
-  return null;
+  return undefined;
 }
 
-export const isAmountCoupon = (title: string) => parseKRWFromTitle(title) != null;
+export const isAmountCoupon = (title: string) =>
+  parseKRWFromTitle(title) != null;

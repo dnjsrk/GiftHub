@@ -1,7 +1,7 @@
 import { spring } from './client';
 
 type ApiRes<T> = {
-  status: 'OK' | 'ERROR';
+  status: 'OK' | 'ERROR' | 'CREATED';
   message: string;
   data: T;
 };
@@ -44,7 +44,8 @@ export type MenuPriceHistoryWire = {
 // /api/posts
 export async function createPost(body: CreatePostBody): Promise<PostWire> {
   const res = await spring.post<ApiRes<PostWire>>('/api/posts', body);
-  if (res.data.status !== 'OK') throw new Error(res.data.message);
+  if (res.data.status !== 'CREATED' && res.data.status !== 'OK')
+    throw new Error(res.data.message);
   return res.data.data;
 }
 
