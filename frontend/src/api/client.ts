@@ -13,7 +13,7 @@ import axios from 'axios';
 import { saveToken, loadToken, clearToken } from '@/lib/token';
 
 export const spring = axios.create({
-  baseURL: import.meta.env.VITE_SERVER_BASE_URL,
+  baseURL: import.meta.env.VITE_SERVER_BASE_URL ?? '',
   timeout: 30000,
 });
 
