@@ -3,6 +3,7 @@ import Button from '@/components/common/Button';
 import Accordion from '@/components/trade/Accordion';
 import PriceChart from '@/components/trade/PriceChart';
 import GifticonDialog from '@/components/trade/GifticonDialog';
+import TradePostModal from '@/components/trade/TradePostModal';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
 import { createPost, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
@@ -32,6 +33,8 @@ const TradeRegistPage: React.FC = () => {
   const [chartLoading, setChartLoading] = useState(false);
   const [aiRecommend, setAiRecommend] = useState<number | null>(null);
 
+  const [modalOpen, setModalOpen] = useState(false);
+
   const nav = useNavigate();
   const { state } = useLocation() as { state?: LocationState };
   const { postId } = useParams();
@@ -44,7 +47,6 @@ const TradeRegistPage: React.FC = () => {
   // 수정: 서버에서 상세 조회
   useEffect(() => {
     let cancelled = false;
-
     const boot = async () => {
       try {
         if (mode === 'edit') {
@@ -137,7 +139,8 @@ const TradeRegistPage: React.FC = () => {
     return true;
   }, [mode, title, price, imageUrl, gifticonId]);
 
-  const onSubmit = async () => {
+  // 모달에서 확인 누르면 실행
+  const handleConfirm = async () => {
     if (!canSubmit) return;
     try {
       setSubmitting(true);
@@ -145,9 +148,8 @@ const TradeRegistPage: React.FC = () => {
         gifticon_id: gifticonId!,
         price: Number(price),
       };
-      const res = await createPost(body);
-      alert('등록 성공! 게시글 ID: ' + res.post_id);
-      nav(`/trade/regist/${res.post_id}`, { replace: true });
+      await createPost(body);
+      nav('/trade', { replace: true });
     } catch (e: any) {
       alert(e?.message ?? '등록 중 오류가 발생했습니다.');
     } finally {
@@ -156,25 +158,18 @@ const TradeRegistPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white p-4">
-        로딩 중…
-      </div>
-    );
+    return <div className="p-4">로딩 중…</div>;
   }
   if (error) {
     return (
-      <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white p-4">
+      <div className="p-4 text-red-500">
         오류: {error}
-        <div className="mt-4">
-          <Button variant="tertiary" onClick={() => nav(-1)}>
-            돌아가기
-          </Button>
-        </div>
+        <Button variant="tertiary" onClick={() => nav(-1)}>
+          돌아가기
+        </Button>
       </div>
     );
   }
-  // 보관함 -> 판매 등록/수정 이동 시 사용
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white">
@@ -322,7 +317,7 @@ const TradeRegistPage: React.FC = () => {
           size="l"
           className="w-[160px]"
           disabled={!canSubmit || submitting}
-          onClick={onSubmit}
+          onClick={() => setModalOpen(true)}
         >
           {submitting
             ? '처리 중...'
@@ -331,6 +326,14 @@ const TradeRegistPage: React.FC = () => {
               : '등록하기'}
         </Button>
       </div>
+
+      {/* 등록 확인 모달 */}
+      <TradePostModal
+        open={modalOpen}
+        title="등록 확인"
+        onClose={() => setModalOpen(false)}
+        onConfirm={handleConfirm}
+      />
     </div>
   );
 };
