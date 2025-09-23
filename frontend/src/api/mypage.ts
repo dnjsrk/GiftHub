@@ -40,17 +40,17 @@ export async function fetchUserData(): Promise<UserDataWire> {
 }
 
 // 마이페이지/사용자 로그아웃 / POST요청
-// /api/auth/logout
+// /api/users/logout
 export async function logoutUser(): Promise<object> {
-  const res = await spring.post<ApiRes<object>>('/api/auth/logout');
+  const res = await spring.post<ApiRes<object>>('/api/users/logout');
   if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }
 
 // 마이페이지/사용자 탈퇴 / DELETE요청
-// /api/auth/account
+// /api/users/me
 export async function deleteUser(): Promise<object> {
-  const res = await spring.delete<ApiRes<object>>('/api/auth/account');
+  const res = await spring.delete<ApiRes<object>>('/api/users/me');
   if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }

@@ -41,7 +41,7 @@ const MyGifticonItem = ({
   actionType,
 }: MyGifticonItemProps) => {
   return (
-    <div className="flex flex-col items-start p-s gap-s bg-3 radius-s w-full relative h-[230px]">
+    <div className="flex flex-col items-start p-s gap-s bg-3 radius-s w-full relative min-h-[230px]">
       {/* 이미지 */}
       <img
         src={image_url}
@@ -57,7 +57,7 @@ const MyGifticonItem = ({
       <div className="label-s text-1">{brand}</div>
 
       {/* 상품명 */}
-      <div className="label-m text-1 fw-700">{title}</div>
+      <div className="label-m text-1 fw-700 break-words">{title}</div>
 
       {/* 유효기간 / 제안가 */}
       {offer_price !== undefined ? (
