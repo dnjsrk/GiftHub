@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getMessaging, isSupported, getToken, onMessage } from "firebase/messaging";
+import { getMessaging, isSupported, getToken, deleteToken, onMessage } from "firebase/messaging";
 import type { Messaging } from "firebase/messaging";
 
 const firebaseConfig = {
@@ -65,6 +65,17 @@ export async function obtainFcmToken(): Promise<string | null> {
     console.error("[FCM] getToken error:", e?.name, e?.message || e);
     return null;
   }
+}
+
+export async function issueFcmToken(): Promise<string | null> {
+  return obtainFcmToken();
+}
+
+/** FCM 토큰 삭제 함수 */
+export async function dropFcmToken(): Promise<void> {
+  const msg = await setupMessaging();
+  if (!msg) return;
+  try { await deleteToken(msg); } catch (e) { console.warn("[FCM] deleteToken failed:", e); }
 }
 
 /** 포그라운드 메시지 수신 (탭이 열려 있을 때) */

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import MyGifticonItem from '../common/MyGifticonItem';
 
 export type Gifticon = {
@@ -27,7 +28,6 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   setOpen,
   items,
   title = '내 즐겨찾기',
-  onItemClick,
   hasMore = false,
   onLoadMore,
   loadingMore = false,
@@ -39,6 +39,8 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   // 스크롤 컨테이너 & 센티넬
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const nav = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -126,7 +128,7 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
           height: 'calc(100vh - 20vh)',
           maxHeight: '90vh',
           width: '100%',
-          maxWidth: '412px',
+          maxWidth: '430px',
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -156,20 +158,20 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
         <div ref={listRef} className="overflow-y-auto h-[calc(100%-80px)]">
           {items.length === 0 ? (
             <div className="text-2 body-2 text-center py-10">
-              즐겨찾기한 기프티콘이 없어요
+              찔러보기한 기프티콘이 없어요
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 pb-6">
               {items.map((g) => (
                 <MyGifticonItem
                   key={g.id}
-                  id={g.id}
+                  gifticon_id={g.id}
                   image_url={g.image_url}
                   brand={g.brand}
                   title={g.title}
                   offer_price={g.offer_price}
                   context="mypage"
-                  onClick={() => onItemClick?.(g)}
+                  onClick={() => nav(`/trade/post/${g.id}`)}
                 />
               ))}
 
