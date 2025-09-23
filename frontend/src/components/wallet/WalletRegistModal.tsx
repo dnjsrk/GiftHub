@@ -52,11 +52,13 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess }) =
 
     try {
       const text = await ocrBlob(file);   // 프론트 OCR(선택)
-      const p = parseOCR(text);
-      setBrand((v) => v || p.brand);
-      setTitle((v) => v || p.productName);
-      setBarcode((v) => v || p.barcode);
-      setExpires((v) => v || p.expires);
+      if (text) {
+        const p = parseOCR(text);
+        setBrand((v) => v || p.brand);
+        setTitle((v) => v || p.productName);
+        setBarcode((v) => v || p.barcode);
+        setExpires((v) => v || p.expires);
+      }
     } catch (_) { /* OCR 실패해도 무시(수동입력 가능) */ }
   };
 
