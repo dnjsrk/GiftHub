@@ -21,8 +21,6 @@ services:
     image: gifthub-react
     build:
       context: .
-      args:
-        - VITE_KAKAO_MAP_API_KEY
     container_name: gifthub-react-container
     ports:
       # - "5173:80"
