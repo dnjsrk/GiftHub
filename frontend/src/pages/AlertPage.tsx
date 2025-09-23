@@ -1,67 +1,94 @@
 import React, { useEffect, useState } from 'react';
-import AlertItem from '../components/alert/AlertItem';
-import { fetchNotifications, respondDeal } from '@/api/alert';
-
-// Alert 유형에 대한 타입 정의
-type Alert =
-  | { kind: 'expiry'; daysLeft: number; productName?: string } // 만료알림은 잔여일수와 상품이름
-  | {
-      kind: 'deal'; // 거래 제안은
-      registPrice: number; // 등록된 가격과
-      dealPrice: number; // 제안온 가격과
-      productName?: string; // 상품이름
-      onAccept?: () => void; // 수락할지
-      onReject?: () => void; // 거절할지
-    }
-  | { kind: 'status'; status: 'completed' | 'rejected'; productName?: string }; // 거절되었거나 완료된 경우 해당 상태를 받고 상품이름 표시
+import AlertItem from '@/components/alert/AlertItem';
+import { fetchNotifications, markNotificationRead, fetchUnreadCount, type Alert } from '@/api/alert';
+import { useAlertStore } from '@/stores/useAlertStore';
 
 const AlertPage = () => {
-  // 받은 알림을 set 해주고 해당 페이지에서 상태관리함
   const [items, setItems] = useState<Alert[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
-  // 최초 페이지 로딩시 비동기적으로 알림 정보를 수신하고 data에서의 kind를 바탕으로 표시할 정보를 분개한다.
-  useEffect(() => {
-    (async () => {
-      const dtos = await fetchNotifications();
-      const mapped: Alert[] = dtos.map((d) => {
-        switch (d.kind) {
-          case 'expiry':
-            return {
-              kind: 'expiry',
-              daysLeft: d.daysLeft,
-              productName: d.productName,
-            };
-          case 'deal': {
-            const onAccept = () => respondDeal(d.id, 'accept');
-            const onReject = () => respondDeal(d.id, 'reject');
-            return {
-              kind: 'deal',
-              registPrice: d.registPrice,
-              dealPrice: d.dealPrice,
-              productName: d.productName,
-              onAccept,
-              onReject,
-            };
-          }
-          case 'status':
-            return {
-              kind: 'status',
-              status: d.status,
-              productName: d.productName,
-            };
-        }
+  const unread = useAlertStore(s => s.unread);
+  const refreshUnread = useAlertStore(s => s.refresh);
+  const markReadAndDec = useAlertStore(s => s.markReadAndDec);
+
+  const load = async (first = false) => {
+    if (loading) return;
+    setLoading(true);
+    setErr(null);
+    try {
+      const { items: page, nextCursor, hasMore } = await fetchNotifications({
+        // userId: 필요시 주입
+        cursor: first ? null : cursor,
+        limit: 10,
       });
-      setItems(mapped); // 분리되어 맵핑된 항목들을 Item에 담아주고
-    })();
+      setItems(prev => (first ? page : [...prev, ...page]));
+      setCursor(nextCursor);
+      setHasMore(hasMore);
+    } catch (e: any) {
+      setErr(e?.message ?? '알림을 불러오지 못했습니다');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load(true);
+    refreshUnread();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 아이템 탭 시 읽음 처리(낙관적 + 전역 카운트 감소)
+  const onItemClick = async (a: Alert) => {
+    if (a.isRead) return;
+    setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: true } as Alert : it));
+    try {
+      await markReadAndDec(a.id);
+    } catch {
+      // 실패 시 롤백
+      setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: false } as Alert : it));
+    }
+  };
+
+  // 수락/거절 후 목록 & 배지 새로고침
+  const wrapWithReload = (a: Alert): Alert => {
+    if (a.kind !== 'deal') return a;
+    const wrap = (fn?: () => Promise<void>) =>
+      fn ? async () => { try { await fn(); } finally { await load(true); await refreshUnread(); } } : undefined;
+    return { ...a, onAccept: wrap(a.onAccept), onReject: wrap(a.onReject) };
+  };
+
   return (
-    <>
-      {/* items의 항목들을 AlertItem의 컴포넌트를 통해 렌더링한다 */}
-      {items.map((a, i) => (
-        <AlertItem key={i} alert={a} />
+    <section className="p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">알림</h1>
+        <span className="text-sm text-gray-600">미확인 {unread}개</span>
+      </div>
+
+      {err && <div className="text-red-500">{err}</div>}
+
+      {items.map((a) => (
+        <div key={a.id} onClick={() => onItemClick(a)}>
+          <AlertItem alert={wrapWithReload(a)} />
+        </div>
       ))}
-    </>
+
+      <div className="pt-2">
+        {hasMore ? (
+          <button
+            className="w-full h-10 rounded-md border"
+            onClick={() => load()}
+            disabled={loading}
+          >
+            {loading ? '불러오는 중…' : '더 보기'}
+          </button>
+        ) : (
+          <div className="text-center text-sm text-gray-500">더 이상 알림이 없습니다</div>
+        )}
+      </div>
+    </section>
   );
 };
 

@@ -1,27 +1,29 @@
 // AlertItem.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import Button from '../common/Button';
-import americano from '../../assets/item/americano.png';
+import type { Alert } from '@/api/alert'
 
-type Alert =
-  | { kind: 'expiry'; daysLeft: number; productName?: string }
-  | {
-      kind: 'deal';
-      registPrice: number;
-      dealPrice: number;
-      productName?: string;
-      onAccept?: () => void;
-      onReject?: () => void;
+// type Props = { alert: Alert; imageSrc?: string };
+// const fmt = (n: number) => new Intl.NumberFormat('ko-KR').format(n) + '원';
+
+const AlertItem: React.FC<{ alert: Alert, imageSrc?: string }> = ({ alert, imageSrc }) => {
+  const [busy, setBusy] = useState<'accept' | 'reject' | null>(null);
+  const dim = ('isRead' in alert && alert.isRead) ? 'opacity-60' : '';
+
+  const run = (which: 'accept' | 'reject', fn?: () => Promise<void>) => async () => {
+    if (!fn || busy) return;
+    setBusy(which);
+    try {
+      await fn();
+    } catch (e: any) {
+      window.alert(e?.message ?? '요청 처리에 실패했습니다.');
+    } finally {
+      setBusy(null);
     }
-  | { kind: 'status'; status: 'completed' | 'rejected'; productName?: string };
+  };
 
-type Props = { alert: Alert; imageSrc?: string };
-
-const fmt = (n: number) => new Intl.NumberFormat('ko-KR').format(n) + '원';
-
-const AlertItem: React.FC<Props> = ({ alert, imageSrc = americano }) => {
   return (
-    <section className="flex flex-col w-full p-l gap-2">
+    <section className={`flex flex-col w-full p-l gap-2 ${dim}`}>
       <div className="flex gap-2">
         <div className="h-[70px] w-[70px] rounded-full bg-amber-500 flex items-center justify-center">
           <img
@@ -46,10 +48,10 @@ const AlertItem: React.FC<Props> = ({ alert, imageSrc = americano }) => {
 
           {alert.kind === 'deal' && (
             <p className="body-2 text-3">
-              <span className="text-1 font-bold">{fmt(alert.registPrice)}</span>
+              <span className="text-1 font-bold">{new Intl.NumberFormat('ko-KR').format(alert.dealPrice)}원</span>
               에 등록한 상품에{' '}
               <span className="text-[var(--cta)] font-bold">
-                {fmt(alert.dealPrice)}
+                {new Intl.NumberFormat('ko-KR').format(alert.dealPrice)}원
               </span>{' '}
               제안 도착
             </p>
@@ -81,17 +83,19 @@ const AlertItem: React.FC<Props> = ({ alert, imageSrc = americano }) => {
             variant="tertiary"
             size="m"
             className="w-[160px]"
-            onClick={alert.onReject}
+            onClick={run('reject', alert.onReject)}
+            disabled={!alert.onReject || busy !== null}
           >
-            거절하기
+            {busy === 'reject' ? '거절중…' : '거절하기'}
           </Button>
           <Button
             variant="primary"
             size="m"
             className="w-[160px]"
-            onClick={alert.onAccept}
+            onClick={run('accept', alert.onAccept)}
+            disabled={!alert.onAccept || busy !== null}
           >
-            수락하기
+            {busy === 'accept' ? '수락중…' : '수락하기'}
           </Button>
         </div>
       )}
