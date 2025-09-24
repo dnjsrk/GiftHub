@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import AlertItem from '@/components/alert/AlertItem';
 import { fetchNotifications, markNotificationRead, fetchUnreadCount, type Alert } from '@/api/alert';
+import { useUserStore } from '@/stores/useUserStore';
 import { useAlertStore } from '@/stores/useAlertStore';
+
 
 const AlertPage = () => {
   const [items, setItems] = useState<Alert[]>([]);
@@ -13,18 +15,40 @@ const AlertPage = () => {
   const unread = useAlertStore(s => s.unread);
   const refreshUnread = useAlertStore(s => s.refresh);
   const markReadAndDec = useAlertStore(s => s.markReadAndDec);
+  // 로컬 읽음/중복가드
+  const [readLocal, setReadLocal] = useState<Set<number>>(new Set());
+  const readInflightRef = useRef<Set<number>>(new Set());
+
+  const ensureMe = useUserStore(s => s.ensureMe);
 
   const load = async (first = false) => {
     if (loading) return;
     setLoading(true);
     setErr(null);
     try {
+      const me = await ensureMe();
       const { items: page, nextCursor, hasMore } = await fetchNotifications({
-        // userId: 필요시 주입
+        userId: me.user_id,
         cursor: first ? null : cursor,
         limit: 10,
       });
-      setItems(prev => (first ? page : [...prev, ...page]));
+
+      // setItems(prev => (first ? page : [...prev, ...page]));
+      // 병합: '읽음'은 항상 유지 (prev/로컬/서버 중 하나라도 true면 true)
+      setItems(prev => {
+        const prevMap = new Map(prev.map(p => [p.id, p]));
+        const nextArr = first ? page : [...prev, ...page];
+        const clean = nextArr.filter(Boolean) as Alert[];
+        const merged: Alert[] = [];
+        for (const it of clean) {
+          const old = prevMap.get(it.id);
+          const forcedRead = (old?.isRead ?? false) || readLocal.has(it.id);
+          merged.push({ ...(old ?? ({} as Alert)), ...it, isRead: forcedRead || it.isRead });
+        }
+        return merged;
+      });
+
+
       setCursor(nextCursor);
       setHasMore(hasMore);
     } catch (e: any) {
@@ -35,30 +59,80 @@ const AlertPage = () => {
   };
 
   useEffect(() => {
-    load(true);
-    refreshUnread();
+    (async () => {
+      await load(true);
+      try {
+        const me = await ensureMe();
+        await refreshUnread(me.user_id);
+      } catch {/* 무시 */}
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 아이템 탭 시 읽음 처리(낙관적 + 전역 카운트 감소)
   const onItemClick = async (a: Alert) => {
-    if (a.isRead) return;
+  // 이미 읽음이거나(in UI), 로컬로 처리했거나, in-flight면 무시
+  if (a.isRead || readLocal.has(a.id) || readInflightRef.current.has(a.id)) return;
+
+  readInflightRef.current.add(a.id);
+
     setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: true } as Alert : it));
+    setReadLocal(prev => {
+      const s = new Set(prev);
+      s.add(a.id);
+      return s;
+    });
+    
     try {
-      await markReadAndDec(a.id);
+      const me = await ensureMe();
+      const ok = await markReadAndDec(a.id, me.user_id);
+      if (ok) {
+        await load(true);
+      }
     } catch {
-      // 실패 시 롤백
       setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: false } as Alert : it));
+      setReadLocal(prev => {
+        const s = new Set(prev);
+        s.delete(a.id);
+        return s;
+      });
+    } finally {
+      readInflightRef.current.delete(a.id);
     }
   };
 
-  // 수락/거절 후 목록 & 배지 새로고침
+  // 수락/거절 후 목록 & 배지 새로고침 + 낙관적 변경
   const wrapWithReload = (a: Alert): Alert => {
     if (a.kind !== 'deal') return a;
-    const wrap = (fn?: () => Promise<void>) =>
-      fn ? async () => { try { await fn(); } finally { await load(true); await refreshUnread(); } } : undefined;
-    return { ...a, onAccept: wrap(a.onAccept), onReject: wrap(a.onReject) };
+    const wrap = (fn?: () => Promise<void>, kind: 'accept' | 'reject' = 'accept') =>
+      fn
+        ? async () => {
+            // 1) 낙관적: 이 카드 자체를 status로 전환 + 읽음처리
+            setItems(prev => prev.map(it => it.id === a.id
+              ? ({ ...it, kind: 'status', status: kind === 'accept' ? 'completed' : 'rejected', isRead: true } as Alert)
+              : it,
+            ));
+            try {
+              const me = await ensureMe();
+              await markReadAndDec(a.id, me.user_id); // 배지 동기화
+            } catch { /* 실패해도 뒤에 전체 리로드로 수습 */ }
+
+            // 2) 서버 요청
+            try {
+              await fn();
+            } finally {
+              // 3) 전체 리로드(서버 정답으로 재정렬) + 배지 새로고침
+              await load(true);
+              try {
+                const me = await ensureMe();
+                await refreshUnread(me.user_id);
+              } catch {}
+            }
+          }
+        : undefined;
+
+    return { ...a, onAccept: wrap(a.onAccept, 'accept'), onReject: wrap(a.onReject, 'reject') };
   };
+
 
   return (
     <section className="p-4 space-y-3">
@@ -69,11 +143,30 @@ const AlertPage = () => {
 
       {err && <div className="text-red-500">{err}</div>}
 
-      {items.map((a) => (
+      {/* {items.map((a) => (
         <div key={a.id} onClick={() => onItemClick(a)}>
           <AlertItem alert={wrapWithReload(a)} />
         </div>
-      ))}
+      ))} */}
+      {items.map((a) => {
+        const read = a.isRead === true || readLocal.has(a.id);
+
+        const actionable = a.kind === 'deal' && (a.role === 'SELLER' || a.onAccept || a.onReject);
+        const attachOnClick = !read && !actionable;
+
+        return (
+          <div 
+            key={a.id}
+            // 읽은 항목은 onClick을 아예 걸지 않기
+            onClick={attachOnClick ? () => onItemClick(a) : undefined}
+            aria-disabled={read}
+            className={read ? '' : ''}
+          >
+            <AlertItem alert={wrapWithReload({...a, isRead: read})} />
+          </div>
+        );
+      })}
+      
 
       <div className="pt-2">
         {hasMore ? (

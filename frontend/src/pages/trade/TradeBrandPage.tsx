@@ -133,7 +133,7 @@
 
 // pages/trade/TradeBrandPage.tsx
 import React, { useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import DropdownFilter from "@/components/common/DropdownFilter";
 import TradeGifticonItem from "@/components/trade/TradeGifticonItem";
 import { fetchPostsByBrand, type PostListItem, type SortMode } from "@/api/trade";
@@ -161,6 +161,9 @@ function TradeBrandPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+
+  const { state } = useLocation() as {state?: {brandName?: string}};
+  const [brandName, setBrandName] = useState(state?.brandName ?? '');
 
   // brandId 안전 파싱
   const brandId = useMemo(() => {
@@ -207,14 +210,14 @@ function TradeBrandPage() {
   }, [selectedIdx, setSp]);
 
   // 타이틀
-  const brandName = useMemo(() => {
-    const fromItems = items[0]?.brandName;
-    if (fromItems) return fromItems;
-    if (brandId != null) {
-      return brandsMock.find(b => b.id === brandId)?.name ?? "브랜드 상품";
-    }
-    return "브랜드 상품";
-  }, [items, brandId]);
+  // const brandName = useMemo(() => {
+  //   const fromItems = items[0]?.brandName;
+  //   if (fromItems) return fromItems;
+  //   if (brandId != null) {
+  //     return brandsMock.find(b => b.id === brandId)?.name ?? "브랜드 상품";
+  //   }
+  //   return "브랜드 상품";
+  // }, [items, brandId]);
 
   const handleClick = (item: PostListItem) => {
     if (item.postId) nav(`/trade/post/${item.postId}`);
@@ -265,3 +268,4 @@ function TradeBrandPage() {
 }
 
 export default TradeBrandPage;
+

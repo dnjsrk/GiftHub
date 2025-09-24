@@ -149,6 +149,7 @@ type OfferRes = { user_id: number; user_name: string; offered_price: number };
 type PostDetailRes = {
   offers: OfferRes[] | null;
   seller_name: string;
+  seller_user_id?: number; // 추가
   post_id: number;
   menu_image_url: string;
   menu_name: string;
@@ -166,6 +167,7 @@ type PostDetailRes = {
 export type PostDetailWire = {
   offers: OfferRes[];
   seller_name: string;
+  seller_user_id?: number; // 추가
   post_id: number;
   menu_image_url: string;
   menu_name: string;
@@ -184,23 +186,21 @@ export async function fetchPostDetail(postId: number): Promise<PostDetailWire> {
   const res = await spring.get<ApiRes<PostDetailRes>>(`/api/posts/${postId}`);
   if (res.data.status === 'ERROR') throw new Error(res.data.message || '상세 조회 실패');
   const d = res.data.data;
-  return { ...d, offers: Array.isArray(d.offers) ? d.offers : [] };
+  return { ...d, offers: Array.isArray(d.offers) ? d.offers : [], seller_user_id: d.seller_user_id };
 }
 
 // Trade/조수인/거래글 수정 — PUT /api/posts/{postId}
-// Trade/조수인/거래글 삭제 — DELETE /api/post/{postId}  
-export async function updatePostPrice(postId: number, price: number, jwt: string): Promise<void> {
-  const res = await spring.patch<ApiRes<null>>(
+export async function updatePostPrice(postId: number, price: number): Promise<void> {
+  const res = await spring.put<ApiRes<null>>(
     `/api/posts/${postId}`,
     { price },
-    { headers: { Authorization: `Bearer ${jwt}` } },
   );
   if (res.data.status === 'ERROR') throw new Error(res.data.message || '거래글 수정 실패');
 }
 
-export async function deletePost(postId: number, jwt: string): Promise<void> {
-  const res = await spring.delete<ApiRes<null>>(`/api/post/${postId}`, {
-    headers: { Authorization: `Bearer ${jwt}` },
+// Trade/조수인/거래글 삭제 — DELETE /api/post/{postId}  
+export async function deletePost(postId: number): Promise<void> {
+  const res = await spring.delete<ApiRes<null>>(`/api/posts/${postId}`, {
   });
   if (res.data.status === 'ERROR') throw new Error(res.data.message || '거래글 삭제 실패');
 }

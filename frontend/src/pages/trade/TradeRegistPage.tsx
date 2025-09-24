@@ -7,7 +7,7 @@ import TradePostModal from '@/components/trade/TradePostModal';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
 import { createPost, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
-import { fetchPostDetail } from '@/api/trade';
+import { fetchPostDetail, updatePostPrice, deletePost } from '@/api/trade';
 
 type LocationState = {
   gifticon?: MyGifticonsWire;
@@ -34,6 +34,7 @@ const TradeRegistPage: React.FC = () => {
   const [aiRecommend, setAiRecommend] = useState<number | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const nav = useNavigate();
   const { state } = useLocation() as { state?: LocationState };
@@ -130,30 +131,67 @@ const TradeRegistPage: React.FC = () => {
   };
 
   const canSubmit = useMemo(() => {
-    if (mode === 'edit') return false;
+    const n = Number(price);
+    const priceOk = Number.isInteger(n) && n > 0;
+
+    if (mode === 'edit') {
+      return priceOk;                 // 수정: 가격만 검증
+    }
     if (!title.trim()) return false;
     if (!imageUrl.trim()) return false;
     if (!gifticonId) return false;
-    const n = Number(price);
     if (!Number.isInteger(n) || n <= 0) return false;
-    return true;
+    // return true;
+    return priceOk;
   }, [mode, title, price, imageUrl, gifticonId]);
 
   // 모달에서 확인 누르면 실행
   const handleConfirm = async () => {
     if (!canSubmit) return;
+
     try {
       setSubmitting(true);
-      const body = {
-        gifticon_id: gifticonId!,
-        price: Number(price),
-      };
-      await createPost(body);
-      nav('/trade', { replace: true });
+
+      if (mode === 'edit') {
+        await updatePostPrice(Number(postId), Number(price));
+        // 보관함에서 수정 들어왔다고 하셨으니 돌아가며 목록/카운트 새로고침 원하면 state로 신호 전달
+        nav('/wallet', { replace: true, state: { reload: true } });
+      } else {
+        await createPost({ gifticon_id: gifticonId!, price: Number(price) });
+        nav('/trade', { replace: true });
+      }
     } catch (e: any) {
-      alert(e?.message ?? '등록 중 오류가 발생했습니다.');
+      alert(e?.message ?? '처리 중 오류가 발생했습니다.');
     } finally {
       setSubmitting(false);
+    }
+    // try {
+    //   setSubmitting(true);
+
+    //   const body = {
+    //     gifticon_id: gifticonId!,
+    //     price: Number(price),
+    //   };
+    //   await createPost(body);
+    //   nav('/trade', { replace: true });
+    // } catch (e: any) {
+    //   alert(e?.message ?? '등록 중 오류가 발생했습니다.');
+    // } finally {
+    //   setSubmitting(false);
+    // }
+  };
+
+  const handleDelete = async () => {
+    if (!postId) return;
+    try {
+      setSubmitting(true);
+      await deletePost(Number(postId));                 // ← 실제 삭제 호출
+      nav('/wallet', { replace: true, state: { reload: true } }); // 돌아가며 목록 갱신 신호
+    } catch (e: any) {
+      alert(e?.message ?? '삭제 중 오류가 발생했습니다.');
+    } finally {
+      setSubmitting(false);
+      setDeleteOpen(false);
     }
   };
 
@@ -309,9 +347,27 @@ const TradeRegistPage: React.FC = () => {
 
       {/* 하단 버튼 */}
       <div className="flex gap-6 justify-center mt-6">
-        <Button variant="tertiary" size="l" className="w-[160px]">
-          임시저장
-        </Button>
+        {mode === 'edit' ? (
+            <Button
+              variant="tertiary"
+              size="l"
+              className="w-[160px]"
+              onClick={() => setDeleteOpen(true)}        // ← 모달 열기
+              disabled={submitting}
+            >
+              삭제하기
+            </Button>
+          ) : (
+            <Button
+              variant="tertiary"
+              size="l"
+              className="w-[160px]"
+              onClick={() => nav(-1)}
+              disabled={submitting}
+            >
+              취소하기
+            </Button>
+          )}
         <Button
           variant="primary"
           size="l"
@@ -322,18 +378,29 @@ const TradeRegistPage: React.FC = () => {
           {submitting
             ? '처리 중...'
             : mode === 'edit'
-              ? '수정하기(비활성)'
+              ? '수정하기'
               : '등록하기'}
         </Button>
       </div>
 
-      {/* 등록 확인 모달 */}
+      {/* 등록 확인 모달 */} 
       <TradePostModal
         open={modalOpen}
-        title="등록 확인"
+        title={mode === 'edit' ? '수정 확인' : '등록 확인'}
         onClose={() => setModalOpen(false)}
         onConfirm={handleConfirm}
       />
+      {/* 삭제 확인 모달 (edit 전용) */}
+      <TradePostModal
+        open={deleteOpen}
+        title="삭제 확인"
+        message="이 거래글을 정말 삭제하시겠어요? 되돌릴 수 없습니다."
+        confirmLabel="삭제"
+        cancelLabel="취소"
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDelete}
+      />
+
     </div>
   );
 };

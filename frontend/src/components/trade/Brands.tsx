@@ -90,7 +90,9 @@ function Brands({
             <button
               key={b.id}
               type="button"
-              onClick={() => nav(`/trade/brand/${b.id}`)}
+              onClick={() => {
+                console.log('[brand/click]', b.id, b.name);
+                nav(`/trade/brand/${b.id}`, { state: { brandId: b.id, brandName: b.name }})}}
               className="w-16"
               aria-label={`${b.name}로 이동`}
               title={b.name}

@@ -219,17 +219,16 @@ const WalletMainPage = () => {
           {items.map((g) => {
             return (
               <MyGifticonItem
-                key={g.id}
+                key={g.gifticon_id}
                 {...g}
                 selected={selected}
+                actionType={selected === 'available' ? 'sell' : 'edit'}
                 onClick={() => {
                   if (selected === 'available') {
                     nav('/trade/regist', {
                       state: { gifticon: g, from: selected },
                     });
                   } else {
-                    // for_sale(수정) — post_id가 null 아닌지 체크!
-                    // 질문 : 여기서도 state를 넘겨야하는지? 어차피 호풀한 데이터를 쓸껀데
                     nav(`/trade/regist/${g.post_id}`, {
                       state: { gifticon: g, from: selected },
                     });
