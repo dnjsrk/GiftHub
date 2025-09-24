@@ -133,10 +133,16 @@ const TradeDetailPage: React.FC = () => {
                      max-w-[390px] mx-auto z-40"
         >
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="tertiary" onClick={() => setOpenPriceModal(true)}>
+            <Button
+              size="l"
+              variant="tertiary"
+              onClick={() => setOpenPriceModal(true)}
+            >
               가격 찔러보기
             </Button>
-            <Button onClick={() => setOpenDecisionModal(true)}>즉시구매</Button>
+            <Button size="l" onClick={() => setOpenDecisionModal(true)}>
+              즉시구매
+            </Button>
           </div>
         </div>
       </div>
