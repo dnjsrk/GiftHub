@@ -18,7 +18,7 @@ type Props = React.HTMLAttributes<HTMLElement>;
 export default function Header({ className }: Props) {
   const nav = useNavigate();
   const { pathname } = useLocation();
-  const unread = useAlertStore(s => s.unread);
+  const unread = useAlertStore((s) => s.unread);
 
   // 현재 경로에서 제목 찾기
   const entry = Object.entries(TITLES).find(
@@ -40,7 +40,7 @@ export default function Header({ className }: Props) {
       <span className="absolute top-3 right-4.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] leading-4 text-center">
         {count > 9 ? '9+' : count}
       </span>
-  ) : null;
+    ) : null;
 
   return (
     <header
@@ -69,7 +69,7 @@ export default function Header({ className }: Props) {
       )}
 
       {/* 중앙 (동적으로 변경된 제목) */}
-      <div className="text-lg font-semibold text-zinc-700">{title}</div>
+      <div className="text-m font-semibold text-zinc-700">{title}</div>
 
       {/* 오른쪽 */}
       {isWallet ? (
