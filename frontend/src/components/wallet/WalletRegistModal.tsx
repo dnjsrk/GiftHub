@@ -10,9 +10,11 @@ type Props = {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onSuccess?: () => void; // 부모(보관함)에서 카운트/목록 새로고침
+  initialBlob?: Blob | null;
+  initialText?: string; 
 };
 
-const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess }) => {
+const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, initialBlob, initialText }) => {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -27,18 +29,57 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess }) =
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // useEffect(() => {
+  //   if (!open) {
+  //     setPreviewUrl(null);
+  //     setImageId(null);
+  //     setBrand('');
+  //     setTitle('');
+  //     setBarcode('');
+  //     setExpires('');
+  //     setSubmitting(false);
+  //     setErrorMsg(null);
+  //   }
+  // }, [open]);
+
   useEffect(() => {
-    if (!open) {
-      setPreviewUrl(null);
-      setImageId(null);
-      setBrand('');
-      setTitle('');
-      setBarcode('');
-      setExpires('');
-      setSubmitting(false);
-      setErrorMsg(null);
-    }
-  }, [open]);
+    if (!open) return;
+    (async () => {
+      if (initialBlob && !previewUrl) {
+        // 1) 미리보기
+        setPreviewUrl(URL.createObjectURL(initialBlob));
+
+        // 2) IndexedDB 저장 (saveImage가 File을 기대하면 File로 래핑)
+        const fileLike = new File([initialBlob], 'shared.jpg', {
+          type: initialBlob.type || 'image/jpeg'
+        });
+        const id = await saveImage(fileLike);
+        setImageId(id);
+
+        // 3) 빠른 1차 파싱 (텍스트 힌트)
+        if (initialText) {
+          try {
+            const code   = initialText.match(/[A-Z0-9]{10,}/)?.[0] ?? '';
+            const expiry = initialText.match(/(\d{4}[./-]\d{1,2}[./-]\d{1,2})/)?.[1] ?? '';
+            if (code && !barcode) setBarcode(code);
+            if (expiry && !expires) setExpires(expiry.replace(/[.]/g, '-'));
+          } catch {}
+        }
+
+        // 4) OCR 보강 (선택)
+        try {
+          const text = await ocrBlob(initialBlob);
+          if (text) {
+            const p = parseOCR(text);
+            setBrand((v) => v || p.brand);
+            setTitle((v) => v || p.productName);
+            setBarcode((v) => v || p.barcode);
+            setExpires((v) => v || p.expires);
+          }
+        } catch {}
+      }
+    })();
+  }, [open, initialBlob, initialText, previewUrl]);
 
   const pickImage = () => fileRef.current?.click();
 
