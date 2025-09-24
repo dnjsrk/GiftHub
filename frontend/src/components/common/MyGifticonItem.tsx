@@ -26,8 +26,8 @@ const formatDate = (dateStr?: string) => {
 const buttonLabelMap = {
   detail: '상세보기',
   use: '사용하기',
-  edit: '가격수정하기',
-  sell: '판매하러',
+  edit: '가격수정',
+  sell: '판매하기',
 } as const;
 
 const MyGifticonItem = ({
@@ -57,7 +57,7 @@ const MyGifticonItem = ({
       <div className="label-s text-1">{brand}</div>
 
       {/* 상품명 */}
-      <div className="label-m text-1 fw-700 break-words">{title}</div>
+      <div className="label-m text-1 fw-700 w-full truncate">{title}</div>
 
       {/* 유효기간 / 제안가 */}
       {offer_price !== undefined ? (
