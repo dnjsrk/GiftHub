@@ -6,7 +6,12 @@ import GifticonDialog from '@/components/trade/GifticonDialog';
 import TradePostModal from '@/components/trade/TradePostModal';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
-import { createPost, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
+import {
+  createPost,
+  fetchAIRecommend,
+  fetchMenuPriceHistory,
+  toChartSeries,
+} from '@/api/post';
 import { fetchPostDetail } from '@/api/trade';
 
 type LocationState = {
@@ -99,7 +104,6 @@ const TradeRegistPage: React.FC = () => {
       .then((res) => {
         setChartData(toChartSeries(res.history));
         setTodayPrice(res.today_average_price);
-        setAiRecommend(res.ai_recommend_price);
       })
       .catch((e) => {
         console.error(e);
@@ -111,10 +115,15 @@ const TradeRegistPage: React.FC = () => {
 
   // 토글에 따른 ai 가격 추천
   useEffect(() => {
-    if (aiHelp && aiRecommend != null) {
-      setPrice(String(aiRecommend));
-    }
-  }, [aiHelp, aiRecommend]);
+    if (!gifticonId) return;
+
+    fetchAIRecommend(gifticonId)
+      .then((res) => setAiRecommend(res.recommend_price))
+      .catch((e) => {
+        console.error(e);
+        setAiRecommend(null);
+      });
+  }, [gifticonId]);
 
   const handleSelect = (g: MyGifticonsWire) => {
     setTitle(g.title);
