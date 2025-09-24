@@ -27,6 +27,12 @@ export type PostWire = {
   total_offered_price: number;
 };
 
+// Trade/오승언/ai 가격 추천 / GET 요청
+// api/menus/recommend-price
+export type AIRecommendyWire = {
+  recommend_price: number;
+};
+
 // Chart/오승언/메뉴별 평균 판매가 조회 / GET 요청
 // /api/menus/price-history
 export type PriceHistoryItemWire = {
@@ -36,7 +42,6 @@ export type PriceHistoryItemWire = {
 
 export type MenuPriceHistoryWire = {
   today_average_price: number;
-  ai_recommend_price: number;
   history: PriceHistoryItemWire[];
 };
 
@@ -46,6 +51,21 @@ export async function createPost(body: CreatePostBody): Promise<PostWire> {
   const res = await spring.post<ApiRes<PostWire>>('/api/posts', body);
   if (res.data.status !== 'CREATED' && res.data.status !== 'OK')
     throw new Error(res.data.message);
+  return res.data.data;
+}
+
+// Trade/오승언/ai 가격 추천 / GET 요청
+// api/menus/recommend-price
+export async function fetchAIRecommend(
+  gifticonId: number,
+): Promise<AIRecommendyWire> {
+  const res = await spring.get<ApiRes<AIRecommendyWire>>(
+    'api/menus/recommend-price',
+    {
+      params: { gifticonId },
+    },
+  );
+  if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }
 
