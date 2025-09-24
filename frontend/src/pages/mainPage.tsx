@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { parseKRWFromTitle } from '@/utils/money';
 import { getBalance, upsertBalance, removeBalance, deduct } from '@/utils/balanceStore';
 import QuickGiftModal from '@/components/main/QuickGiftModal';
+import { isLoggedIn, isUnauthorized } from '@/lib/auth';
+import PleaseLogin from '@/components/auth/PleaseLogin';
 
 type CarouselItem = {
   id: number;                 // ← 캐러셀이 쓰는 표준 키
@@ -18,6 +20,7 @@ type CarouselItem = {
 };
 
 const MainPage = () => {
+  const loggedIn = isLoggedIn();
   const [countAvailable, setCountAvailable] = useState(0);
   const [cards, setCards] = useState<CarouselItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,14 @@ const MainPage = () => {
   };
 
   const load = async () => {
+    if (!loggedIn) {              // ★ 게스트면 API 호출 금지
+      setLoading(false);
+      setErr(null);
+      setCards([]);               // 게스트용 빈 화면/가이드
+      setCountAvailable(0);
+      return;
+    }
+
     setLoading(true);
     setErr(null);
     try {
@@ -84,83 +95,18 @@ const MainPage = () => {
 
   useEffect(() => { load(); }, []);
 
-  const handleUse = async (card: CarouselItem) => {
-    // ── 일반권
-    if (!card.price) {
-      if (!window.confirm('정말 사용완료 처리 하시겠습니까?')) return;
 
-      // 낙관적 UI
-      const prevCards = cards;
-      setCards(prev => prev.filter(c => c.id !== card.id));
-      setCountAvailable(v => Math.max(0, v - 1));
-
-      try {
-        await markGifticonUsed(card.id);
-        removeBalance(card.id);       // 혹시 남아있을 잔액 로컬 정리
-        await load();                 // ✅ 서버 데이터로 재동기화
-      } catch (e: any) {
-        // 롤백
-        setCards(prevCards);
-        setCountAvailable(v => v + 1);
-        alert(e?.message ?? '사용 처리에 실패했어요.');
-      }
-    return;
-  }
-
-    // 금액권: 차감
-    const currentRemain = card.remain ?? card.price;
-    const used = window.prompt(
-      `얼마를 사용했나요? (잔액: ${currentRemain.toLocaleString()}원)`,
-      ''
-    );
-    if (used == null) return;
-    const usedNum = Number(String(used).replace(/[^\d]/g, ''));
-    if (!Number.isFinite(usedNum) || usedNum <= 0) {
-      alert('올바른 금액을 입력해 주세요.');
-      return;
-    }
-
-    // 저장소 차감(없으면 초기화 후 차감)
-    const next =
-      deduct(card.id, usedNum) ??
-      (upsertBalance(card.id, card.price, currentRemain), deduct(card.id, usedNum));
-
-    if (!next) return;
-
-    // 잔액 > 0 → 로컬 UI 업데이트만
-    if (next.remain > 0) {
-      setCards(prev =>
-        prev.map(c => (c.id === card.id ? { ...c, remain: next.remain } : c))
-      );
-      return;
-    }
-
-    // 잔액 == 0 → 서버에 사용 처리
-    if (window.confirm('잔액이 0원이 되어 사용완료(판매완료) 처리합니다. 계속할까요?')) {
-      // 낙관적 UI 반영
-      const prevCards = cards;
-      setCards(prev => prev.filter(c => c.id !== card.id));
-      setCountAvailable(v => Math.max(0, v - 1));
-
-      try {
-        await markGifticonUsed(card.id);   // 서버 상태: for_sale
-        removeBalance(card.id);            // 로컬 잔액 스토어 정리
-        await load(); 
-      } catch (e: any) {
-        // 롤백
-        setCards(prevCards);
-        setCountAvailable(v => v + 1);
-        alert(e?.message ?? '사용 처리에 실패했어요.');
-      }
-    } else {
-      // 취소 시 로컬 잔액 UI만 반영(차감 결과는 유지)
-      setCards(prev =>
-        prev.map(c => (c.id === card.id ? { ...c, remain: next.remain } : c))
-      );
-    }
-  };
 
   if (loading) return <div className="p-4">로딩 중…</div>;
+  if (!loggedIn) {
+    return (
+      <PleaseLogin
+        title="로그인하고 내 기프티콘을 확인하세요"
+        message="둘러보기는 가능하지만, 기프티콘 조회/사용은 로그인 후 이용할 수 있어요."
+        cta="로그인하기"
+      />
+    );
+  }
   if (err) return <div className="p-4 text-red-500">{err}</div>;
 
   return (

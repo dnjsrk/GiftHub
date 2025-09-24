@@ -185,7 +185,7 @@ const OnBoarding: React.FC<Props> = () => {
                 navigate('/main');
               }}
             >
-              확인하기
+              둘러보기
             </Button>
             <Button
               variant="primary"
@@ -197,7 +197,7 @@ const OnBoarding: React.FC<Props> = () => {
                 );
               }}
             >
-              로그인하기
+              로그인
             </Button>
           </div>
         </div>

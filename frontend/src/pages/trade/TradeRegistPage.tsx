@@ -45,7 +45,7 @@ const TradeRegistPage: React.FC = () => {
   const gifticon = state?.gifticon;
 
   const hasTarget = !!gifticonId;
-
+  
   // 수정: 서버에서 상세 조회
   useEffect(() => {
     let cancelled = false;
