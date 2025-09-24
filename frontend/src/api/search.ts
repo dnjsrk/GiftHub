@@ -1,11 +1,13 @@
 import axios from "axios";
 
-type SearchApiRes<T> = { status: "OK" | "ERROR"; message: string; data: T };
+/** 공통 API Response 타입 */
+export type ApiRes<T> = {
+  status: "OK" | "CREATED" | "ERROR" | string;
+  message: string;
+  data: T;
+};
 
-/** 혹시 공통 게이트웨이가 success 포맷으로 감쌀 경우 대비 */
-type GatewayApiRes<T> = { success: boolean; message: string; data: T };
-
-/** 서버 스펙 그대로 매핑 */
+/** (프론트 표준) Search 와이어 */
 export type SearchPostWire = {
   id: number;
   menu: string;
@@ -14,10 +16,12 @@ export type SearchPostWire = {
   regular_price: number;
   discount_price: number;
   discount_rate: number;
+  expires_at?: string;
+  seller_user_id?: number;
 };
 
 export type SearchPagingWire = {
-  nextCursor?: string | null; // 없을 수도 있으니 optional + null 허용
+  nextCursor?: string | null;
   hasNext: boolean;
 };
 
@@ -27,48 +31,91 @@ export type SearchDataWire = {
 };
 
 export type SearchQuery = {
-  keyword: string;         // required
-  cursor?: string | null;  // optional
-  signal?: AbortSignal;    // optional(요청 취소용)
+  keyword: string;
+  cursor?: string | null;
+  signal?: AbortSignal;
 };
 
-/** 내부 가드: status형/ success형 둘 다 안전하게 처리 */
-function unwrapSearchData<T>(payload: SearchApiRes<T> | GatewayApiRes<T>): T {
-  // status 포맷 우선
-  if ((payload as SearchApiRes<T>).status) {
-    const p = payload as SearchApiRes<T>;
-    if (p.status !== "OK") throw new Error(p.message || "검색 실패");
-    return p.data;
+/* ===== 서버 응답 원형 (그대로 매핑) ===== */
+type ServerSearchItem = {
+  post_id: number;
+  menu_image_url: string;
+  menu_name: string;
+  brand_name: string;
+  menu_price: number; // 정상가
+  post_price: number; // 판매가
+  expires_at: string;
+  seller_user_id: number;
+};
+
+type ServerSearchData = {
+  cursor: string | null;
+  items: ServerSearchItem[];
+};
+
+/* ===== 공용 언랩 ===== */
+function unwrap<T>(payload: ApiRes<T>): T {
+  if (payload.status !== "OK" && payload.status !== "CREATED") {
+    throw new Error(payload.message || "API 요청 실패");
   }
-  // success 포맷 대응
-  const g = payload as GatewayApiRes<T>;
-  if (!g.success) throw new Error(g.message || "검색 실패");
-  return g.data;
+  return payload.data;
 }
 
+/* ===== 유틸 ===== */
+function calcDiscountRate(regular: number, sale: number) {
+  if (!Number.isFinite(regular) || regular <= 0) return 0;
+  return Math.round((1 - sale / regular) * 100);
+}
+
+function mapItem(i: ServerSearchItem): SearchPostWire {
+  const regular = i.menu_price;
+  const sale = i.post_price;
+  return {
+    id: i.post_id,
+    menu: i.menu_name,
+    brand: i.brand_name,
+    image_url: i.menu_image_url,
+    regular_price: regular,
+    discount_price: sale,
+    discount_rate: calcDiscountRate(regular, sale),
+    expires_at: i.expires_at,
+    seller_user_id: i.seller_user_id,
+  };
+}
+
+/* ===== API ===== */
 /**
  * 검색 결과 조회 (커서 기반 페이지네이션)
  * - 첫 페이지: fetchSearchPosts({ keyword })
- * - 다음 페이지: fetchSearchPosts({ keyword, cursor: nextCursor })
+ * - 다음 페이지: fetchSearchPosts({ keyword, cursor })
  */
 export async function fetchSearchPosts(params: SearchQuery): Promise<SearchDataWire> {
   const { keyword, cursor, signal } = params;
 
-  const res = await axios.get<SearchApiRes<SearchDataWire> | GatewayApiRes<SearchDataWire>>(
-    "/api/search",
-    {
-      params: {
-        keyword,
-        ...(cursor ? { cursor } : {}),
-      },
-      signal,
-    }
-  );
+  const res = await axios.get<ApiRes<ServerSearchData>>("/api/search", {
+    params: { keyword, ...(cursor ? { cursor } : {}) },
+    signal,
+  });
 
-  return unwrapSearchData<SearchDataWire>(res.data);
+  const server = unwrap<ServerSearchData>(res.data);
+
+  const posts = (server.items ?? []).map(mapItem);
+  const nextCursor = server.cursor ?? null;
+
+  return {
+    posts,
+    paging: {
+      nextCursor,
+      hasNext: Boolean(nextCursor),
+    },
+  };
 }
 
-/** 편의 함수: 다음 페이지 로더 */
-export async function fetchSearchNext(keyword: string, cursor: string, signal?: AbortSignal) {
+/** 다음 페이지 편의 함수 */
+export async function fetchSearchNext(
+  keyword: string,
+  cursor: string,
+  signal?: AbortSignal
+) {
   return fetchSearchPosts({ keyword, cursor, signal });
 }
