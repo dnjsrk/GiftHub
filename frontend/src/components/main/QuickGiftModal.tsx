@@ -6,7 +6,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { markGifticonUsed } from '@/api/wallet';
-import { getBalance, upsertBalance, deduct, removeBalance } from '@/utils/balanceStore';
+import {
+  getBalance,
+  upsertBalance,
+  deduct,
+  removeBalance,
+} from '@/utils/balanceStore';
 import Button from '../common/Button';
 
 type QuickGiftModalProps = {
@@ -20,8 +25,8 @@ type QuickGiftModalProps = {
     // S3 원본이 있으면 originalImageUrl를 주고, 없으면 imageUrl만 넘겨도 됨
     imageUrl?: string;
     originalImageUrl?: string;
-    face?: number;    // 금액권이면 face value
-    remain?: number;  // 저장된 잔액(있으면)
+    face?: number; // 금액권이면 face value
+    remain?: number; // 저장된 잔액(있으면)
   };
 
   /**
@@ -116,7 +121,6 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
       if (!ok) return;
     }
 
-
     setBusy(true);
     setError(null);
 
@@ -151,9 +155,9 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* <DialogContent className="w-[min(480px,92vw)] p-0 overflow-hidden"> */}
-      <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] p-0 pt-2 pb-6 w-[360px]">
-        <DialogHeader className="p-4">
-          <DialogTitle className="text-[15px] font-semibold line-clamp-1">
+      <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] p-0 pt-2 pb-2 w-[360px]">
+        <DialogHeader>
+          <DialogTitle className="flex justify-center label-l text-1 my-4">
             {gift.title}
           </DialogTitle>
         </DialogHeader>
@@ -165,7 +169,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
               <img
                 src={imgUrl}
                 alt={gift.title}
-                className="w-full max-h-[340px] object-contain bg-white"
+                className="w-[280px] max-h-[340px] object-contain bg-white"
                 draggable={false}
               />
             ) : (
@@ -195,14 +199,20 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                   onChange={(e) => {
                     const onlyNum = e.target.value.replace(/[^\d]/g, '');
                     // 천단위 포맷
-                    const formatted = onlyNum.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    const formatted = onlyNum.replace(
+                      /\B(?=(\d{3})+(?!\d))/g,
+                      ',',
+                    );
                     setAmountText(formatted);
                     setError(null);
                   }}
                 />
                 <Button
                   className="px-3"
-                  onClick={() => {setAmountText(''); setError(null)}}
+                  onClick={() => {
+                    setAmountText('');
+                    setError(null);
+                  }}
                 >
                   초기화
                 </Button>
@@ -224,18 +234,22 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                 ))}
               </div>
 
-              {error && <div className="mt-3 text-sm text-red-500">{error}</div>}
+              {error && (
+                <div className="mt-3 text-sm text-red-500">{error}</div>
+              )}
 
-              <div className="mt-4 flex gap-2">
+              <div className="px-l pb-l justify-center items-center flex">
                 <Button
-                  className="flex-1 h-11 disabled:opacity-60"
+                  size="l"
+                  className="w-[300px]"
                   onClick={submitPartialUse}
                   disabled={busy || amountNum <= 0}
-                  >
+                >
                   {busy ? '처리 중…' : '차감하기'}
                 </Button>
                 <Button
-                  className="h-11 px-4 disabled:opacity-60"
+                  size="l"
+                  className="w-[300px]"
                   onClick={submitFullUse}
                   disabled={busy}
                 >
@@ -245,19 +259,19 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
             </>
           ) : (
             <>
-              {error && <div className="mb-3 text-sm text-red-500">{error}</div>}
-              <Button onClick={submitFullUse} 
-              className='w-full'
-              disabled={busy}
-              >
-              {busy ? '처리 중…' : '사용완료'}
-
-              </Button>
-              <button
-                onClick={submitFullUse}
-                disabled={busy}
-              >
-              </button>
+              {error && (
+                <div className="mb-3 text-sm text-red-500">{error}</div>
+              )}
+              <div className="px-l pb-l justify-center items-center flex">
+                <Button
+                  onClick={submitFullUse}
+                  size="l"
+                  className="w-[300px]"
+                  disabled={busy}
+                >
+                  {busy ? '처리 중…' : '사용완료'}
+                </Button>
+              </div>
             </>
           )}
         </div>

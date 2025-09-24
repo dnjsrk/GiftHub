@@ -1,20 +1,29 @@
 // MainPage.tsx
 import React, { useEffect, useState } from 'react';
 import GiftCarousel from '@/components/main/GiftCarousel';
-import { fetchMyGifticonCounts, fetchMyGifticons, markGifticonUsed } from '@/api/wallet';
+import {
+  fetchMyGifticonCounts,
+  fetchMyGifticons,
+  markGifticonUsed,
+} from '@/api/wallet';
 import type { MyGifticonsWire } from '@/api/wallet';
 import { useNavigate } from 'react-router-dom';
 import { parseKRWFromTitle } from '@/utils/money';
-import { getBalance, upsertBalance, removeBalance, deduct } from '@/utils/balanceStore';
+import {
+  getBalance,
+  upsertBalance,
+  removeBalance,
+  deduct,
+} from '@/utils/balanceStore';
 import QuickGiftModal from '@/components/main/QuickGiftModal';
 import { isLoggedIn, isUnauthorized } from '@/lib/auth';
 import PleaseLogin from '@/components/auth/PleaseLogin';
 
 type CarouselItem = {
-  id: number;                 // ← 캐러셀이 쓰는 표준 키
+  id: number; // ← 캐러셀이 쓰는 표준 키
   name: string;
-  price?: number;             // face value(금액권일 때만)
-  remain?: number;            // 저장된 잔액(있으면 표시)
+  price?: number; // face value(금액권일 때만)
+  remain?: number; // 저장된 잔액(있으면 표시)
   imageUrl?: string;
   barcode?: string;
 };
@@ -38,7 +47,11 @@ const MainPage = () => {
   const handleUpdated = async (nextRemain: number) => {
     if (nextRemain > 0) {
       // 부분 사용 → 잔액만 갱신
-      setCards(prev => prev.map(c => c.id === target!.id ? { ...c, remain: nextRemain } : c));
+      setCards((prev) =>
+        prev.map((c) =>
+          c.id === target!.id ? { ...c, remain: nextRemain } : c,
+        ),
+      );
     } else {
       // 전액/일반 사용 → 서버와 동기화
       await load(); // 또는 리스트에서 제거 + 카운트-1
@@ -52,10 +65,10 @@ const MainPage = () => {
 
     const face = parseKRWFromTitle(g.title); // 성공 시 금액권
     const saved = getBalance(id);
-    if (!saved && face) upsertBalance(id, face);        // 초기화(잔액=face)
+    if (!saved && face) upsertBalance(id, face); // 초기화(잔액=face)
 
-    const remain = saved?.remain ?? face ?? undefined;  // 표시용 잔액
-    const price  = face ?? undefined;                   // 표시/초기화용 face
+    const remain = saved?.remain ?? face ?? undefined; // 표시용 잔액
+    const price = face ?? undefined; // 표시/초기화용 face
 
     return {
       id,
@@ -68,10 +81,11 @@ const MainPage = () => {
   };
 
   const load = async () => {
-    if (!loggedIn) {              // ★ 게스트면 API 호출 금지
+    if (!loggedIn) {
+      // ★ 게스트면 API 호출 금지
       setLoading(false);
       setErr(null);
-      setCards([]);               // 게스트용 빈 화면/가이드
+      setCards([]); // 게스트용 빈 화면/가이드
       setCountAvailable(0);
       return;
     }
@@ -93,9 +107,9 @@ const MainPage = () => {
     }
   };
 
-  useEffect(() => { load(); }, []);
-
-
+  useEffect(() => {
+    load();
+  }, []);
 
   if (loading) return <div className="p-4">로딩 중…</div>;
   if (!loggedIn) {
@@ -111,9 +125,10 @@ const MainPage = () => {
 
   return (
     <>
-      <section className="label-l p-m shadow-sm">
-        <p className="text-[#464a4d]">
-          기프티콘 <span className="text-[#25a36a] fw-700"> {countAvailable}장</span>
+      <section className="label-l p-m ">
+        <p>
+          내 기프티콘{'  '}
+          <span className="text-[#25a36a] fw-700"> {countAvailable}장</span>
         </p>
       </section>
 
@@ -125,19 +140,19 @@ const MainPage = () => {
         />
 
         {target && (
-        <QuickGiftModal
-          open={modalOpen}
-          onOpenChange={setModalOpen}
-          gift={{
-            id: target.id,
-            title: target.name,
-            imageUrl: target.imageUrl,
-            face: target.price,
-            remain: target.remain,
-          }}
-          onUpdated={handleUpdated}
-        />
-      )}
+          <QuickGiftModal
+            open={modalOpen}
+            onOpenChange={setModalOpen}
+            gift={{
+              id: target.id,
+              title: target.name,
+              imageUrl: target.imageUrl,
+              face: target.price,
+              remain: target.remain,
+            }}
+            onUpdated={handleUpdated}
+          />
+        )}
       </div>
     </>
   );
