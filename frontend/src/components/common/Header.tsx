@@ -2,6 +2,9 @@ import { ChevronLeft, UserRound, Bell, CirclePlus, Wallet } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
 import { useAlertStore } from '@/stores/useAlertStore';
+import { useEffect } from 'react';
+import { useUserStore } from '@/stores/useUserStore';
+
 
 const TITLES: Record<string, string> = {
   '/': '내 지갑',
@@ -18,7 +21,10 @@ type Props = React.HTMLAttributes<HTMLElement>;
 export default function Header({ className }: Props) {
   const nav = useNavigate();
   const { pathname } = useLocation();
-  const unread = useAlertStore((s) => s.unread);
+  const unread = useAlertStore(s => s.unread);
+  const refreshUnread = useAlertStore(s => s.refresh);
+
+  const ensureMe = useUserStore(s => s.ensureMe);
 
   // 현재 경로에서 제목 찾기
   const entry = Object.entries(TITLES).find(
@@ -42,6 +48,18 @@ export default function Header({ className }: Props) {
       </span>
     ) : null;
 
+  useEffect(() => {
+    if (isQuick) return; // 홈 헤더는 유저 아이콘이라 배지 필요 없음
+    (async () => {
+      try {
+        const me = await ensureMe();
+        await refreshUnread(me.user_id);
+      } catch {
+        // 무시(비로그인 등)
+      }
+    })();
+  }, [isQuick, ensureMe, refreshUnread]);
+
   return (
     <header
       className={[
@@ -61,7 +79,8 @@ export default function Header({ className }: Props) {
         </button>
       ) : (
         <button
-          onClick={() => nav(-1)}
+          // onClick={() => nav(-1)}
+          onClick={() => pathname === '/alert' ? nav('/trade') : nav(-1)}
           className="w-8 h-8 flex items-center justify-center"
         >
           <ChevronLeft size={22} />

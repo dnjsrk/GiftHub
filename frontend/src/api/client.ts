@@ -4,7 +4,7 @@ import { saveToken, loadToken, clearToken } from '@/lib/token';
 
 export const spring = axios.create({
   baseURL: import.meta.env.VITE_SERVER_BASE_URL ?? '',
-  timeout: 30000,
+  timeout: 150000,
 });
 
 // 부팅 시 장착
