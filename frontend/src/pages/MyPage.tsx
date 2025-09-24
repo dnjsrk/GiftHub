@@ -16,8 +16,11 @@ import {
   type UserDataWire,
   type OfferWire,
 } from '@/api/mypage';
+import { isLoggedIn } from '@/lib/auth';
+import PleaseLogin from '@/components/auth/PleaseLogin';
 
 const MyPage = () => {
+  const loggedIn = isLoggedIn();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userData, setUserData] = useState<UserDataWire | null>(null);
   const [offers, setOffers] = useState<OfferWire[]>([]);
@@ -39,6 +42,7 @@ const MyPage = () => {
 
   // API 데이터 로드
   useEffect(() => {
+    if (!loggedIn) return;
     const loadData = async () => {
       try {
         setLoading(true);
@@ -65,7 +69,7 @@ const MyPage = () => {
     };
 
     loadData();
-  }, []);
+  }, [loggedIn]);
 
   const loadMore = useCallback(async () => {
     if (!cursor) return;
@@ -118,6 +122,16 @@ const MyPage = () => {
       setError('탈퇴에 실패했습니다.');
     }
   };
+
+  if (!loggedIn) {
+    return (
+      <PleaseLogin
+        title="마이페이지는 로그인 후 이용할 수 있어요"
+        message="보안을 위해 인증이 필요합니다."
+        cta="로그인하기"
+      />
+    );
+  }
 
   // 로딩 상태
   if (loading) {

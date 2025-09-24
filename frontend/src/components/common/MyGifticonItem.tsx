@@ -27,7 +27,7 @@ const buttonLabelMap = {
   detail: '상세보기',
   use: '사용하기',
   edit: '가격수정하기',
-  sell: '판매하러가기',
+  sell: '판매하러',
 } as const;
 
 const MyGifticonItem = ({

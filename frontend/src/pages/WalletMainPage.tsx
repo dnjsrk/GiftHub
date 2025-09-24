@@ -11,11 +11,16 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
 import WalletRegistModal from '@/components/wallet/WalletRegistModal';
+import { isLoggedIn, isUnauthorized } from '@/lib/auth';
+import PleaseLogin from '@/components/auth/PleaseLogin';
+
 
 const STATUS_LIST = ['available', 'for_sale', 'used'] as const;
 type Status = (typeof STATUS_LIST)[number];
 
 const WalletMainPage = () => {
+  const loggedIn = isLoggedIn();
+
   const [selected, setSelected] = useState<Status>('available');
 
   const [items, setItems] = useState<MyGifticonsWire[]>([]);
@@ -60,6 +65,7 @@ const WalletMainPage = () => {
 
   // 실제 데이터 로더
   const loadMore = async (first = false) => {
+    if (!loggedIn) return;
     // 공통 가드
     if (loadingRef.current || !hasMoreRef.current) return;
 
@@ -96,6 +102,7 @@ const WalletMainPage = () => {
   };
 
   useEffect(() => {
+    if (!loggedIn) return ;
     let cancelled = false;
 
     (async () => {
@@ -109,11 +116,10 @@ const WalletMainPage = () => {
         console.error('[counts] failed:', e);
       }
     })();
-
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loggedIn]);
 
   // 탭이 바뀌면 "그 탭의 첫 페이지"부터
   useEffect(() => {
@@ -127,11 +133,10 @@ const WalletMainPage = () => {
     setLoading(false);
 
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (loggedIn) void loadMore(true);
 
-    // 바로 1회 호출 (락 없이)
-    void loadMore(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [selected, loggedIn]);
 
   // 무한 스크롤 (스크롤 컨테이너 기준)
   useEffect(() => {
@@ -235,34 +240,42 @@ const WalletMainPage = () => {
   setInitialText(merged);
   setWalletRegistOpen(true);
 
-  (async () => {
-    if (!imageId) return;
-    const path = `/__shared__/image/${imageId}`;
-    try {
-      const res = await fetch(path, { cache: 'no-store' });
-      if (res.ok) {
-        setInitialBlob(await res.blob());
-        setShareImagePath(path); // 성공 후 캐시 정리에 사용
+    (async () => {
+      if (!imageId) return;
+      const path = `/__shared__/image/${imageId}`;
+      try {
+        const res = await fetch(path, { cache: 'no-store' });
+        if (res.ok) {
+          setInitialBlob(await res.blob());
+          setShareImagePath(path); // 성공 후 캐시 정리에 사용
+        }
+      } catch (e) {
+        console.warn('shared image fetch failed', e);
       }
-    } catch (e) {
-      console.warn('shared image fetch failed', e);
+    })();
+  }, [search, setWalletRegistOpen]);
+
+  // 모달 열림/닫힘 핸들러 (닫히면 쿼리 제거 + 공유 상태 초기화)
+  const handleModalOpenChange = (open: boolean) => {
+    setWalletRegistOpen(open);
+    if (!open) {
+      nav('/wallet', { replace: true });     // ← 쿼리 제거!
+      setInitialBlob(null);
+      setInitialText('');
+      setShareImagePath(null);
+      onceRef.current = false;
     }
-  })();
-}, [search, setWalletRegistOpen]);
+  };
 
-// 모달 열림/닫힘 핸들러 (닫히면 쿼리 제거 + 공유 상태 초기화)
-const handleModalOpenChange = (open: boolean) => {
-  setWalletRegistOpen(open);
-  if (!open) {
-    nav('/wallet', { replace: true });     // ← 쿼리 제거!
-    setInitialBlob(null);
-    setInitialText('');
-    setShareImagePath(null);
-    onceRef.current = false;
+  if (!loggedIn) {
+    return (
+      <PleaseLogin
+        title="보관함은 로그인 후 이용 가능해요"
+        message="내 기프티콘 목록과 판매/사용 이력을 확인하려면 로그인해 주세요."
+        cta="로그인하기"
+      />
+    );
   }
-};
-
-// 메세지 공유
 
   return (
     <section className="">

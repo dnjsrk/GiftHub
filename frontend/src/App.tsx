@@ -21,7 +21,6 @@ import SearchResultPage from './pages/trade/SearchResultPage';
 
 import FcmRegistrar from './utils/FcmRegistrar';
 import SsoSniffer from './utils/SsoSniffer';
-// import RouteGate from './utils/RouteGate';
 
 function App() {
   return (
@@ -43,7 +42,7 @@ function App() {
         </Route>
 
         <Route element={<MypageLayout />}>
-          <Route path="/mypage" element={<MyPage />} />
+            <Route path="/mypage" element={<MyPage />} />
         </Route>
 
         {/* Bearer jwt token 저장 및 리다이렉트를 위한 페이지 */}

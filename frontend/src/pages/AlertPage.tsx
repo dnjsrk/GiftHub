@@ -3,9 +3,12 @@ import AlertItem from '@/components/alert/AlertItem';
 import { fetchNotifications, markNotificationRead, fetchUnreadCount, type Alert } from '@/api/alert';
 import { useUserStore } from '@/stores/useUserStore';
 import { useAlertStore } from '@/stores/useAlertStore';
+import PleaseLogin from '@/components/auth/PleaseLogin';
+import { isLoggedIn } from '@/lib/auth';
 
 
 const AlertPage = () => {
+  const loggedIn = isLoggedIn();
   const [items, setItems] = useState<Alert[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -133,6 +136,15 @@ const AlertPage = () => {
     return { ...a, onAccept: wrap(a.onAccept, 'accept'), onReject: wrap(a.onReject, 'reject') };
   };
 
+  if (!loggedIn) {
+    return (
+      <PleaseLogin
+        title="알림함은 로그인 후 이용 가능해요"
+        message="내 기프티콘 목록과 판매/사용 이력을 확인하려면 로그인해 주세요."
+        cta="로그인하기"
+      />
+    );
+  }
 
   return (
     <section className="p-4 space-y-3">
