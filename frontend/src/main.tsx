@@ -21,10 +21,19 @@ import { BrowserRouter } from 'react-router-dom';
 const root = createRoot(document.getElementById('root')!);
 
 if ('serviceWorker' in navigator) {
+  // FCM 푸시용
   navigator.serviceWorker
     .register('/firebase-messaging-sw.js')
     .then(() => console.log('FCM Service Worker registered'))
     .catch(console.error);
+
+  // PWA 기능용
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then(() => console.log('PWA Service Worker registered'))
+      .catch(console.error);
+  });
 }
 
 // npm run dev 환경에서 msw 적용 / 실제 빌드시에는 자동으로 적용되지 않음.

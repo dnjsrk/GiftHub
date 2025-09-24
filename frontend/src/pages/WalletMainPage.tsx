@@ -7,7 +7,8 @@ import {
   type GifticonStatus,
   type MyGifticonsWire,
 } from '@/api/wallet';
-import { useNavigate } from 'react-router-dom';
+// import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
 import WalletRegistModal from '@/components/wallet/WalletRegistModal';
 
@@ -29,6 +30,13 @@ const WalletMainPage = () => {
   const { walletRegistOpen, setWalletRegistOpen } = useOverlayStore();
 
   const nav = useNavigate();
+
+  // 문자 공유 기능으로 인한 추가 state
+  const { search } = useLocation();            
+  const [initialBlob, setInitialBlob] = useState<Blob | null>(null);  
+  const [initialText, setInitialText] = useState<string>('');
+  const [shareImagePath, setShareImagePath] = useState<string | null>(null); // 캐시 정리용
+  const onceRef = useRef(false); // StrictMode 2회 실행 가드 
 
   // 스크롤 박스 & 센티널
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -72,7 +80,7 @@ const WalletMainPage = () => {
 
       console.log(
         '[UI] append',
-        page.map((p) => p.id),
+        page.map((p) => p.gifticon_id),
         { nextCursor, more },
       );
       // 최신 요청만 반영
@@ -177,15 +185,84 @@ const WalletMainPage = () => {
   };
 
   // 3) 모달 성공 콜백
+  // const handleModalSuccess = async () => {
+  //   // 새로 등록된 기프티콘은 AVAILABLE로 들어오므로 UX상 이 탭으로 맞추는 게 자연스러움
+  //   if (selected !== 'available') {
+  //     setSelected('available');
+  //   } else {
+  //     await reloadFirstPage();
+  //   }
+  //     await refreshCounts();
+  // };
+  // 3) 모달 성공 콜백 (목록/카운트 갱신 + 임시 캐시 정리 + 쿼리 제거)
   const handleModalSuccess = async () => {
-    // 새로 등록된 기프티콘은 AVAILABLE로 들어오므로 UX상 이 탭으로 맞추는 게 자연스러움
+    // 새 등록은 AVAILABLE 탭에 들어옴
     if (selected !== 'available') {
       setSelected('available');
     } else {
       await reloadFirstPage();
     }
-      await refreshCounts();
+    await refreshCounts();
+
+    // 공유 이미지 임시 캐시 삭제
+    try {
+      if ('caches' in window && shareImagePath) {
+        const cache = await caches.open('shared-media-v1');
+        await cache.delete(shareImagePath);
+      }
+    } catch (e) {
+      console.warn('cache cleanup failed', e);
+    } finally {
+      handleModalOpenChange(false); // 닫으면서 쿼리 제거까지
+    }
   };
+
+  // 메세지 공유
+  useEffect(() => {
+  const sp = new URLSearchParams(search);
+  const shouldOpen = sp.get('open') === 'regist';
+  if (!shouldOpen) return;
+
+  // 개발 모드 StrictMode로 useEffect 2번 실행 방지
+  if (onceRef.current) return;
+  onceRef.current = true;
+
+  const imageId = sp.get('imageId') || '';
+  const text = sp.get('text') || '';
+  const title = sp.get('title') || '';
+  const merged = [title, text].filter(Boolean).join('\n');
+
+  setInitialText(merged);
+  setWalletRegistOpen(true);
+
+  (async () => {
+    if (!imageId) return;
+    const path = `/__shared__/image/${imageId}`;
+    try {
+      const res = await fetch(path, { cache: 'no-store' });
+      if (res.ok) {
+        setInitialBlob(await res.blob());
+        setShareImagePath(path); // 성공 후 캐시 정리에 사용
+      }
+    } catch (e) {
+      console.warn('shared image fetch failed', e);
+    }
+  })();
+}, [search, setWalletRegistOpen]);
+
+// 모달 열림/닫힘 핸들러 (닫히면 쿼리 제거 + 공유 상태 초기화)
+const handleModalOpenChange = (open: boolean) => {
+  setWalletRegistOpen(open);
+  if (!open) {
+    nav('/wallet', { replace: true });     // ← 쿼리 제거!
+    setInitialBlob(null);
+    setInitialText('');
+    setShareImagePath(null);
+    onceRef.current = false;
+  }
+};
+
+// 메세지 공유
 
   return (
     <section className="">
@@ -219,7 +296,7 @@ const WalletMainPage = () => {
           {items.map((g) => {
             return (
               <MyGifticonItem
-                key={g.id}
+                key={g.gifticon_id}
                 {...g}
                 selected={selected}
                 onClick={() => {
@@ -252,10 +329,17 @@ const WalletMainPage = () => {
           </div>
         </div>
       </div>
-      <WalletRegistModal
+      {/* <WalletRegistModal
         open={walletRegistOpen}
         onOpenChange={setWalletRegistOpen}
         onSuccess={handleModalSuccess}
+      /> */}
+      <WalletRegistModal
+        open={walletRegistOpen}
+        onOpenChange={handleModalOpenChange}
+        onSuccess={handleModalSuccess}
+        initialBlob={initialBlob}
+        initialText={initialText}
       />
     </section>
   );
