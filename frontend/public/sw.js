@@ -10,7 +10,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const form = await event.request.formData();
 
-      // 🔎 파일 찾기: 'image'가 아닐 수도 있으므로 첫 번째 File을 스캔
+      // 파일 찾기: 'image'가 아닐 수도 있으므로 첫 번째 File을 스캔
       let imageFile = form.get('image');
       if (!(imageFile instanceof File)) {
         for (const [, val] of form.entries()) {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (event) => {
       const link  = (form.get('url')   || '').toString();
       const mergedText = [title, text, link].filter(Boolean).join('\n');
 
-      // 🗂️ 이미지 캐시에 임시 보관
+      // 이미지 캐시에 임시 보관
       let imageId = '';
       if (imageFile instanceof File) {
         imageId = `${Date.now()}_${Math.random().toString(16).slice(2)}`;
