@@ -1,5 +1,5 @@
-import React from "react";
-import type { PostListItem } from "@/api/trade";
+import React from 'react';
+import type { PostListItem } from '@/api/trade';
 
 type Props = {
   item: PostListItem;
@@ -7,7 +7,7 @@ type Props = {
    * 메인: "brand"  → 브랜드명 노출
    * 브랜드 상세 등: "expiry" → 유효기간 노출
    */
-  subInfoMode?: "brand" | "expiry";
+  subInfoMode?: 'brand' | 'expiry';
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
@@ -15,22 +15,14 @@ type Props = {
 
 function TradeGifticonItem({
   item,
-  subInfoMode = "brand",
+  subInfoMode = 'brand',
   onClick,
   disabled,
-  className = "",
+  className = '',
 }: Props) {
-  // 새 스펙(camelCase) 기준으로 구조분해
-  const {
-    menuImageUrl,
-    menuName,
-    brandName,
-    menuPrice,
-    postPrice,
-    expiresAt, // 브랜드별 목록에서만 올 수도 있음
-  } = item;
+  const { menuImageUrl, menuName, brandName, menuPrice, postPrice, expiresAt } =
+    item;
 
-  // 할인율 계산
   const pct =
     menuPrice > 0
       ? Math.max(0, Math.round(((menuPrice - postPrice) / menuPrice) * 100))
@@ -38,15 +30,15 @@ function TradeGifticonItem({
 
   // 하위 텍스트
   const subText =
-    subInfoMode === "expiry"
+    subInfoMode === 'expiry'
       ? expiresAt
         ? `유효기간 ${formatDate(expiresAt)}`
-        : "유효기간 정보 없음"
-      : brandName ?? "";
+        : '유효기간 정보 없음'
+      : (brandName ?? '');
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
     if (disabled) return;
-    if (e.key === "Enter" || e.key === " ") {
+    if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onClick?.();
     }
@@ -60,17 +52,16 @@ function TradeGifticonItem({
       onClick={disabled ? undefined : onClick}
       onKeyDown={handleKeyDown}
       className={[
-        "flex items-center gap-4 p-3 rounded-2xl bg-white shadow-sm",
-        "transition-transform duration-200 [touch-action:manipulation]",
-        "focus:outline-none focus:ring-2 focus:ring-emerald-300",
+        'flex items-center gap-4 p-3 radius-m bg-1',
+        'transition-transform duration-200 [touch-action:manipulation]',
         disabled
-          ? "opacity-60 pointer-events-none"
-          : "active:scale-[0.99] hover:scale-[1.02]",
+          ? 'opacity-60 pointer-events-none'
+          : 'active:scale-[0.99] hover:scale-[1.02]',
         className,
-      ].join(" ")}
+      ].join(' ')}
     >
       {/* 썸네일 */}
-      <div className="w-20 h-20 rounded-2xl bg-emerald-50 ring-1 ring-emerald-100 overflow-hidden grid place-items-center shrink-0">
+      <div className="w-18 h-18 mr-8 radius-s ring-1 ring-[var(--cta-secondary-hover)] overflow-hidden grid place-items-center shrink-0">
         <img
           src={menuImageUrl}
           alt={menuName}
@@ -80,19 +71,18 @@ function TradeGifticonItem({
       </div>
 
       {/* 본문 */}
-      <div className="flex-1 min-w-0">
-        <p className="text-[15px] font-medium text-zinc-800 truncate">
-          {menuName}
-        </p>
-        <p className="text-sm text-zinc-500 mt-0.5 truncate">{subText}</p>
-
-        <div className="mt-1 flex items-center gap-2">
-          {typeof pct === "number" && (
-            <span className="text-emerald-600 text-xs font-semibold">{pct}%</span>
+      <div className="">
+        <p className="body-1 text-1 leading-[1] truncate">{menuName}</p>
+        <p className="body-2 text-3 leading-[1] truncate">{subText}</p>
+        <div className="mt-[2px] flex items-center gap-1.5 leading-none">
+          {typeof pct === 'number' && (
+            <span className="label-s text-[var(--primary)]">{pct}%</span>
           )}
-          <span className="text-[15px] font-semibold">{formatWon(postPrice)}</span>
+          <span className="label-m font-semibold leading-none">
+            {formatWon(postPrice)}
+          </span>
           {menuPrice ? (
-            <span className="text-xs text-zinc-400 line-through">
+            <span className="label-s text-[var(--text-4)] line-through leading-none">
               {formatWon(menuPrice)}
             </span>
           ) : null}
@@ -110,8 +100,8 @@ function formatDate(s: string) {
   const d = new Date(s);
   if (!isNaN(d.getTime())) {
     const yy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
     return `${yy}.${mm}.${dd}`;
   }
   return s;

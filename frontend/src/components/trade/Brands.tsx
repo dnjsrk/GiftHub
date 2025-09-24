@@ -14,7 +14,7 @@ type Props = {
 function Brands({
   className = '',
   sticky = true,
-  stickyTop = 'calc(env(safe-area-inset-top) + 56px)', 
+  stickyTop = 'calc(env(safe-area-inset-top) + 56px)',
 }: Props) {
   const nav = useNavigate();
   const [brands, setBrands] = useState<BrandWire[]>([]);
@@ -46,13 +46,13 @@ function Brands({
       className={[
         // 검색창 + 브랜드 그리드 전체를 sticky
         sticky ? 'sticky z-40 bg-white' : '',
-        'px-4 pt-3 pb-2',
+        'px-6 py-5',
         className,
       ].join(' ')}
       style={sticky ? { top: stickyTop } : undefined}
     >
       {/* 검색 */}
-      <label className="relative block mb-3">
+      <label className="relative block mb-6">
         <Search
           className="absolute left-3 top-1/2 -translate-y-1/2"
           size={18}
@@ -60,7 +60,7 @@ function Brands({
         <input
           type="search"
           placeholder="검색어를 입력해주세요"
-          className="w-full h-10 pl-10 pr-3 rounded-xl border border-zinc-200 text-sm placeholder:text-zinc-400 focus:ring-2 focus:ring-emerald-300"
+          className="w-full h-10 pl-10 pr-3 radius-s border border-zinc-200 text-sm placeholder:text-zinc-400 focus:ring-2 focus:ring-emerald-300"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           // 검색 페이지로 이동하려면:
@@ -97,14 +97,14 @@ function Brands({
               aria-label={`${b.name}로 이동`}
               title={b.name}
             >
-              <div className="w-16 h-16 rounded-2xl bg-emerald-50 ring-1 ring-emerald-100 grid place-items-center overflow-hidden shadow-sm">
+              <div className="w-14 h-14 radius-s bg-[var(--green-50)] grid place-items-center overflow-hidden">
                 <img
                   src={b.logo_url}
                   alt={b.name}
-                  className="w-10 h-10 object-contain"
+                  className="w-8 h-8 object-contain"
                 />
               </div>
-              <p className="mt-1 text-[11px] text-center text-zinc-600 truncate">
+              <p className="mt-1 w-full text-[12px] text-1 text-center truncate">
                 {b.name}
               </p>
             </button>

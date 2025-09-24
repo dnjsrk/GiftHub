@@ -65,7 +65,7 @@ const PlaceBottomSheet: React.FC<Props> = ({
       <div
         className="bg-white rounded-t-3xl px-5 pt-3 pb-6 shadow-2xl"
         style={{
-          height: '58vh',
+          height: '60vh',
           maxHeight: '64vh',
           touchAction: 'none',
         }}

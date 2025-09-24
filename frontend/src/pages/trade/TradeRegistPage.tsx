@@ -6,7 +6,7 @@ import GifticonDialog from '@/components/trade/GifticonDialog';
 import TradePostModal from '@/components/trade/TradePostModal';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
-import { createPost, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
+import { createPost, fetchAIRecommend, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
 import { fetchPostDetail, updatePostPrice, deletePost } from '@/api/trade';
 
 type LocationState = {
@@ -32,6 +32,7 @@ const TradeRegistPage: React.FC = () => {
   const [todayPrice, setTodayPrice] = useState<number | null>(null);
   const [chartLoading, setChartLoading] = useState(false);
   const [aiRecommend, setAiRecommend] = useState<number | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -52,6 +53,12 @@ const TradeRegistPage: React.FC = () => {
       try {
         if (mode === 'edit') {
           setLoading(true);
+
+          if (state?.gifticon?.image_url) {
+            setImageUrl(state.gifticon.image_url);
+            setTitle(state.gifticon.title ?? '');
+          }
+
           const idNum = Number(postId);
           if (Number.isNaN(idNum)) {
             setError('잘못된 게시글 ID입니다.');
@@ -62,7 +69,7 @@ const TradeRegistPage: React.FC = () => {
 
           setTitle(detail.menu_name ?? '');
           setPrice(detail.post_price != null ? String(detail.post_price) : '');
-          setImageUrl(detail.menu_image_url ?? '');
+          setImageUrl(detail.menu_image_url ?? imageUrl);
           setGifticonId(null);
         } else {
           // 등록: 보관함에서 넘어온 state가 있으면 기본값 세팅
@@ -100,7 +107,6 @@ const TradeRegistPage: React.FC = () => {
       .then((res) => {
         setChartData(toChartSeries(res.history));
         setTodayPrice(res.today_average_price);
-        setAiRecommend(res.ai_recommend_price);
       })
       .catch((e) => {
         console.error(e);
@@ -111,6 +117,17 @@ const TradeRegistPage: React.FC = () => {
   }, [gifticonId]);
 
   // 토글에 따른 ai 가격 추천
+  useEffect(() => {
+    if (!gifticonId) return;
+
+    setAiLoading(true);
+    fetchAIRecommend(gifticonId)
+      .then((res) => setAiRecommend(res.recommend_price))
+      .catch(() => setAiRecommend(null))
+      .finally(() => setAiLoading(false));
+  }, [gifticonId]);
+
+  // 토글을 켜면 가격이 나옴
   useEffect(() => {
     if (aiHelp && aiRecommend != null) {
       setPrice(String(aiRecommend));
@@ -146,7 +163,7 @@ const TradeRegistPage: React.FC = () => {
   }, [mode, title, price, imageUrl, gifticonId]);
 
   // 모달에서 확인 누르면 실행
-  const handleConfirm = async () => {
+  const handleConfirm = async (): Promise<void> => {
     if (!canSubmit) return;
 
     try {
@@ -165,22 +182,7 @@ const TradeRegistPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
-    // try {
-    //   setSubmitting(true);
-
-    //   const body = {
-    //     gifticon_id: gifticonId!,
-    //     price: Number(price),
-    //   };
-    //   await createPost(body);
-    //   nav('/trade', { replace: true });
-    // } catch (e: any) {
-    //   alert(e?.message ?? '등록 중 오류가 발생했습니다.');
-    // } finally {
-    //   setSubmitting(false);
-    // }
   };
-
   const handleDelete = async () => {
     if (!postId) return;
     try {
@@ -210,7 +212,7 @@ const TradeRegistPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white">
+    <div className="mx-auto min-h-screen w-full max-w-[390px] bg-white px-2">
       <main className="space-y-6 p-4">
         {/* AI 도움 받기 */}
         <div className="flex items-center justify-between radius-l border border-[var(--primary)] px-4 py-2">
@@ -232,11 +234,9 @@ const TradeRegistPage: React.FC = () => {
           </button>
         </div>
 
-        {/* 판매 물건 이미지 업로드 */}
+        {/* 판매  정보 */}
         <section className="space-y-2 flex flex-col">
-          <label className="text-[12px] text-black/90">
-            {mode === 'edit' ? '판매 물건(수정)' : '판매 물건(등록)'}
-          </label>
+          <label className="text-[12px] text-2">판매 물건</label>
 
           {/* 기프티콘 다이얼로그 */}
           <GifticonDialog
@@ -245,30 +245,44 @@ const TradeRegistPage: React.FC = () => {
             onSelect={handleSelect}
           />
 
-          <div className="m-3 radius-s p-2 inline-block">
-            {imageUrl ? (
+          {imageUrl ? (
+            <div className="radius-s border border-[var(--divider-1)] bg-1 flex items-center gap-3 p-3">
+              {/* 이미지 */}
               <img
                 src={imageUrl}
-                alt="상품 이미지"
-                className="h-[200px] w-[200px] object-cover radius-s"
+                alt={title}
+                className="w-16 h-16 object-cover radius-s shrink-0"
               />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="grid h-[60px] w-[60px] place-content-center radius-s border border-[var(--divider-1)] bg-[var(--green-50)]"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24">
-                  <path
-                    d="M12 5v14M5 12h14"
-                    stroke="#464A4D"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            )}
-          </div>
+              {/* 정보 */}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-2 font-semibold truncate">
+                  {state?.gifticon?.brand}
+                </p>
+                <p className="body-2 text-1 truncate">{title}</p>
+                <p className="text-xs text-3 mt-1">
+                  유효기간{' '}
+                  {state?.gifticon?.expires_at
+                    ? new Date(state.gifticon.expires_at).toLocaleDateString()
+                    : '-'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="grid h-[80px] w-[80px] place-content-center radius-s border border-[var(--divider-1)] bg-2"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24">
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          )}
         </section>
 
         {/* 제목 입력 */}
@@ -287,16 +301,24 @@ const TradeRegistPage: React.FC = () => {
 
         {/* 가격 입력 */}
         <section className="space-y-2">
-          <label className="block text-[12px] text-black/90">가격</label>
+          <label className="block text-xs text-2">가격</label>
           <div className="radius-l border border-[var(--divider-2)] px-3 py-2">
-            {/* input 영역에 대해 selected === 'for_sale'일 경우 호출해서 받은 post_price:number값을 value값으로 넣어줌 */}
-            <input
-              inputMode="numeric"
-              value={price}
-              onChange={(e) => handlePriceChange(e.target.value)}
-              placeholder="가격을 입력해주세요"
-              className="w-full bg-transparent text-[16px] placeholder:text-[var(--text-3)] focus:outline-none"
-            />
+            {aiHelp && aiLoading ? (
+              <div className="w-full flex items-center text-[16px] text-3 italic">
+                AI가 가격을 생각하고 있어요!
+                <span className="animate-bounce ml-1">.</span>
+                <span className="animate-bounce ml-1 delay-150">.</span>
+                <span className="animate-bounce ml-1 delay-300">.</span>
+              </div>
+            ) : (
+              <input
+                inputMode="numeric"
+                value={price}
+                onChange={(e) => handlePriceChange(e.target.value)}
+                placeholder="가격을 입력해주세요"
+                className="w-full bg-transparent text-[16px] placeholder:text-[var(--text-3)] focus:outline-none"
+              />
+            )}
           </div>
         </section>
 
@@ -371,7 +393,7 @@ const TradeRegistPage: React.FC = () => {
         <Button
           variant="primary"
           size="l"
-          className="w-[160px]"
+          className="flex-1"
           disabled={!canSubmit || submitting}
           onClick={() => setModalOpen(true)}
         >
@@ -388,7 +410,7 @@ const TradeRegistPage: React.FC = () => {
         open={modalOpen}
         title={mode === 'edit' ? '수정 확인' : '등록 확인'}
         onClose={() => setModalOpen(false)}
-        onConfirm={handleConfirm}
+        onConfirm={handleConfirm} 
       />
       {/* 삭제 확인 모달 (edit 전용) */}
       <TradePostModal
