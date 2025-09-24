@@ -12,6 +12,7 @@ import TradeGifticonItem from '@/components/trade/TradeGifticonItem';
 import { Plus } from 'lucide-react';
 
 const PAGE_LIMIT = 10;
+const HEADER_H = 56; // 고정 헤더 높이(px)
 
 export default function TradeMainPage() {
   const [cursor, setCursor] = useState<string | null>(null);
@@ -29,7 +30,8 @@ export default function TradeMainPage() {
   const feedRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // 1) 첫 페이지 로드
+  const [brandsHeight, setBrandsHeight] = useState(0);
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -55,7 +57,6 @@ export default function TradeMainPage() {
     };
   }, []);
 
-  // 2) 다음 페이지
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore) return;
     setIsLoadingMore(true);
@@ -75,115 +76,109 @@ export default function TradeMainPage() {
     }
   }, [cursor, hasMore, isLoadingMore]);
 
-  // 3) 피드 영역만 스크롤: IntersectionObserver root를 피드 컨테이너로!
   useEffect(() => {
     const rootEl = feedRef.current;
     const sentEl = sentinelRef.current;
     if (!rootEl || !sentEl) return;
 
     const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) loadMore();
-      },
+      (entries) => entries[0].isIntersecting && loadMore(),
       { root: rootEl, rootMargin: '300px', threshold: 0 },
     );
-
     io.observe(sentEl);
     return () => io.disconnect();
   }, [loadMore]);
 
-  // 4) 피드 컨테이너 높이 계산: 100dvh - (브랜드 영역 높이) - (푸터 높이)
-  //    푸터 높이는 AppLayout에서 CSS 변수 --footer-h 로 노출했다고 가정
-  const [feedHeight, setFeedHeight] = useState<string>('auto');
   useLayoutEffect(() => {
     const measure = () => {
-      const brandsH = brandsRef.current?.getBoundingClientRect().height ?? 0;
-      // safe-area + 여유 24px 포함해서 하단 패딩을 주고 싶으면 feed 내부에 padding-bottom으로 처리해도 됨
-      setFeedHeight(`calc(100dvh - ${brandsH}px - var(--footer-h, 0px))`);
+      setBrandsHeight(brandsRef.current?.offsetHeight ?? 0);
     };
     measure();
-    // 리사이즈/폰 회전에 대응
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
 
   const handleClick = (item: PostListItem) => {
     if (item.postId) nav(`/trade/post/${item.postId}`);
-    else
-      alert(
-        '해당 항목은 상세 이동을 지원하지 않습니다. (목록 응답에 post_id 미포함)',
+    else alert('해당 항목은 상세 이동을 지원하지 않습니다.');
+  };
+
+  /** ---------- 렌더링 블록 ---------- */
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <div className="space-y-3 py-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-24 radius-m border divider-1 bg-2 animate-pulse"
+            />
+          ))}
+        </div>
       );
+    }
+    if (err) return <p className="text-sm text-red-500 py-4">{err}</p>;
+    if (posts.length === 0)
+      return <p className="text-sm text-3 py-4">표시할 상품이 없습니다.</p>;
+
+    return (
+      <>
+        <div className="space-y-3 mt-4">
+          {posts.map((item, idx) => (
+            <TradeGifticonItem
+              key={
+                item.postId ?? `${item.menuImageUrl}-${item.menuName}-${idx}`
+              }
+              item={item}
+              subInfoMode="brand"
+              onClick={() => handleClick(item)}
+              className={!item.postId ? 'opacity-90' : ''}
+            />
+          ))}
+        </div>
+        {(hasMore || isLoadingMore) && (
+          <div ref={sentinelRef} className="py-6 text-center text-xs text-3">
+            {isLoadingMore ? '불러오는 중...' : '아래로 당기면 더 보기'}
+          </div>
+        )}
+      </>
+    );
   };
 
   return (
-    <div className="bg-white min-h-screen">
-      {/* 상단: 브랜드 영역 (스크롤 컨테이너 밖에 둬야 sticky/고정처럼 보임) */}
-      <section aria-label="브랜드 선택 바" ref={brandsRef}>
+    <div className="bg-1 h-screen overflow-hidden relative">
+      {/* 브랜드 바 (헤더 높이 고려해서 fixed) */}
+      <section
+        aria-label="브랜드 선택 바"
+        ref={brandsRef}
+        className="fixed left-0 right-0 z-10 bg-1"
+        style={{ top: HEADER_H }}
+      >
         <Brands />
       </section>
 
-      {/* 하단: 피드 영역 (여기만 스크롤) */}
+      {/* 피드 (브랜드바 + 헤더 높이만큼 아래 시작) */}
       <section
         ref={feedRef}
-        className="px-4 overflow-auto no-scrollbar"
+        className="absolute left-0 right-0 overflow-auto no-scrollbar px-6"
         style={{
-          height: feedHeight, // calc(100dvh - 브랜드높이 - footer)
-          paddingBottom: 'calc(var(--footer-h, 0px) + 24px)', // 고정 푸터 가림 방지
-          WebkitOverflowScrolling: 'touch', // iOS 부드러운 스크롤
+          top: '4px',
+          bottom: 'var(--footer-h, 0px)',
+          paddingTop: brandsHeight, // 브랜드 바 높이만큼 여백 확보
+          WebkitOverflowScrolling: 'touch',
         }}
       >
-        {loading && (
-          <div className="space-y-3 py-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-24 rounded-2xl border bg-zinc-50 animate-pulse"
-              />
-            ))}
-          </div>
-        )}
-
-        {err && !loading && <p className="text-sm text-red-500 py-4">{err}</p>}
-
-        {!loading && !err && posts.length === 0 && (
-          <p className="text-sm text-zinc-400 py-4">표시할 상품이 없습니다.</p>
-        )}
-
-        {!loading && !err && (
-          <>
-            <div className="space-y-3">
-              {posts.map((item, idx) => (
-                <TradeGifticonItem
-                  key={
-                    item.postId ??
-                    `${item.menuImageUrl}-${item.menuName}-${idx}`
-                  }
-                  item={item}
-                  subInfoMode="brand"
-                  onClick={() => handleClick(item)}
-                  className={!item.postId ? 'opacity-90' : ''}
-                />
-              ))}
-            </div>
-
-            {(hasMore || isLoadingMore) && (
-              <div
-                ref={sentinelRef}
-                className="py-6 text-center text-xs text-zinc-400"
-              >
-                {isLoadingMore ? '불러오는 중...' : '아래로 당기면 더 보기'}
-              </div>
-            )}
-          </>
-        )}
+        {renderContent()}
       </section>
+
+      {/* 플로팅 버튼 */}
       <button
         type="button"
         onClick={() => nav('/trade/regist')}
         className="fixed bottom-[100px] right-6 z-50
              flex items-center justify-center
              w-14 h-14
-             bg-[var(--primary)] 
+             bg-[var(--primary)]
              radius-m"
       >
         <Plus size={24} className="text-white" />

@@ -7,9 +7,9 @@ type TabKey = 'quick' | 'map' | 'home';
 type Tab = { key: TabKey; label: string; path: string; icon: LucideIcon };
 
 const TABS: Tab[] = [
-  { key: 'quick', label: 'Quick', path: '/', icon: CreditCard },
-  { key: 'map', label: 'Map', path: '/map', icon: MapPin },
-  { key: 'home', label: 'Market', path: '/trade', icon: Home },
+  { key: 'quick', label: '퀵', path: '/', icon: CreditCard },
+  { key: 'map', label: '지도', path: '/map', icon: MapPin },
+  { key: 'home', label: '마켓', path: '/trade', icon: Home },
 ];
 
 type Props = React.HTMLAttributes<HTMLElement>;
@@ -35,7 +35,7 @@ const Footer: React.FC<Props> = ({ className }) => {
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label="Bottom Navigation"
     >
-      <div className="grid grid-cols-3 items-center justify-items-center px-6 py-3">
+      <div className="grid grid-cols-3 items-center justify-items-center px-6 py-3 bg-[var(--bg-2)]">
         {TABS.map(({ key, label, path, icon: Icon }) => {
           const isActive = key === activeKey;
           return (
@@ -48,13 +48,15 @@ const Footer: React.FC<Props> = ({ className }) => {
             >
               <Icon
                 aria-hidden
-                size={26}
-                strokeWidth={isActive ? 2.25 : 1.75}
-                className={isActive ? 'text-1' : 'text-3'}
+                size={20}
+                strokeWidth={isActive ? 2.5 : 1.75}
+                className={isActive ? 'text-primary' : 'text-3'}
                 fill="none"
               />
 
-              <span className={`label-m ${isActive ? 'text-1' : 'text-3'}`}>
+              <span
+                className={`label-m ${isActive ? 'text-primary' : 'text-3'}`}
+              >
                 {label}
               </span>
             </button>
