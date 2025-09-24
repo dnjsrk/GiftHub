@@ -162,6 +162,7 @@ export default function TradeMainPage() {
         ref={feedRef}
         className="absolute left-0 right-0 overflow-auto no-scrollbar px-6"
         style={{
+          top: '4px',
           bottom: 'var(--footer-h, 0px)',
           paddingTop: brandsHeight, // 브랜드 바 높이만큼 여백 확보
           WebkitOverflowScrolling: 'touch',
