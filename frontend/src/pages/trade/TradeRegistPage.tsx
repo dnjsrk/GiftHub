@@ -124,10 +124,11 @@ const TradeRegistPage: React.FC = () => {
   // 토글에 따른 ai 가격 추천
   useEffect(() => {
     if (!gifticonId) return;
-
+    console.log(111111111111111);
     setAiLoading(true);
     fetchAIRecommend(gifticonId)
       .then((res) => {
+        console.log(222222222222);
         setAiRecommend(res.recommend_price);
         console.log('res');
         console.log(res);
