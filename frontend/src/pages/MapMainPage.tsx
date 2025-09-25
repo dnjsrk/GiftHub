@@ -69,6 +69,14 @@ const MapMainPage: React.FC = () => {
   const [myPos, setMyPos] = useState<kakao.maps.LatLng | null>(null);
   const [gifticons, setGifticons] = useState<MyGifticonsWire[]>([]);
 
+  // 컴포넌트 최상단 state 아래에
+  const sheetOpenRef = useRef(sheetOpen);
+  const selectedPlaceRef = useRef<SelectedPlace | null>(null);
+
+  useEffect(() => { sheetOpenRef.current = sheetOpen; }, [sheetOpen]);
+  useEffect(() => { selectedPlaceRef.current = selectedPlace; }, [selectedPlace]);
+
+
   // 마커 전부 제거
   const clearPoiMarkers = useCallback(() => {
     if (poiMarkersRef.current.length === 0) return;
@@ -192,6 +200,16 @@ const MapMainPage: React.FC = () => {
       });
       mapRef.current = map;
 
+      // 빈 지도 클릭 → 시트 닫기
+      window.kakao.maps.event.addListener(map, 'click', () => {
+        setSheetOpen(false);
+      });
+
+      // 지도 드래그 시작 → 시트 닫기
+      window.kakao.maps.event.addListener(map, 'dragstart', () => {
+        setSheetOpen(false);
+      });
+
       // 장소 검색 객체
       placesRef.current = new window.kakao.maps.services.Places(map);
 
@@ -301,6 +319,17 @@ const MapMainPage: React.FC = () => {
     runSearchForLabel();
   }, [label, myBrands, myPos, runSearchForLabel]);
 
+  // 라벨 선택의 변경에 따라 바텀시트를 닫는다
+  const handleSelectLabel = useCallback((next: 'gifticon' | 'affiliate') => {
+    setSheetOpen(false);         // 바텀시트 닫기
+    setSelectedPlace(null);      // 선택 해제
+    setLabel(prev => {
+      // 같은 걸 다시 눌러도 닫기만 하고 상태는 그대로 두거나,
+      // 필요하면 prev와 달라질 때만 바꿔도 OK
+      return next === prev ? prev : next;
+    });
+  }, []);
+
   return (
     <div className="relative w-full" style={{ height: '85dvh' }}>
       <div ref={mapElRef} className="absolute inset-0 z-0" />
@@ -309,7 +338,9 @@ const MapMainPage: React.FC = () => {
         style={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
       >
         <div className="pointer-events-auto">
-          <MapLabel selected={label} onSelect={setLabel} />
+          <MapLabel selected={label} 
+          onSelect={handleSelectLabel} 
+          />
         </div>
       </div>
 
