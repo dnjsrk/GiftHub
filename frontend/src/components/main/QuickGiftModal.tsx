@@ -142,8 +142,6 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
     }
   };
 
-  const imgUrl = gift.originalImageUrl || gift.imageUrl || '';
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] w-[360px] flex flex-col">
