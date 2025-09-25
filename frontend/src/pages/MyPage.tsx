@@ -126,8 +126,8 @@ const MyPage = () => {
 
   const handleDelete = async () => {
     try {
-      await deleteUser();
       clearToken();
+      await deleteUser();
       console.log('탈퇴 성공');
       navigate('/');
     } catch (err) {
