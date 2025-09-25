@@ -23,6 +23,8 @@ type MyFavoriteModalProps = {
   loadingMore?: boolean;
 };
 
+const CLOSE_DRAG_PX = 50;
+
 const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   open,
   setOpen,
@@ -39,6 +41,11 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   // 스크롤 컨테이너 & 센티넬
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null); // 모달 컨테이너
+
+  // 바깥(백드롭) 드래그용
+  const backDragging = useRef(false);
+  const backStartY = useRef(0);
 
   const nav = useNavigate();
 
@@ -106,21 +113,89 @@ const MyFavoriteModal: React.FC<MyFavoriteModalProps> = ({
   };
 
   // 마우스 업: 이동 거리에 따라 열기/닫기 결정
+  // const handleMouseUp = () => {
+  //   if (!isDragging) return;
+  //   const deltaY = startY - currentY;
+
+  //   if (deltaY > 50) {
+  //     setOpen(true);
+  //   } else if (deltaY < -50) {
+  //     setOpen(false);
+  //   }
+  //   setIsDragging(false);
+  // };
+
   const handleMouseUp = () => {
     if (!isDragging) return;
     const deltaY = startY - currentY;
-
-    if (deltaY > 50) {
-      setOpen(true);
-    } else if (deltaY < -50) {
-      setOpen(false);
-    }
+    if (deltaY < -CLOSE_DRAG_PX) setOpen(false);
     setIsDragging(false);
   };
+
+  // ---- 백드롭 없이 “바깥” 클릭/드래그로 닫기 ----
+  useEffect(() => {
+    if (!open) return;
+
+    const backActiveRef = { current: false };
+    const startYRef = { current: 0 };
+    const movedRef = { current: false };
+
+    const isOutside = (target: EventTarget | null) => {
+      const el = containerRef.current;
+      return el && target instanceof Node ? !el.contains(target) : false;
+    };
+
+    const onDown = (ev: MouseEvent | TouchEvent) => {
+      const t = ev instanceof TouchEvent ? ev.touches[0] : (ev as MouseEvent);
+      const y = t.clientY;
+      const target = (ev.target as Node) || null;
+      if (isOutside(target)) {
+        backActiveRef.current = true;
+        startYRef.current = y;
+        movedRef.current = false;
+      } else {
+        backActiveRef.current = false;
+      }
+    };
+
+       const onMove = (ev: MouseEvent | TouchEvent) => {
+      if (!backActiveRef.current) return;
+      const t = ev instanceof TouchEvent ? ev.touches[0] : (ev as MouseEvent);
+      const dy = t.clientY - startYRef.current;
+      if (Math.abs(dy) > 4) movedRef.current = true; // 클릭/드래그 구분
+      if (dy > CLOSE_DRAG_PX) {
+        backActiveRef.current = false;
+        setOpen(false);
+      }
+    };
+
+    const onUp = () => {
+      // 드래그 없이 바깥 클릭만으로도 닫기
+      if (backActiveRef.current && !movedRef.current) setOpen(false);
+      backActiveRef.current = false;
+    };
+
+    document.addEventListener('mousedown', onDown, true);
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('mouseup', onUp, true);
+    document.addEventListener('touchstart', onDown, { passive: true, capture: true });
+    document.addEventListener('touchmove', onMove, { passive: true, capture: true });
+    document.addEventListener('touchend', onUp, { capture: true });
+
+    return () => {
+      document.removeEventListener('mousedown', onDown, true);
+      document.removeEventListener('mousemove', onMove, true);
+      document.removeEventListener('mouseup', onUp, true);
+      document.removeEventListener('touchstart', onDown, true as any);
+      document.removeEventListener('touchmove', onMove, true as any);
+      document.removeEventListener('touchend', onUp, true as any);
+    };
+  }, [open, setOpen]);
 
   return (
     <>
       <div
+        ref={containerRef}
         className={`fixed bottom-0 left-1/2 transform -translate-x-1/2 bg-white rounded-t-3xl px-6 pt-8 pb-6 transition-all duration-500 ease-out ${
           open ? 'translate-y-0 shadow-2xl' : 'translate-y-[30vh]'
         }`}

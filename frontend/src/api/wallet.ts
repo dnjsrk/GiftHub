@@ -19,6 +19,17 @@ type ApiResponse<T> = {
   data: T;
 };
 
+type ApiEnvelope<T> = {
+  status: 'OK' | 'CREATED' | 'ERROR' | string;
+  message: string;
+  data: T | null;
+};
+
+type UploadGifticonData = {
+  gifticon_id: number; // 서버가 이렇게 내려줌
+};
+
+
 type GifticonsData = {
   cursor: string | null; // 다음 페이지 커서
   items: MyGifticonsWire[];
@@ -61,19 +72,40 @@ export async function fetchMyGifticons(params: {
 
 // 개인 보관함 / 오승언 / 내 기프티콘 등록 / POST요청
 // /api/gifticons
-export async function uploadGifticon(image: Blob) {
+// export async function uploadGifticon(image: Blob) {
+//   const fd = new FormData();
+//   // 백엔드가 요구하는 필드명은 'file' 입니다.
+//   fd.append('file', image, 'gifticon.jpg');
+
+//   const res = await spring.post<ApiResponse<{}>>('/api/gifticons', fd);
+
+//   if (res.data.status === 'CREATED' || res.data.status === 'OK') {
+//     return true;
+//   }
+
+//   // 서버 오류 메시지 살려서 throw
+//   throw new Error(res.data?.message ?? '기프티콘 등록 실패');
+// }
+
+/** 등록 성공 시 gifticon_id 반환하도록 수정 */
+export async function uploadGifticon(image: Blob): Promise<number> {
   const fd = new FormData();
-  // 백엔드가 요구하는 필드명은 'file' 입니다.
   fd.append('file', image, 'gifticon.jpg');
 
-  const res = await spring.post<ApiResponse<{}>>('/api/gifticons', fd);
+  const res = await spring.post<ApiEnvelope<UploadGifticonData>>('/api/gifticons', fd);
 
-  if (res.data.status === 'CREATED' || res.data.status === 'OK') {
-    return true;
+  // ✅ 정상일 때만 ok = true
+  const ok = res.data?.status === 'OK' || res.data?.status === 'CREATED';
+  if (!ok) {
+    throw new Error(res.data?.message ?? '기프티콘 등록 실패');
   }
 
-  // 서버 오류 메시지 살려서 throw
-  throw new Error(res.data?.message ?? '기프티콘 등록 실패');
+  const payload = res.data?.data;
+  if (!payload || typeof payload.gifticon_id !== 'number') {
+    throw new Error(`서버 응답에 gifticon_id가 없습니다.\nbody=${JSON.stringify(res.data)}`);
+  }
+
+  return payload.gifticon_id;
 }
 
 // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청

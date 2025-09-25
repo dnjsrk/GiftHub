@@ -74,6 +74,6 @@ export async function fetchMyOffers(params?: {
   if (res.data.status !== 'OK') {
     throw new Error(res.data.message);
   }
-
+  console.log(res.data.data);
   return res.data.data;
 }
