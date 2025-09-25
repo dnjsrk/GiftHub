@@ -44,9 +44,8 @@ function Brands({
   return (
     <section
       className={[
-        // 검색창 + 브랜드 그리드 전체를 sticky
         sticky ? 'sticky z-40 bg-white' : '',
-        'px-6 py-5',
+        'px-4 py-5 w-full max-w-[430px] mx-auto',
         className,
       ].join(' ')}
       style={sticky ? { top: stickyTop } : undefined}
@@ -63,37 +62,40 @@ function Brands({
           className="w-full h-10 pl-10 pr-3 radius-s border border-zinc-200 text-sm placeholder:text-zinc-400 focus:ring-2 focus:ring-emerald-300"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          // 검색 페이지로 이동하려면:
           readOnly
           onFocus={() => nav('/trade/search')}
           onClick={() => nav('/trade/search')}
         />
       </label>
 
-      {/* 목록 */}
+      {/* 로딩 */}
       {loading && (
-        <div className="grid gap-x-6 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(4rem,1fr))]">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="w-16 mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-zinc-100 animate-pulse" />
-              <div className="h-3 mt-1 rounded bg-zinc-100 animate-pulse" />
+        <div className="grid grid-cols-4 gap-y-5 gap-x-4 w-full max-w-[430px] mx-auto">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex flex-col items-center">
+              <div className="w-14 h-14 rounded-md bg-zinc-100 animate-pulse" />
+              <div className="w-10 h-3 mt-2 rounded bg-zinc-100 animate-pulse" />
             </div>
           ))}
         </div>
       )}
 
+      {/* 에러 */}
       {err && !loading && <p className="text-sm text-red-500">{err}</p>}
 
+      {/* 목록 */}
       {!loading && !err && (
-        <div className="grid gap-x-6 gap-y-5 justify-items-center [grid-template-columns:repeat(auto-fit,minmax(4rem,1fr))]">
+        <div className="grid grid-cols-4 gap-y-5 gap-x-4 w-full max-w-[430px] mx-auto">
           {filtered.map((b) => (
             <button
               key={b.id}
               type="button"
-              onClick={() => {
-                console.log('[brand/click]', b.id, b.name);
-                nav(`/trade/brand/${b.id}`, { state: { brandId: b.id, brandName: b.name }})}}
-              className="w-16"
+              onClick={() =>
+                nav(`/trade/brand/${b.id}`, {
+                  state: { brandId: b.id, brandName: b.name },
+                })
+              }
+              className="flex flex-col items-center w-full"
               aria-label={`${b.name}로 이동`}
               title={b.name}
             >
@@ -104,13 +106,13 @@ function Brands({
                   className="w-8 h-8 object-contain"
                 />
               </div>
-              <p className="mt-1 w-full text-[12px] text-1 text-center truncate">
+              <p className="mt-1 text-[12px] text-1 text-center truncate w-full">
                 {b.name}
               </p>
             </button>
           ))}
           {filtered.length === 0 && (
-            <p className="text-sm text-zinc-400 col-span-full">
+            <p className="text-sm text-zinc-400 col-span-full text-center">
               검색 결과가 없습니다.
             </p>
           )}
