@@ -51,21 +51,6 @@ function ensureKakaoLoaded(): Promise<void> {
   });
 }
 
-// GPS 변화에 대한 업데이트를 덜하도록 변경
-function distMeters(a: kakao.maps.LatLng, b: kakao.maps.LatLng) {
-  const R = 6371000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(b.getLat() - a.getLat());
-  const dLng = toRad(b.getLng() - a.getLng());
-  const lat1 = toRad(a.getLat());
-  const lat2 = toRad(b.getLat());
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
-}
-
-
 const MapMainPage: React.FC = () => {
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<kakao.maps.Map | null>(null);
@@ -87,10 +72,6 @@ const MapMainPage: React.FC = () => {
   // 컴포넌트 최상단 state 아래에
   const sheetOpenRef = useRef(sheetOpen);
   const selectedPlaceRef = useRef<SelectedPlace | null>(null);
-
-  // 렌더링 주기를 늦추는 변수
-  const lastPosRef = useRef<kakao.maps.LatLng | null>(null);
-  const lastPosTsRef = useRef(0);
 
   useEffect(() => { sheetOpenRef.current = sheetOpen; }, [sheetOpen]);
   useEffect(() => { selectedPlaceRef.current = selectedPlace; }, [selectedPlace]);
@@ -289,31 +270,9 @@ const MapMainPage: React.FC = () => {
 
         // 위치 추적
         geoWatchIdRef.current = navigator.geolocation.watchPosition(
-        //   (pos) => {
-        //     const { latitude, longitude } = pos.coords;
-        //     const here = new window.kakao.maps.LatLng(latitude, longitude);
-        //     setMyPos(here);
-        //     if (myMarkerRef.current) myMarkerRef.current.setPosition(here);
-        //   },
-        //   () => undefined,
-        //   { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 },
-        // );
           (pos) => {
             const { latitude, longitude } = pos.coords;
             const here = new window.kakao.maps.LatLng(latitude, longitude);
-
-            // ❶ 시간 스로틀 (예: 1000ms 이상 경과)
-            const now = Date.now();
-            if (now - lastPosTsRef.current < 1000) return;
-
-            // ❷ 최소 이동거리 (예: 20m 이상 움직였을 때만 반영)
-            const movedEnough =
-              !lastPosRef.current || distMeters(lastPosRef.current, here) > 20;
-            if (!movedEnough) return;
-
-            lastPosRef.current = here;
-            lastPosTsRef.current = now;
-
             setMyPos(here);
             if (myMarkerRef.current) myMarkerRef.current.setPosition(here);
           },

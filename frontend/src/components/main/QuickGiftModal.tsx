@@ -222,7 +222,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
 
           {error && <p className="body-2 text-red-500">{error}</p>}
 
-          <div className="flex gap-4 items-center mt-8">
+          <div className="flex gap-4 items-center mt-8 justify-center">
             {isAmount ? (
               <>
                 <Button
