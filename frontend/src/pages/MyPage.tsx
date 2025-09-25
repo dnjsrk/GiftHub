@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import man from '@/assets/mypage/man.png';
@@ -30,8 +30,16 @@ const MyPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const normalizeStatus = (s?: string) => String(s ?? '').trim().toUpperCase();
+  const isPending = (s?: string) => normalizeStatus(s) === 'PENDING';
+  
   const navigate = useNavigate();
 
+  const pendingOffers = useMemo(
+    () => offers.filter(o => isPending(o.status)),
+    [offers]
+  );
+  
   // 페이지 스크롤 완전 비활성화
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -89,7 +97,7 @@ const MyPage = () => {
     }
   }, [cursor]);
 
-  const modalItems: Gifticon[] = offers.map((o) => ({
+  const modalItems: Gifticon[] = pendingOffers.map((o) => ({
     id: o.post_id,
     image_url: o.s3_image_url,
     brand: o.brand_name,

@@ -66,14 +66,6 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
 
   const [localOriginalUrl, setLocalOriginalUrl] = useState<string | null>(null);
 
-  // 모달 열릴 때 입력값/에러 초기화
-  // useEffect(() => {
-  //   if (open) {
-  //     setAmountText('');
-  //     setError(null);
-  //     setBusy(false);
-  //   }
-  // }, [open]);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -98,7 +90,6 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
 
   // 표시용 이미지 URL(원본이 있으면 우선)
   const imgUrl = gift.originalImageUrl || localOriginalUrl || gift.imageUrl || '';
-
 
   // ===== 일반권/전액 사용 처리 =====
   const submitFullUse = async () => {
