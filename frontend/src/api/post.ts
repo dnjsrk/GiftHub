@@ -59,8 +59,6 @@ export async function createPost(body: CreatePostBody): Promise<PostWire> {
 export async function fetchAIRecommend(
   gifticonId: number,
 ): Promise<AIRecommendyWire> {
-  /* eslint-disable no-debugger */
-  debugger;
   const res = await spring.get<ApiRes<AIRecommendyWire>>(
     'api/menus/recommend-price',
 
