@@ -1,10 +1,20 @@
 // pages/trade/TradeBrandPage.tsx
-import React, { useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import DropdownFilter from "@/components/common/DropdownFilter";
-import TradeGifticonItem from "@/components/trade/TradeGifticonItem";
-import { fetchPostsByBrand, type PostListItem, type SortMode } from "@/api/trade";
-import { brandsMock } from "@/mocks/h_data";
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  useParams,
+  useSearchParams,
+  useNavigate,
+  useLocation,
+} from 'react-router-dom';
+import DropdownFilter from '@/components/common/DropdownFilter';
+import TradeGifticonItem from '@/components/trade/TradeGifticonItem';
+import {
+  fetchPostsByBrand,
+  fetchRecommendationsByBrand,
+  type PostListItem,
+  type SortMode,
+} from '@/api/trade';
+import { brandsMock } from '@/mocks/h_data';
 
 const OPTIONS = ['최신순', '추천순', '가격순', '임박순'] as const;
 
@@ -31,7 +41,7 @@ function TradeBrandPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
-  const { state } = useLocation() as {state?: {brandName?: string}};
+  const { state } = useLocation() as { state?: { brandName?: string } };
   const [brandName, setBrandName] = useState(state?.brandName ?? '');
 
   // brandId 안전 파싱
@@ -53,13 +63,23 @@ function TradeBrandPage() {
       try {
         setLoading(true);
         setErr(null);
-        const res = await fetchPostsByBrand(brandId, {
-          sortMode: indexToSortMode(selectedIdx),
-          limit: 20,
-        });
-        if (!alive) return;
-        setItems(res.items);
-        setCursor(res.cursor ?? null);
+
+        if (selectedIdx === 1) {
+          // 추천순
+          const res = await fetchRecommendationsByBrand(brandId, 20);
+          if (!alive) return;
+          setItems(res.items);
+          setCursor(null);
+        } else {
+          // 최신 / 가격 / 임박순
+          const res = await fetchPostsByBrand(brandId, {
+            sortMode: indexToSortMode(selectedIdx),
+            limit: 20,
+          });
+          if (!alive) return;
+          setItems(res.items);
+          setCursor(res.cursor ?? null);
+        }
       } catch (e: any) {
         if (alive) setErr(e?.message ?? '목록을 불러오지 못했습니다.');
       } finally {
@@ -82,7 +102,7 @@ function TradeBrandPage() {
       { replace: true },
     );
   }, [selectedIdx, setSp]);
-  
+
   const handleClick = (item: PostListItem) => {
     if (item.postId) nav(`/trade/post/${item.postId}`);
     else alert('상세 이동이 지원되지 않습니다. (목록 응답에 post_id 없음)');
@@ -138,4 +158,3 @@ function TradeBrandPage() {
 }
 
 export default TradeBrandPage;
-

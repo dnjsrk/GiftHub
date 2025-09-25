@@ -1,10 +1,14 @@
 import { spring } from './client';
 
 // 공통 응답 래퍼 (서버 스펙)
-type ApiRes<T> = {status: 'OK' | 'CREATED' | 'ERROR' | string; message: string; data: T;};
+type ApiRes<T> = {
+  status: 'OK' | 'CREATED' | 'ERROR' | string;
+  message: string;
+  data: T;
+};
 
 // 공통: 정렬 모드
-export type SortMode = 'LATEST' | 'PRICE_ASC' | 'EXPIRY_ASC';
+export type SortMode = 'LATEST' | 'PRICE_ASC' | 'EXPIRY_ASC' | 'RECOMMENDED';
 
 // Trade/오승언/브랜드 조회  — GET /api/brands
 type BrandResWire = {
@@ -21,9 +25,9 @@ export type BrandWire = {
 };
 
 export async function fetchBrands(): Promise<BrandWire[]> {
-  const res = await spring.get<ApiRes<BrandResWire[]>>("/api/brands");
-  if (String(res.data.status).toUpperCase() === "ERROR") {
-    throw new Error(res.data.message || "브랜드 목록 조회 실패");
+  const res = await spring.get<ApiRes<BrandResWire[]>>('/api/brands');
+  if (String(res.data.status).toUpperCase() === 'ERROR') {
+    throw new Error(res.data.message || '브랜드 목록 조회 실패');
   }
 
   const rows = Array.isArray(res.data.data) ? res.data.data : [];
@@ -31,20 +35,20 @@ export async function fetchBrands(): Promise<BrandWire[]> {
   return rows
     .map((b): BrandWire | null => {
       const idNum = Number(b?.brand_id);
-      if (!Number.isFinite(idNum)) return null; 
+      if (!Number.isFinite(idNum)) return null;
       return {
         id: idNum,
-        name: (b.name ?? "").trim(),
-        logo_url: (b.image_url ?? "").trim(),
+        name: (b.name ?? '').trim(),
+        logo_url: (b.image_url ?? '').trim(),
       };
     })
     .filter((x): x is BrandWire => x !== null);
 }
 
- // Trade/조수인/거래글 목록 (메인) — GET /api/posts
- // Trade/조수인/브랜드별 목록 — GET /api/posts/brand/{brandId}
+// Trade/조수인/거래글 목록 (메인) — GET /api/posts
+// Trade/조수인/브랜드별 목록 — GET /api/posts/brand/{brandId}
 type PostListItemRes = {
-  post_id: number; 
+  post_id: number;
   menu_image_url: string;
   menu_name: string;
   brand_name: string;
@@ -82,29 +86,35 @@ export async function fetchPosts(params?: {
   cursor?: string | null;
   limit?: number;
 }): Promise<{ cursor: string | null; items: PostListItem[] }> {
-  const res = await spring.get<ApiRes<PostListRes<PostListItemRes>>>('/api/posts', {
-    params: {
-      sortMode: params?.sortMode ?? 'LATEST',
-      cursor: params?.cursor ?? undefined,
-      limit: params?.limit ?? 10,
+  const res = await spring.get<ApiRes<PostListRes<PostListItemRes>>>(
+    '/api/posts',
+    {
+      params: {
+        sortMode: params?.sortMode ?? 'LATEST',
+        cursor: params?.cursor ?? undefined,
+        limit: params?.limit ?? 10,
+      },
     },
-  });
-  if (res.data.status === 'ERROR') throw new Error(res.data.message || '목록 조회 실패');
+  );
+  if (res.data.status === 'ERROR')
+    throw new Error(res.data.message || '목록 조회 실패');
 
   const { cursor = null, items: _items, item: _item } = res.data.data ?? {};
   const items = (_items ?? _item ?? []) as PostListItemRes[];
 
   return {
     cursor,
-    items: items.map((it): PostListItem => ({
-      postId: it.post_id, 
-      menuImageUrl: it.menu_image_url,
-      menuName: it.menu_name,
-      brandName: it.brand_name,
-      menuPrice: it.menu_price,
-      postPrice: it.post_price,
-      sellerUserId: it.seller_user_id,
-    })),
+    items: items.map(
+      (it): PostListItem => ({
+        postId: it.post_id,
+        menuImageUrl: it.menu_image_url,
+        menuName: it.menu_name,
+        brandName: it.brand_name,
+        menuPrice: it.menu_price,
+        postPrice: it.post_price,
+        sellerUserId: it.seller_user_id,
+      }),
+    ),
   };
 }
 
@@ -123,23 +133,58 @@ export async function fetchPostsByBrand(
       },
     },
   );
-  if (res.data.status === 'ERROR') throw new Error(res.data.message || '브랜드별 목록 조회 실패');
+  if (res.data.status === 'ERROR')
+    throw new Error(res.data.message || '브랜드별 목록 조회 실패');
 
   const { cursor = null, items: _items, item: _item } = res.data.data ?? {};
   const items = (_items ?? _item ?? []) as PostBrandListItemRes[];
 
   return {
     cursor,
-    items: items.map((it): PostListItem => ({
-      postId: it.post_id, 
-      menuImageUrl: it.menu_image_url,
-      menuName: it.menu_name,
-      brandName: it.brand_name,
-      menuPrice: it.menu_price,
-      postPrice: it.post_price,
-      sellerUserId: it.seller_user_id,
-      expiresAt: it.expires_at,
-    })),
+    items: items.map(
+      (it): PostListItem => ({
+        postId: it.post_id,
+        menuImageUrl: it.menu_image_url,
+        menuName: it.menu_name,
+        brandName: it.brand_name,
+        menuPrice: it.menu_price,
+        postPrice: it.post_price,
+        sellerUserId: it.seller_user_id,
+        expiresAt: it.expires_at,
+      }),
+    ),
+  };
+}
+
+// Trade/추천순 — GET /api/recommendations?{brandId}&limit=10
+export async function fetchRecommendationsByBrand(
+  brandId: number,
+  limit = 20,
+): Promise<{ items: PostListItem[] }> {
+  const res = await spring.get<ApiRes<PostListRes<PostBrandListItemRes>>>(
+    `/api/recommendations/${brandId}`,
+    { params: { limit } },
+  );
+  if (res.data.status === 'ERROR') {
+    throw new Error(res.data.message || '추천순 조회 실패');
+  }
+
+  const { items: _items, item: _item } = res.data.data ?? {};
+  const items = (_items ?? _item ?? []) as PostBrandListItemRes[];
+
+  return {
+    items: items.map(
+      (it): PostListItem => ({
+        postId: it.post_id,
+        menuImageUrl: it.menu_image_url,
+        menuName: it.menu_name,
+        brandName: it.brand_name,
+        menuPrice: it.menu_price,
+        postPrice: it.post_price,
+        sellerUserId: it.seller_user_id,
+        expiresAt: it.expires_at,
+      }),
+    ),
   };
 }
 
@@ -184,27 +229,32 @@ export type PostDetailWire = {
 
 export async function fetchPostDetail(postId: number): Promise<PostDetailWire> {
   const res = await spring.get<ApiRes<PostDetailRes>>(`/api/posts/${postId}`);
-  if (res.data.status === 'ERROR') throw new Error(res.data.message || '상세 조회 실패');
+  if (res.data.status === 'ERROR')
+    throw new Error(res.data.message || '상세 조회 실패');
   const d = res.data.data;
-  return { ...d, offers: Array.isArray(d.offers) ? d.offers : [], seller_user_id: d.seller_user_id };
+  return {
+    ...d,
+    offers: Array.isArray(d.offers) ? d.offers : [],
+    seller_user_id: d.seller_user_id,
+  };
 }
 
 // Trade/조수인/거래글 수정 — PUT /api/posts/{postId}
-export async function updatePostPrice(postId: number, price: number): Promise<void> {
-  const res = await spring.put<ApiRes<null>>(
-    `/api/posts/${postId}`,
-    { price },
-  );
-  if (res.data.status === 'ERROR') throw new Error(res.data.message || '거래글 수정 실패');
+export async function updatePostPrice(
+  postId: number,
+  price: number,
+): Promise<void> {
+  const res = await spring.put<ApiRes<null>>(`/api/posts/${postId}`, { price });
+  if (res.data.status === 'ERROR')
+    throw new Error(res.data.message || '거래글 수정 실패');
 }
 
-// Trade/조수인/거래글 삭제 — DELETE /api/post/{postId}  
+// Trade/조수인/거래글 삭제 — DELETE /api/post/{postId}
 export async function deletePost(postId: number): Promise<void> {
-  const res = await spring.delete<ApiRes<null>>(`/api/posts/${postId}`, {
-  });
-  if (res.data.status === 'ERROR') throw new Error(res.data.message || '거래글 삭제 실패');
+  const res = await spring.delete<ApiRes<null>>(`/api/posts/${postId}`, {});
+  if (res.data.status === 'ERROR')
+    throw new Error(res.data.message || '거래글 삭제 실패');
 }
-
 
 // Trade/조수인/즉시구매 — POST /api/posts/{postId}/purchase/instance
 export type PaymentMethod = 'BALANCE';
@@ -216,7 +266,7 @@ export type OrderWire = {
   seller_user_id: number;
   buyer_user_id: number;
   final_price: number;
-  status: 'APPROVED' | 'PENDING' | 'CANCELED' | string; 
+  status: 'APPROVED' | 'PENDING' | 'CANCELED' | string;
   type: 'INSTANT';
   created_at: string;
   post_id: number;
@@ -238,7 +288,7 @@ export async function createOrder(
   // 반환값 없음
 }
 
- // Trade/조수인/찔러보기 — POST /api/payments/posts/{postId}/purchase/offer
+// Trade/조수인/찔러보기 — POST /api/payments/posts/{postId}/purchase/offer
 type OfferStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | string;
 
 export type PriceOfferWire = {
@@ -258,8 +308,8 @@ export async function createFork(
   const res = await spring.post<ApiRes<null>>(
     `/api/payments/posts/${postId}/purchase/offer`,
     {
-      offer_price: offeredPrice,  
-    }
+      offer_price: offeredPrice,
+    },
   );
 
   if (String(res.data.status).toUpperCase() !== 'OK') {
