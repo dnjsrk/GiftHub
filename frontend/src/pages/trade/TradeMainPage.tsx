@@ -175,7 +175,7 @@ export default function TradeMainPage() {
       <button
         type="button"
         onClick={() => nav('/trade/regist')}
-        className="absolute  bottom-[45px] right-6
+        className="fixed bottom-[100px] right-6 z-50
              flex items-center justify-center
              w-14 h-14
              bg-[var(--primary)]

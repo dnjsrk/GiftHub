@@ -16,8 +16,11 @@ import {
   deduct,
 } from '@/utils/balanceStore';
 import QuickGiftModal from '@/components/main/QuickGiftModal';
+import { useOverlayStore } from '@/stores/useOverlayStore';
 import { isLoggedIn, isUnauthorized } from '@/lib/auth';
 import PleaseLogin from '@/components/auth/PleaseLogin';
+import WalletRegistModal from '@/components/wallet/WalletRegistModal';
+import { Plus } from 'lucide-react';
 
 type CarouselItem = {
   id: number; // ← 캐러셀이 쓰는 표준 키
@@ -38,6 +41,9 @@ const MainPage = () => {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [target, setTarget] = useState<CarouselItem | null>(null); // 모달 창이 뜰 선택된 아이템
+
+  const walletRegistOpen = useOverlayStore((s) => s.walletRegistOpen);
+  const setWalletRegistOpen = useOverlayStore((s) => s.setWalletRegistOpen);
 
   const openUse = (card: CarouselItem) => {
     setTarget(card);
@@ -154,6 +160,27 @@ const MainPage = () => {
           />
         )}
       </div>
+      <WalletRegistModal
+        open={walletRegistOpen}
+        onOpenChange={setWalletRegistOpen}
+        onSuccess={async () => {
+          setWalletRegistOpen(false);
+          await load();
+        }}
+      />
+
+      {/* 플로팅 버튼 */}
+      <button
+        type="button"
+        onClick={() => setWalletRegistOpen(true)}
+        className="fixed bottom-[100px] right-6 z-50
+             flex items-center justify-center
+             w-14 h-14
+             bg-[var(--primary)]
+             radius-m"
+      >
+        <Plus size={24} className="text-white" />
+      </button>
     </>
   );
 };
