@@ -17,34 +17,20 @@ import Button from '../common/Button';
 type QuickGiftModalProps = {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-
-  // 모달이 다루는 대상 기프티콘
   gift: {
     id: number;
     title: string;
-    // S3 원본이 있으면 originalImageUrl를 주고, 없으면 imageUrl만 넘겨도 됨
     imageUrl?: string;
     originalImageUrl?: string;
-    face?: number; // 금액권이면 face value
-    remain?: number; // 저장된 잔액(있으면)
+    face?: number; // 금액권 face value
+    remain?: number; // 저장된 잔액
   };
-
-  /**
-   * 사용 결과를 부모에 알림
-   * - 부분 사용이면 nextRemain(>0) 전달
-   * - 전액 사용(또는 일반권 사용)이면 nextRemain=0 전달
-   *   => 부모는 load()로 동기화하거나, 리스트에서 제거/카운트-1 처리
-   */
   onUpdated?: (nextRemain: number) => void;
 };
 
 const KRW = (n: number) => n.toLocaleString();
-
-/** 숫자 입력 -> 숫자값으로, 쉼표/문자 제거 */
-const parseIntAmount = (s: string) => {
-  const v = Number(String(s).replace(/[^\d]/g, ''));
-  return Number.isFinite(v) ? v : 0;
-};
+const parseIntAmount = (s: string) =>
+  Number(String(s).replace(/[^\d]/g, '')) || 0;
 
 const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
   open,
@@ -54,21 +40,17 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
 }) => {
   const isAmount = typeof gift.face === 'number' && gift.face > 0;
 
-  // 잔액은 저장소->prop 순으로 우선
   const currentRemain = useMemo(() => {
     if (!isAmount) return undefined;
     const store = getBalance(gift.id);
     return store?.remain ?? gift.remain ?? gift.face!;
-  }, [gift.id, gift.remain, gift.face, isAmount]);
+  }, [gift]);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // 금액 입력(문자열로 보관 → 화면에 천단위 포맷 표시)
   const [amountText, setAmountText] = useState('');
   const amountNum = parseIntAmount(amountText);
 
-  // 모달 열릴 때 입력값/에러 초기화
   useEffect(() => {
     if (open) {
       setAmountText('');
@@ -77,21 +59,14 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
     }
   }, [open]);
 
-  // ===== 일반권/전액 사용 처리 =====
+  // 전체 사용
   const submitFullUse = async () => {
     setBusy(true);
     setError(null);
     try {
-      // 금액권이면 잔액 기록 제거
       if (isAmount) removeBalance(gift.id);
-
-      // 서버 사용완료
       await markGifticonUsed(gift.id);
-
-      // 부모에 완료 알림(0 = 전액/일반 사용)
       onUpdated?.(0);
-
-      // 닫기
       onOpenChange(false);
     } catch (e: any) {
       setError(e?.message ?? '사용 처리 중 오류가 발생했습니다.');
@@ -100,22 +75,17 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
     }
   };
 
-  // ===== 금액권 부분 사용 처리 =====
+  // 부분 사용
   const submitPartialUse = async () => {
     if (!isAmount) return;
-
-    // 1) 기본 검증
     if (!amountNum || amountNum <= 0) {
       setError('올바른 사용 금액을 입력해 주세요.');
       return;
     }
-
     if (amountNum > (currentRemain ?? 0)) {
       setError('입력 금액이 잔액을 초과합니다.');
       return;
     }
-
-    // 2) 전액 사용인 경우 한 번 더 확인
     if (amountNum === currentRemain) {
       const ok = window.confirm('전액 사용으로 처리됩니다. 계속하시겠어요?');
       if (!ok) return;
@@ -123,24 +93,18 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
 
     setBusy(true);
     setError(null);
-
     try {
-      // 저장소에 없으면 초기화(잔액 = currentRemain)
       upsertBalance(gift.id, gift.face!, currentRemain);
       const next = deduct(gift.id, amountNum);
       if (!next) throw new Error('잔액 저장에 실패했습니다.');
 
       if (next.remain <= 0) {
-        // 잔액이 0이 되었으면 별도 컨펌 없이 즉시 사용완료
         await markGifticonUsed(gift.id);
         removeBalance(gift.id);
         onUpdated?.(0);
-        onOpenChange(false);
-        return;
+      } else {
+        onUpdated?.(next.remain);
       }
-
-      // 부분 사용 → 부모에 잔액 알려주고 닫기
-      onUpdated?.(next.remain);
       onOpenChange(false);
     } catch (e: any) {
       setError(e?.message ?? '금액 차감 중 오류가 발생했습니다.');
@@ -149,56 +113,50 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
     }
   };
 
-  // 표시용 이미지 URL(원본이 있으면 우선)
   const imgUrl = gift.originalImageUrl || gift.imageUrl || '';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* <DialogContent className="w-[min(480px,92vw)] p-0 overflow-hidden"> */}
-      <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] p-0 pt-2 pb-2 w-[360px]">
+      <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] w-[360px] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex justify-center label-l text-1 my-4">
+          <DialogTitle className="flex justify-center label-l text-1 my-m">
             {gift.title}
           </DialogTitle>
         </DialogHeader>
 
-        {/* 이미지(바코드 포함) */}
-        <div className="p-4">
-          <div className="rounded-xl overflow-hidden bg-gray-50">
-            {imgUrl ? (
-              <img
-                src={imgUrl}
-                alt={gift.title}
-                className="w-[280px] max-h-[340px] object-contain bg-white"
-                draggable={false}
-              />
-            ) : (
-              <div className="h-[240px] w-full grid place-items-center text-sm text-gray-500">
-                이미지가 없습니다
-              </div>
-            )}
-          </div>
-          {/* 필요 시 여기 바코드 확대/밝기 토글 같은 UI를 추가해도 됨 */}
+        {/* 이미지 */}
+        <div className="flex justify-center items-center flex-1 px-l">
+          {imgUrl ? (
+            <img
+              src={imgUrl}
+              alt={gift.title}
+              className="max-w-[280px] max-h-[340px] object-contain"
+              draggable={false}
+            />
+          ) : (
+            <div className="h-[240px] w-[280px] grid place-items-center text-3">
+              이미지가 없습니다
+            </div>
+          )}
         </div>
 
-        {/* 액션 영역 */}
-        <div className="px-4 pb-5">
-          {isAmount ? (
+        {/* 입력 & 버튼 */}
+        <div className="px-l py-l flex flex-col gap-m">
+          {isAmount && (
             <>
-              <div className="text-xl text-gray-700 mb-2">
-                잔액: <b>{KRW(currentRemain!)}원</b>
+              <div className="body-1 text-2">
+                잔액: <span className="fw-700">{KRW(currentRemain!)}원</span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-s">
                 <input
                   type="tel"
                   inputMode="numeric"
-                  className="flex-1 rounded-md border px-3 py-2"
+                  className="flex-1 radius-s border border-[var(--divider-2)] px-m py-s body-2"
                   placeholder="사용 금액"
                   value={amountText}
                   onChange={(e) => {
                     const onlyNum = e.target.value.replace(/[^\d]/g, '');
-                    // 천단위 포맷
                     const formatted = onlyNum.replace(
                       /\B(?=(\d{3})+(?!\d))/g,
                       ',',
@@ -208,21 +166,20 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                   }}
                 />
                 <Button
-                  className="px-3"
-                  onClick={() => {
-                    setAmountText('');
-                    setError(null);
-                  }}
+                  variant="tertiary"
+                  size="s"
+                  onClick={() => setAmountText('')}
                 >
                   초기화
                 </Button>
               </div>
 
-              <div className="mt-3 grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-s">
                 {[1000, 3000, 5000, 10000].map((v) => (
                   <button
                     key={v}
-                    className="rounded-md border px-2 py-2 text-sm"
+                    type="button"
+                    className="label-s text-2 radius-s border border-[var(--divider-2)] py-s"
                     onClick={() => {
                       const next = parseIntAmount(amountText) + v;
                       setAmountText(KRW(next));
@@ -233,15 +190,17 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                   </button>
                 ))}
               </div>
+            </>
+          )}
 
-              {error && (
-                <div className="mt-3 text-sm text-red-500">{error}</div>
-              )}
+          {error && <p className="body-2 text-red-500">{error}</p>}
 
-              <div className="px-l pb-l justify-center items-center flex">
+          <div className="flex gap-4 items-center mt-8">
+            {isAmount ? (
+              <>
                 <Button
                   size="l"
-                  className="w-[300px]"
+                  className="w-[280px]"
                   onClick={submitPartialUse}
                   disabled={busy || amountNum <= 0}
                 >
@@ -249,31 +208,24 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                 </Button>
                 <Button
                   size="l"
-                  className="w-[300px]"
+                  className="w-[280px]"
                   onClick={submitFullUse}
                   disabled={busy}
                 >
                   {busy ? '처리 중…' : '전액 사용'}
                 </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              {error && (
-                <div className="mb-3 text-sm text-red-500">{error}</div>
-              )}
-              <div className="px-l pb-l justify-center items-center flex">
-                <Button
-                  onClick={submitFullUse}
-                  size="l"
-                  className="w-[300px]"
-                  disabled={busy}
-                >
-                  {busy ? '처리 중…' : '사용완료'}
-                </Button>
-              </div>
-            </>
-          )}
+              </>
+            ) : (
+              <Button
+                size="l"
+                className="w-[280px]"
+                onClick={submitFullUse}
+                disabled={busy}
+              >
+                {busy ? '처리 중…' : '사용완료'}
+              </Button>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
