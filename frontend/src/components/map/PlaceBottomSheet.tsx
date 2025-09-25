@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Navigation, Phone } from 'lucide-react';
 import GifticonHorizontalList, {
   type Gifticon,
@@ -17,7 +17,10 @@ type Props = {
   place: PlaceDetail | null;
   gifticons?: Gifticon[];
   onGifticonClick?: (g: Gifticon) => void;
+  dismissible?: boolean; // ← (옵션) 바깥 클릭/ESC로 닫기 허용
 };
+
+const CLOSE_DRAG_PX = 60; // 백드롭에서 닫히는 한계점
 
 const PlaceBottomSheet: React.FC<Props> = ({
   open,
@@ -25,10 +28,21 @@ const PlaceBottomSheet: React.FC<Props> = ({
   place,
   gifticons = [],
   onGifticonClick,
+  dismissible = true,
 }) => {
   const [startY, setStartY] = useState(0);
   const [deltaY, setDeltaY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  
+  useEffect(() => {
+    if (!open || !dismissible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, dismissible, setOpen]);
+
   if (!place) return null;
 
   // 드래그(아래로 내리면 닫기)

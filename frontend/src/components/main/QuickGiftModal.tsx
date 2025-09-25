@@ -5,9 +5,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import Button from '../common/Button';
 import { markGifticonUsed } from '@/api/wallet';
 import { getBalance, upsertBalance, deduct, removeBalance } from '@/utils/balanceStore';
-import Button from '../common/Button';
+import { getOriginalObjectURLByGifticonId, deleteOriginalByGifticonId } from '@/lib/db';
 
 type QuickGiftModalProps = {
   open: boolean;
@@ -46,7 +47,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
   onOpenChange,
   gift,
   onUpdated,
-}) => {
+}: QuickGiftModalProps) => {
   const isAmount = typeof gift.face === 'number' && gift.face > 0;
 
   // 잔액은 저장소->prop 순으로 우선
@@ -63,14 +64,34 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
   const [amountText, setAmountText] = useState('');
   const amountNum = parseIntAmount(amountText);
 
-  // 모달 열릴 때 입력값/에러 초기화
+  const [localOriginalUrl, setLocalOriginalUrl] = useState<string | null>(null);
+
   useEffect(() => {
-    if (open) {
-      setAmountText('');
-      setError(null);
-      setBusy(false);
-    }
-  }, [open]);
+    let alive = true;
+    (async () => {
+      if (!open) return;
+      // prop으로 originalImageUrl가 들어오면 그걸 쓰고, 아니면 IndexedDB 조회
+      if (!gift.originalImageUrl) {
+        const url = await getOriginalObjectURLByGifticonId(gift.id);
+        console.log('[IDB] original url for', gift.id, '=>', url);
+
+        if (!alive) return;
+        setLocalOriginalUrl(url);
+      } else {
+        setLocalOriginalUrl(null);
+      }
+    })();
+    return () => {
+      alive = false;
+      if (localOriginalUrl) {
+        URL.revokeObjectURL(localOriginalUrl);
+        setLocalOriginalUrl(null);
+      }
+    };
+  }, [open, gift.id, gift.originalImageUrl]);
+
+  // 표시용 이미지 URL(원본이 있으면 우선)
+  const imgUrl = gift.originalImageUrl || localOriginalUrl || gift.imageUrl || '';
 
   // ===== 일반권/전액 사용 처리 =====
   const submitFullUse = async () => {
@@ -79,14 +100,10 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
     try {
       // 금액권이면 잔액 기록 제거
       if (isAmount) removeBalance(gift.id);
-
       // 서버 사용완료
       await markGifticonUsed(gift.id);
-
-      // 부모에 완료 알림(0 = 전액/일반 사용)
+      await deleteOriginalByGifticonId(gift.id); // ★ 원본 삭제(선택)
       onUpdated?.(0);
-
-      // 닫기
       onOpenChange(false);
     } catch (e: any) {
       setError(e?.message ?? '사용 처리 중 오류가 발생했습니다.');
@@ -145,8 +162,6 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
     }
   };
 
-  // 표시용 이미지 URL(원본이 있으면 우선)
-  const imgUrl = gift.originalImageUrl || gift.imageUrl || '';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

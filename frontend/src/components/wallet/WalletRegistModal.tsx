@@ -1,9 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { ImagePlus } from 'lucide-react';
-// PWA를 통한 이미지 로딩
-import { saveImage, getImageBlob } from '@/lib/db'; // 2) IndexedDB 헬퍼
-import { ocrBlob, parseOCR } from '@/lib/ocr'; // 3) OCR 유틸
+// 로컬환경 저장 데이터를 통한 이미지 로딩
+import { saveImage, getImageBlob, promoteImageToGifticon } from '@/lib/db'; // 2) IndexedDB 헬퍼
 import { uploadGifticon } from '@/api/wallet';
 
 type Props = {
@@ -28,19 +27,6 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // useEffect(() => {
-  //   if (!open) {
-  //     setPreviewUrl(null);
-  //     setImageId(null);
-  //     setBrand('');
-  //     setTitle('');
-  //     setBarcode('');
-  //     setExpires('');
-  //     setSubmitting(false);
-  //     setErrorMsg(null);
-  //   }
-  // }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -118,9 +104,16 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
 
     setSubmitting(true);
     try {
-      await uploadGifticon(blob); // 서버: OCR→S3→DB 저장
+      // 1) 서버 업로드 → gifticon_id 획득
+      const newId = await uploadGifticon(blob);
+
+      // 2) 로컬 IndexedDB: 임시키 → orig:${gifticonId} 로 승격
+      await promoteImageToGifticon(imageId, newId);
+      console.log('[IDB] promoted to', `orig:${newId}`);
+
+      // 3) 종료/리프레시
       onOpenChange(false);
-      onSuccess?.();             // 부모에서 counts/목록 리프레시
+      onSuccess?.();
     } catch (e: any) {
       setErrorMsg(e?.message ?? '등록에 실패했습니다. 다시 시도해 주세요.');
     } finally {
