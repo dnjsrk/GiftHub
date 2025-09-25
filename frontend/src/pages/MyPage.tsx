@@ -30,16 +30,19 @@ const MyPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const normalizeStatus = (s?: string) => String(s ?? '').trim().toUpperCase();
+  const normalizeStatus = (s?: string) =>
+    String(s ?? '')
+      .trim()
+      .toUpperCase();
   const isPending = (s?: string) => normalizeStatus(s) === 'PENDING';
-  
+
   const navigate = useNavigate();
 
   const pendingOffers = useMemo(
-    () => offers.filter(o => isPending(o.status)),
-    [offers]
+    () => offers.filter((o) => isPending(o.status)),
+    [offers],
   );
-  
+
   // 페이지 스크롤 완전 비활성화
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -124,7 +127,9 @@ const MyPage = () => {
   const handleDelete = async () => {
     try {
       await deleteUser();
+      clearToken();
       console.log('탈퇴 성공');
+      navigate('/');
     } catch (err) {
       console.error('탈퇴 실패:', err);
       setError('탈퇴에 실패했습니다.');
