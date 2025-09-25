@@ -4,8 +4,8 @@ import UseCheckBtn from '@components/main/UseCheckBtn';
 export type GiftCard = {
   id: number;
   name: string;
-  price?: number;     // face
-  remain?: number;    // 잔액(있으면 이걸 우선 표시)
+  price?: number; // face
+  remain?: number; // 잔액(있으면 이걸 우선 표시)
   imageUrl?: string;
   isUsed?: boolean;
 };
@@ -15,7 +15,7 @@ type GiftCarouselProps = {
   onUse?: (card: GiftCard) => void; // 사용처리 콜백
   onEndReach?: () => void; // 맨 끝 도달 콜백
   className?: string;
-  onCardClick?: (card: GiftCard) => void;  // 선택
+  onCardClick?: (card: GiftCard) => void; // 선택
 };
 
 const LIFT_MAX = 60; // 최대 들어올리는 픽셀
@@ -29,9 +29,9 @@ const SLOT_EXTRA = LIFT_MAX + 20; // 카드 아래로 확보할 여유
 const SLOT_H = CARD_H + SLOT_EXTRA;
 
 // 보관함으로 넘어가는 tail
-const TAIL_W = 96;           // 마지막 카드 뒤 꼬리 폭(px) - 끌어갈 여유
-const TRIGGER_RATIO = 0.1;   // 꼬리의 60% 이상 끌면 이동 트리거
-const SWIPE_TRIGGER = -12;   // 오른쪽 스와이프 판정 민감도
+const TAIL_W = 96; // 마지막 카드 뒤 꼬리 폭(px) - 끌어갈 여유
+const TRIGGER_RATIO = 0.1; // 꼬리의 60% 이상 끌면 이동 트리거
+const SWIPE_TRIGGER = -12; // 오른쪽 스와이프 판정 민감도
 
 const GiftCarousel: React.FC<GiftCarouselProps> = ({
   items,
@@ -41,7 +41,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
   onCardClick,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  
+
   const [index, setIndex] = useState(0);
   const tapRef = useRef({ x: 0, y: 0, t: 0 });
 
@@ -49,11 +49,11 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
   const [lift, setLift] = useState(0); // 음수: 위로
   const [liftOpen, setLiftOpen] = useState(false);
   const [isVertDragging, setIsVertDragging] = useState(false);
-  
+
   // 보관함으로 넘어가는 tail
   const [edgeHint, setEdgeHint] = useState(false); // 마지막 카드에서 오른쪽으로 밀면 보이는 힌트
   const [edgePull, setEdgePull] = useState(0); // 0~1, 꼬리 침투 정도
-  
+
   const isVertDraggingRef = useRef(false);
   // useEffect(() => {
   //   isVertDraggingRef.current = isVertDragging;
@@ -136,11 +136,11 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
     setIsVertDragging(false);
 
     // index 범위 보정
-    setIndex(prev => {
+    setIndex((prev) => {
       const max = Math.max(0, items.length - 1);
       return Math.min(prev, max);
     });
-  }, [items]); 
+  }, [items]);
 
   // 데스크탑 드래그 + 모바일 수직 스와이프 / 항상 touch-action: none (브라우저 스크롤 개입 차단)
   useEffect(() => {
@@ -161,7 +161,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       const root = el;
       if (!root || !root.children.length) return 0;
       // 마지막 '슬라이드' 엘리먼트(꼬리 바로 앞)
-      const lastSlide = root.children[root.children.length - 2] as HTMLElement; 
+      const lastSlide = root.children[root.children.length - 2] as HTMLElement;
       return lastSlide.offsetLeft;
     };
 
@@ -172,12 +172,15 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
       if (mode === 'h') {
         const swipedRight = dx < SWIPE_TRIGGER;
         // 현재 침투량 환산
-        const pen = Math.max(0, Math.min(TAIL_W, el.scrollLeft - lastSlideLeft()));
+        const pen = Math.max(
+          0,
+          Math.min(TAIL_W, el.scrollLeft - lastSlideLeft()),
+        );
         const ratio = pen / TAIL_W;
 
         if (swipedRight && ratio >= TRIGGER_RATIO) {
           setEdgePull(0);
-          onEndReach?.();  // /wallet 이동
+          onEndReach?.(); // /wallet 이동
         } else {
           setEdgePull(0);
           snapToNearest();
@@ -231,35 +234,35 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
           e.preventDefault();
           el.scrollLeft = startScrollLeft - dx;
         }
-      // ★ 마지막 카드에서 오른쪽으로 살짝만 밀어도 힌트 표시
-      const isLast = index >= items.length - 1;
-      const pullingRight = dx < -8;
-      if (isLast && (pullingRight || isNearRightEnd(el))) {
-        setEdgeHint(true);
-      } else {
-        setEdgeHint(false);
-      }
-    } else if (mode === 'v') {
-      const deltaY = e.clientY - startY;
-      const pullUp = -deltaY;
-      const pushDown = deltaY;
+        // ★ 마지막 카드에서 오른쪽으로 살짝만 밀어도 힌트 표시
+        const isLast = index >= items.length - 1;
+        const pullingRight = dx < -8;
+        if (isLast && (pullingRight || isNearRightEnd(el))) {
+          setEdgeHint(true);
+        } else {
+          setEdgeHint(false);
+        }
+      } else if (mode === 'v') {
+        const deltaY = e.clientY - startY;
+        const pullUp = -deltaY;
+        const pushDown = deltaY;
 
-      if (Math.max(pullUp, pushDown) >= PREVENT_THRESHOLD) {
-        el.style.touchAction = 'none';
-        e.preventDefault();
-      }
+        if (Math.max(pullUp, pushDown) >= PREVENT_THRESHOLD) {
+          el.style.touchAction = 'none';
+          e.preventDefault();
+        }
 
-      if (startLiftOpen) {
-        const shouldClose = pushDown >= OPEN_THRESHOLD;
-        setLift(shouldClose ? 0 : -LIFT_MAX);
-        setLiftOpen(!shouldClose);
-      } else {
-        const shouldOpen = pullUp >= OPEN_THRESHOLD;
-        setLift(shouldOpen ? -LIFT_MAX : 0);
-        setLiftOpen(shouldOpen);
+        if (startLiftOpen) {
+          const shouldClose = pushDown >= OPEN_THRESHOLD;
+          setLift(shouldClose ? 0 : -LIFT_MAX);
+          setLiftOpen(!shouldClose);
+        } else {
+          const shouldOpen = pullUp >= OPEN_THRESHOLD;
+          setLift(shouldOpen ? -LIFT_MAX : 0);
+          setLiftOpen(shouldOpen);
+        }
       }
-    }
-  };
+    };
 
     const onEnd = () => endAll();
 
@@ -303,7 +306,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
 
   // 🔧 추가
   const currentIndex = isVertDragging ? dragIndexRef.current : index;
-  const current = items[currentIndex];   // <-- 기존: const current = items[index];
+  const current = items[currentIndex]; // <-- 기존: const current = items[index];
 
   return (
     <div
@@ -329,7 +332,7 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
           }}
         >
           {items.map((card, i) => {
-            <div style={{ width: TAIL_W }} aria-hidden="true" />
+            <div style={{ width: TAIL_W }} aria-hidden="true" />;
             const translateY = i === activeSlide ? lift : 0;
             const moving = isVertDragging && i === activeSlide;
 
@@ -340,7 +343,6 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
               >
                 {/* ★ 슬롯 컨테이너: 버튼 기준이 되는 '바닥' */}
                 <div className="relative mx-4" style={{ height: SLOT_H }}>
-
                   {/* 움직이는 카드 */}
                   <div
                     className={`
@@ -356,9 +358,12 @@ const GiftCarousel: React.FC<GiftCarouselProps> = ({
                       transform: `translate3d(0, ${translateY}px, 0)`,
                       willChange: 'transform',
                     }}
-
                     onPointerDown={(e) => {
-                      tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+                      tapRef.current = {
+                        x: e.clientX,
+                        y: e.clientY,
+                        t: Date.now(),
+                      };
                     }}
                     onPointerUp={(e) => {
                       // 드래그가 아니고 빠른 탭일 때만

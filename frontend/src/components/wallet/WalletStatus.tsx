@@ -4,25 +4,23 @@ type Props = { children: string; selected?: boolean; onClick?: () => void };
 
 const WalletStatus: React.FC<Props> = ({ children, selected, onClick }) => {
   return (
-    <>
-      <button
-        className="cursor-pointer"
-        type="button"
-        onClick={onClick}
-        aria-pressed={!!selected}
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={!!selected}
+      className="cursor-pointer w-[120px]"
+    >
+      <div
+        className={[
+          'text-center pb-1 border-b',
+          selected
+            ? 'border-[var(--primary)] text-[var(--primary)] fw-700'
+            : 'border-[var(--divider-2)] text-3 fw-400',
+        ].join(' ')}
       >
-        <div
-          className={[
-            'w-[120px] border-b-2 text-center pb-1',
-            selected
-              ? 'border-[var(--primary)] text-[var(--primary)] fw-700'
-              : 'border-[#A4ADB2] text-[#A4ADB2]',
-          ].join(' ')}
-        >
-          {children}
-        </div>
-      </button>
-    </>
+        {children}
+      </div>
+    </button>
   );
 };
 

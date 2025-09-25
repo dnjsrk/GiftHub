@@ -7,13 +7,11 @@ import {
   type GifticonStatus,
   type MyGifticonsWire,
 } from '@/api/wallet';
-// import { useNavigate } from 'react-router-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOverlayStore } from '@/stores/useOverlayStore';
 import WalletRegistModal from '@/components/wallet/WalletRegistModal';
-import { isLoggedIn, isUnauthorized } from '@/lib/auth';
+import { isLoggedIn } from '@/lib/auth';
 import PleaseLogin from '@/components/auth/PleaseLogin';
-
 
 const STATUS_LIST = ['available', 'for_sale', 'used'] as const;
 type Status = (typeof STATUS_LIST)[number];
@@ -22,7 +20,6 @@ const WalletMainPage = () => {
   const loggedIn = isLoggedIn();
 
   const [selected, setSelected] = useState<Status>('available');
-
   const [items, setItems] = useState<MyGifticonsWire[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -33,15 +30,14 @@ const WalletMainPage = () => {
   const [usedAlready, setUsedAlready] = useState(0);
 
   const { walletRegistOpen, setWalletRegistOpen } = useOverlayStore();
-
   const nav = useNavigate();
 
   // 문자 공유 기능으로 인한 추가 state
-  const { search } = useLocation();            
-  const [initialBlob, setInitialBlob] = useState<Blob | null>(null);  
+  const { search } = useLocation();
+  const [initialBlob, setInitialBlob] = useState<Blob | null>(null);
   const [initialText, setInitialText] = useState<string>('');
-  const [shareImagePath, setShareImagePath] = useState<string | null>(null); // 캐시 정리용
-  const onceRef = useRef(false); // StrictMode 2회 실행 가드 
+  const [shareImagePath, setShareImagePath] = useState<string | null>(null);
+  const onceRef = useRef(false);
 
   // 스크롤 박스 & 센티널
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -83,13 +79,6 @@ const WalletMainPage = () => {
         cursor: first ? null : cursor,
         limit: 10,
       });
-
-      console.log(
-        '[UI] append',
-        page.map((p) => p.gifticon_id),
-        { nextCursor, more },
-      );
-      // 최신 요청만 반영
       if (myReqId !== reqIdRef.current) return;
 
       setItems((prev) => [...prev, ...page]);
@@ -102,13 +91,10 @@ const WalletMainPage = () => {
   };
 
   useEffect(() => {
-    if (!loggedIn) return ;
-    let cancelled = false;
-
+    if (!loggedIn) return;
     (async () => {
       try {
         const counts = await fetchMyGifticonCounts();
-        if (cancelled) return;
         setCanUse(counts.available);
         setForSale(counts.for_sale);
         setUsedAlready(counts.used);
@@ -116,9 +102,6 @@ const WalletMainPage = () => {
         console.error('[counts] failed:', e);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [loggedIn]);
 
   // 탭이 바뀌면 "그 탭의 첫 페이지"부터
@@ -131,7 +114,6 @@ const WalletMainPage = () => {
     setCursor(null);
     setHasMore(true);
     setLoading(false);
-
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     if (loggedIn) void loadMore(true);
 
@@ -142,24 +124,21 @@ const WalletMainPage = () => {
   useEffect(() => {
     if (!scrollRef.current || !sentinelRef.current) return;
     const root = scrollRef.current;
-
     const io = new IntersectionObserver(
       (entries) => {
         // 첫 페이지 로딩 중엔 무시 (중복 호출 방지)
         if (firstLoadingRef.current || loading || !hasMore) return;
-
         entries.forEach((e) => {
           if (e.isIntersecting) void loadMore();
         });
       },
       { root, rootMargin: '140px 0px' }, // 여유롭게 당겨서 로드
     );
-
     io.observe(sentinelRef.current);
     return () => io.disconnect();
   }, [cursor, hasMore, loading, selected]);
 
-    // 1) 카운트 재조회 함수
+  // 1) 카운트 재조회 함수
   const refreshCounts = async () => {
     try {
       const counts = await fetchMyGifticonCounts();
@@ -224,21 +203,21 @@ const WalletMainPage = () => {
 
   // 메세지 공유
   useEffect(() => {
-  const sp = new URLSearchParams(search);
-  const shouldOpen = sp.get('open') === 'regist';
-  if (!shouldOpen) return;
+    const sp = new URLSearchParams(search);
+    const shouldOpen = sp.get('open') === 'regist';
+    if (!shouldOpen) return;
 
-  // 개발 모드 StrictMode로 useEffect 2번 실행 방지
-  if (onceRef.current) return;
-  onceRef.current = true;
+    // 개발 모드 StrictMode로 useEffect 2번 실행 방지
+    if (onceRef.current) return;
+    onceRef.current = true;
 
-  const imageId = sp.get('imageId') || '';
-  const text = sp.get('text') || '';
-  const title = sp.get('title') || '';
-  const merged = [title, text].filter(Boolean).join('\n');
+    const imageId = sp.get('imageId') || '';
+    const text = sp.get('text') || '';
+    const title = sp.get('title') || '';
+    const merged = [title, text].filter(Boolean).join('\n');
 
-  setInitialText(merged);
-  setWalletRegistOpen(true);
+    setInitialText(merged);
+    setWalletRegistOpen(true);
 
     (async () => {
       if (!imageId) return;
@@ -259,7 +238,7 @@ const WalletMainPage = () => {
   const handleModalOpenChange = (open: boolean) => {
     setWalletRegistOpen(open);
     if (!open) {
-      nav('/wallet', { replace: true });     // ← 쿼리 제거!
+      nav('/wallet', { replace: true }); // ← 쿼리 제거!
       setInitialBlob(null);
       setInitialText('');
       setShareImagePath(null);
@@ -278,74 +257,71 @@ const WalletMainPage = () => {
   }
 
   return (
-    <section className="">
-      <p className="title-3 p-m">
-        사용 가능한 기프티콘이 {canUse}개 남아있어요.
+    <section className="p-2 px-8">
+      {/* 상단 상태 요약 */}
+      <p className="body-1 text-2 mb-4 bg-[var(--green-50)] text-[var(--primary)] radius-m px-4 py-2 text-center">
+        사용 가능한 기프티콘{' '}
+        <span className="text-[var(--primary)] fw-bold text-lg">{canUse}</span>
+        개
       </p>
-      <div className="flex justify-between px-[7px] gap-[8px] h-[30px] mb-[10px]">
+
+      {/* 상태 탭 */}
+      <div className="flex justify-between gap-2 h-[30px] mb-6">
         <WalletStatus
           children={`사용가능 ${canUse}`}
           selected={selected === 'available'}
           onClick={() => setSelected('available')}
         />
-
         <WalletStatus
           children={`판매중 ${forSale}`}
           selected={selected === 'for_sale'}
           onClick={() => setSelected('for_sale')}
         />
-
         <WalletStatus
           children={`사용완료 ${usedAlready}`}
           selected={selected === 'used'}
           onClick={() => setSelected('used')}
         />
       </div>
-      <div
-        className="h-[700px] overflow-y-scroll scrollbar-hide"
-        ref={scrollRef}
-      >
-        <div className="px-[12px] grid grid-cols-2 gap-[16px]">
-          {items.map((g) => {
-            return (
-              <MyGifticonItem
-                key={g.gifticon_id}
-                {...g}
-                selected={selected}
-                actionType={selected === 'available' ? 'sell' : 'edit'}
-                onClick={() => {
-                  if (selected === 'available') {
-                    nav('/trade/regist', {
-                      state: { gifticon: g, from: selected },
-                    });
-                  } else {
-                    nav(`/trade/regist/${g.post_id}`, {
-                      state: { gifticon: g, from: selected },
-                    });
-                  }
-                }}
-              />
-            );
-          })}
 
-          {/* 로딩/더 없음 표시 & 센티널 */}
+      {/* 기프티콘 목록 */}
+      <div className="h-[640px] overflow-y-auto no-scrollbar" ref={scrollRef}>
+        <div className="grid grid-cols-2 gap-4">
+          {items.map((g) => (
+            <MyGifticonItem
+              key={g.gifticon_id}
+              {...g}
+              selected={selected}
+              actionType={selected === 'available' ? 'sell' : 'edit'}
+              onClick={() => {
+                if (selected === 'available') {
+                  nav('/trade/regist', {
+                    state: { gifticon: g, from: selected },
+                  });
+                } else {
+                  nav(`/trade/regist/${g.post_id}`, {
+                    state: { gifticon: g, from: selected },
+                  });
+                }
+              }}
+            />
+          ))}
+
+          {/* 상태 표시 & 센티널 */}
           <div className="col-span-2 flex flex-col items-center justify-center py-4">
             <div ref={sentinelRef} />
-            {loading && <div className="text-3">불러오는 중…</div>}
+            {loading && <div className="body-2 text-3">불러오는 중…</div>}
             {!hasMore && items.length > 0 && (
-              <div className="text-3">마지막 페이지 입니다</div>
+              <div className="body-2 text-3">마지막 기프티콘 입니다</div>
             )}
             {!loading && items.length === 0 && (
-              <div className="text-3">보유중인 기프티콘이 없습니다</div>
+              <div className="body-2 text-3">보유중인 기프티콘이 없습니다</div>
             )}
           </div>
         </div>
       </div>
-      {/* <WalletRegistModal
-        open={walletRegistOpen}
-        onOpenChange={setWalletRegistOpen}
-        onSuccess={handleModalSuccess}
-      /> */}
+
+      {/* 등록 모달 */}
       <WalletRegistModal
         open={walletRegistOpen}
         onOpenChange={handleModalOpenChange}

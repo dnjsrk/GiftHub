@@ -4,16 +4,23 @@ import { ImagePlus } from 'lucide-react';
 // 로컬환경 저장 데이터를 통한 이미지 로딩
 import { saveImage, getImageBlob, promoteImageToGifticon } from '@/lib/db'; // 2) IndexedDB 헬퍼
 import { uploadGifticon } from '@/api/wallet';
+import Button from '../common/Button';
 
 type Props = {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onSuccess?: () => void; // 부모(보관함)에서 카운트/목록 새로고침
   initialBlob?: Blob | null;
-  initialText?: string; 
+  initialText?: string;
 };
 
-const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, initialBlob, initialText }) => {
+const WalletRegistModal: React.FC<Props> = ({
+  open,
+  onOpenChange,
+  onSuccess,
+  initialBlob,
+  initialText,
+}) => {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -37,7 +44,7 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
 
         // 2) IndexedDB 저장 (saveImage가 File을 기대하면 File로 래핑)
         const fileLike = new File([initialBlob], 'shared.jpg', {
-          type: initialBlob.type || 'image/jpeg'
+          type: initialBlob.type || 'image/jpeg',
         });
         const id = await saveImage(fileLike);
         setImageId(id);
@@ -45,8 +52,9 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
         // 3) 빠른 1차 파싱 (텍스트 힌트)
         if (initialText) {
           try {
-            const code   = initialText.match(/[A-Z0-9]{10,}/)?.[0] ?? '';
-            const expiry = initialText.match(/(\d{4}[./-]\d{1,2}[./-]\d{1,2})/)?.[1] ?? '';
+            const code = initialText.match(/[A-Z0-9]{10,}/)?.[0] ?? '';
+            const expiry =
+              initialText.match(/(\d{4}[./-]\d{1,2}[./-]\d{1,2})/)?.[1] ?? '';
             if (code && !barcode) setBarcode(code);
             if (expiry && !expires) setExpires(expiry.replace(/[.]/g, '-'));
           } catch {}
@@ -65,7 +73,7 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
         } catch {}
       }
     })();
-  }, [open, initialBlob, initialText, previewUrl]);
+  }, [open, initialBlob, initialText, previewUrl, barcode, expires]);
 
   const pickImage = () => fileRef.current?.click();
 
@@ -74,11 +82,11 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
     if (!file) return;
 
     setPreviewUrl(URL.createObjectURL(file));
-    const id = await saveImage(file);     // IndexedDB에 저장(“로컬 보관” 모드도 대비)
+    const id = await saveImage(file); // IndexedDB에 저장(“로컬 보관” 모드도 대비)
     setImageId(id);
 
     try {
-      const text = await ocrBlob(file);   // 프론트 OCR(선택)
+      const text = await ocrBlob(file); // 프론트 OCR(선택)
       if (text) {
         const p = parseOCR(text);
         setBrand((v) => v || p.brand);
@@ -86,12 +94,13 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
         setBarcode((v) => v || p.barcode);
         setExpires((v) => v || p.expires);
       }
-    } catch (_) { /* OCR 실패해도 무시(수동입력 가능) */ }
+    } catch (_) {
+      /* OCR 실패해도 무시(수동입력 가능) */
+    }
   };
 
   const onSubmit = async () => {
     setErrorMsg(null);
-
     if (!imageId) {
       setErrorMsg('이미지를 먼저 선택해 주세요.');
       return;
@@ -122,50 +131,61 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
   };
 
   return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] p-0 pt-2 pb-6 w-[360px]">
-          <DialogHeader>
-            <DialogTitle className="flex justify-center label-l text-1 my-4">
-              기프티콘 등록하기
-            </DialogTitle>
-            <div
-              role="button"
-              onClick={pickImage}
-              className="flex flex-col items-center gap-[12px] border-b-1 p-xl cursor-pointer"
-            >
-              {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="preview"
-                  className="h-[440px] w-[240px] object-cover rounded-md"
-                />
-              ) : (
-                <>
-                  <ImagePlus size={52} />
-                  <p>이미지 불러오기</p>
-                </>
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*" // 갤러리 우선, 카메라는 나중에
-                hidden
-                onChange={onFileChange}
-              />
-            </div>
-          </DialogHeader>
-          <section className="flex flex-col gap-[8px] px-[24px] pt-[12px]">
-            {/* brand/title/barcode/expires 입력들... */}
-            {errorMsg && <p className="text-red-500">{errorMsg}</p>}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="radius-l bg-[var(--bg-1)] text-1 border border-[var(--divider-1)] p-0 pt-2 pb-6 w-[360px]">
+        <DialogHeader>
+          <DialogTitle className="flex justify-center label-l text-1 my-4">
+            기프티콘 등록하기
+          </DialogTitle>
+        </DialogHeader>
 
-            <button disabled={submitting} onClick={onSubmit}>
-              {submitting ? '등록 중…' : '등록하기'}
-            </button>
-          </section>
-        </DialogContent>
-      </Dialog>
-    </>
+        {/* 이미지 업로드 */}
+        <div
+          role="button"
+          onClick={pickImage}
+          className="w-full flex items-center justify-center cursor-pointer"
+        >
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="preview"
+              className="w-[280px] max-h-[320px] object-contain"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center py-20 gap-s text-3">
+              <ImagePlus size={40} />
+              <p className="body-2">이미지 불러오기</p>
+            </div>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={onFileChange}
+          />
+        </div>
+
+        {/* 입력 필드 */}
+        <section className="flex flex-col gap-s px-l py-m">
+          {errorMsg && <p className="body-2 text-red-500">{errorMsg}</p>}
+          {/* 나중에 브랜드, 제목, 바코드, 유효기간 input 붙일 자리 */}
+        </section>
+
+        {/* 버튼 */}
+        <div className="px-l pb-l justify-center items-center flex">
+          <Button
+            variant="primary"
+            size="l"
+            className="w-[300px]"
+            disabled={submitting}
+            onClick={onSubmit}
+          >
+            {submitting ? '등록 중…' : '등록하기'}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
