@@ -6,7 +6,12 @@ import GifticonDialog from '@/components/trade/GifticonDialog';
 import TradePostModal from '@/components/trade/TradePostModal';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { type MyGifticonsWire, type GifticonStatus } from '@/api/wallet';
-import { createPost, fetchAIRecommend, fetchMenuPriceHistory, toChartSeries } from '@/api/post';
+import {
+  createPost,
+  fetchAIRecommend,
+  fetchMenuPriceHistory,
+  toChartSeries,
+} from '@/api/post';
 import { fetchPostDetail, updatePostPrice, deletePost } from '@/api/trade';
 
 type LocationState = {
@@ -45,7 +50,7 @@ const TradeRegistPage: React.FC = () => {
   const gifticon = state?.gifticon;
 
   const hasTarget = !!gifticonId;
-  
+
   // 수정: 서버에서 상세 조회
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +127,11 @@ const TradeRegistPage: React.FC = () => {
 
     setAiLoading(true);
     fetchAIRecommend(gifticonId)
-      .then((res) => setAiRecommend(res.recommend_price))
+      .then((res) => {
+        setAiRecommend(res.recommend_price);
+        console.log('res');
+        console.log(res);
+      })
       .catch(() => setAiRecommend(null))
       .finally(() => setAiLoading(false));
   }, [gifticonId]);
@@ -152,7 +161,7 @@ const TradeRegistPage: React.FC = () => {
     const priceOk = Number.isInteger(n) && n > 0;
 
     if (mode === 'edit') {
-      return priceOk;                 // 수정: 가격만 검증
+      return priceOk; // 수정: 가격만 검증
     }
     if (!title.trim()) return false;
     if (!imageUrl.trim()) return false;
@@ -187,7 +196,7 @@ const TradeRegistPage: React.FC = () => {
     if (!postId) return;
     try {
       setSubmitting(true);
-      await deletePost(Number(postId));                 // ← 실제 삭제 호출
+      await deletePost(Number(postId)); // ← 실제 삭제 호출
       nav('/wallet', { replace: true, state: { reload: true } }); // 돌아가며 목록 갱신 신호
     } catch (e: any) {
       alert(e?.message ?? '삭제 중 오류가 발생했습니다.');
@@ -370,26 +379,26 @@ const TradeRegistPage: React.FC = () => {
       {/* 하단 버튼 */}
       <div className="flex gap-6 justify-center mt-6">
         {mode === 'edit' ? (
-            <Button
-              variant="tertiary"
-              size="l"
-              className="w-[160px]"
-              onClick={() => setDeleteOpen(true)}        // ← 모달 열기
-              disabled={submitting}
-            >
-              삭제하기
-            </Button>
-          ) : (
-            <Button
-              variant="tertiary"
-              size="l"
-              className="w-[160px]"
-              onClick={() => nav(-1)}
-              disabled={submitting}
-            >
-              취소하기
-            </Button>
-          )}
+          <Button
+            variant="tertiary"
+            size="l"
+            className="w-[160px]"
+            onClick={() => setDeleteOpen(true)} // ← 모달 열기
+            disabled={submitting}
+          >
+            삭제하기
+          </Button>
+        ) : (
+          <Button
+            variant="tertiary"
+            size="l"
+            className="w-[160px]"
+            onClick={() => nav(-1)}
+            disabled={submitting}
+          >
+            취소하기
+          </Button>
+        )}
         <Button
           variant="primary"
           size="l"
@@ -405,12 +414,12 @@ const TradeRegistPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* 등록 확인 모달 */} 
+      {/* 등록 확인 모달 */}
       <TradePostModal
         open={modalOpen}
         title={mode === 'edit' ? '수정 확인' : '등록 확인'}
         onClose={() => setModalOpen(false)}
-        onConfirm={handleConfirm} 
+        onConfirm={handleConfirm}
       />
       {/* 삭제 확인 모달 (edit 전용) */}
       <TradePostModal
@@ -422,7 +431,6 @@ const TradeRegistPage: React.FC = () => {
         onClose={() => setDeleteOpen(false)}
         onConfirm={handleDelete}
       />
-
     </div>
   );
 };
