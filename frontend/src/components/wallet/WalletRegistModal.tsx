@@ -109,6 +109,7 @@ const WalletRegistModal: React.FC<Props> = ({ open, onOpenChange, onSuccess, ini
 
       // 2) 로컬 IndexedDB: 임시키 → orig:${gifticonId} 로 승격
       await promoteImageToGifticon(imageId, newId);
+      console.log('[IDB] promoted to', `orig:${newId}`);
 
       // 3) 종료/리프레시
       onOpenChange(false);

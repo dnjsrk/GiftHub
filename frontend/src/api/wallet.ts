@@ -19,6 +19,17 @@ type ApiResponse<T> = {
   data: T;
 };
 
+type ApiEnvelope<T> = {
+  status: 'OK' | 'CREATED' | 'ERROR' | string;
+  message: string;
+  data: T | null;
+};
+
+type UploadGifticonData = {
+  gifticon_id: number; // 서버가 이렇게 내려줌
+};
+
+
 type GifticonsData = {
   cursor: string | null; // 다음 페이지 커서
   items: MyGifticonsWire[];
@@ -81,13 +92,21 @@ export async function uploadGifticon(image: Blob): Promise<number> {
   const fd = new FormData();
   fd.append('file', image, 'gifticon.jpg');
 
-  const res = await spring.post<ApiResponse<{ gifticon_id: number }>>('/api/gifticons', fd);
-  if (res.data.status !== 'OK' && res.data.status !== 'CREATED') {
+  const res = await spring.post<ApiEnvelope<UploadGifticonData>>('/api/gifticons', fd);
+
+  // ✅ 정상일 때만 ok = true
+  const ok = res.data?.status === 'OK' || res.data?.status === 'CREATED';
+  if (!ok) {
     throw new Error(res.data?.message ?? '기프티콘 등록 실패');
   }
-  return res.data.data.gifticon_id;
-}
 
+  const payload = res.data?.data;
+  if (!payload || typeof payload.gifticon_id !== 'number') {
+    throw new Error(`서버 응답에 gifticon_id가 없습니다.\nbody=${JSON.stringify(res.data)}`);
+  }
+
+  return payload.gifticon_id;
+}
 
 // 개인 보관함 / 오승언 / 내 기프티콘 개수 조회 / GET요청
 // /api/gifticons/count

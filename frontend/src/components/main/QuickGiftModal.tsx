@@ -73,6 +73,8 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
       // prop으로 originalImageUrl가 들어오면 그걸 쓰고, 아니면 IndexedDB 조회
       if (!gift.originalImageUrl) {
         const url = await getOriginalObjectURLByGifticonId(gift.id);
+        console.log('[IDB] original url for', gift.id, '=>', url);
+
         if (!alive) return;
         setLocalOriginalUrl(url);
       } else {
