@@ -30,6 +30,9 @@ type ServerNotificationRaw = {
   recipient_user_id?: number | null; 
   recipientUserId?: number | null; 
 
+  menu_image_url?: string | null; // 메뉴 이미지
+  menuImageUrl?: string | null; // 메뉴 이미지
+
   role?: 'SELLER' | 'BUYER' | string; // 선택: 판매자/구매자 구분이 오면 사용
 };
 
@@ -51,6 +54,7 @@ export type ServerNotification = {
   price: number | null;        // 등록가
   offeredPrice: number | null; // 제안가
   recipientUserId: number | null; // 알림 대상자 아이디
+  menuImageUrl: string | null; // 메뉴 이미지
   role?: 'SELLER' | 'BUYER';
 };
 
@@ -77,6 +81,7 @@ function normalize(n: ServerNotificationRaw): ServerNotification {
   const offeredPrice = (n.offeredPrice ?? n.offered_price ?? null) as number | null;
 
   const recipientUserId = (n.recipientUserId ?? n.recipient_user_id ?? null) as number | null;
+  const menuImageUrl = (n.menuImageUrl ?? n.menu_image_url ?? null) as string | null;
 
   // 서버가 role을 주면 보존(없으면 undefined)
   const roleRaw = typeof n.role === 'string' ? up(n.role) : undefined;
@@ -93,6 +98,7 @@ function normalize(n: ServerNotificationRaw): ServerNotification {
     price,
     offeredPrice,
     recipientUserId,
+    menuImageUrl,
     role, // ★ 반드시 포함
   };
 }
@@ -110,6 +116,7 @@ export type Alert =
       // 추가: 식별용
       postId?: number | null;
       role?: 'SELLER' | 'BUYER';
+      imageUrl?: string | null;
     }
   | {
       kind: 'deal';
@@ -125,6 +132,7 @@ export type Alert =
       role?: 'SELLER' | 'BUYER';
       onAccept?: () => void;
       onReject?: () => void;
+      imageUrl?: string | null;
     }
   | {
       kind: 'status';
@@ -136,6 +144,7 @@ export type Alert =
       // 추가
       postId?: number | null;
       role?: 'SELLER' | 'BUYER';
+      imageUrl?: string | null;
     };
 
   function inferRoleByType(t: string): 'SELLER' | 'BUYER' | undefined {
@@ -166,6 +175,7 @@ export type Alert =
           postId: n.postId ?? null,
           forkId: n.forkId ?? null,
           role: 'SELLER', // 고정
+          imageUrl: n.menuImageUrl ?? null, 
           onAccept: n.forkId != null ? () => respondDeal(n.forkId!, 'accept') : undefined,
           onReject: n.forkId != null ? () => respondDeal(n.forkId!, 'reject') : undefined,
         };
@@ -180,7 +190,9 @@ export type Alert =
           isRead: n.isRead, 
           createdAt: n.createdAt, 
           postId: n.postId ?? null, 
-          role: 'BUYER' };
+          role: 'BUYER', 
+          imageUrl: n.menuImageUrl ?? null, 
+        };
 
       case 'FORK_REJECTED':
         // 구매자만 받음 → 항상 구매자 시점 문구
@@ -192,7 +204,9 @@ export type Alert =
           isRead: n.isRead, 
           createdAt: n.createdAt, 
           postId: n.postId ?? null, 
-          role: 'BUYER' };
+          role: 'BUYER', 
+          imageUrl: n.menuImageUrl ?? null, 
+      };
 
       case 'ORDER_COMPLETED':
         // 둘 다 받음 → role은 이후 AlertPage에서 resolveRoleByPost로 주입됨
@@ -204,7 +218,9 @@ export type Alert =
           isRead: n.isRead, 
           createdAt: n.createdAt, 
           postId: n.postId ?? null, 
-          role: role };
+          role: role, 
+          imageUrl: n.menuImageUrl ?? null
+        };
 
       case 'GIFTICON_EXPIRE_SOON': {
         const m = (n.title || '').match(/(\d+)\s*일/i);
@@ -218,8 +234,8 @@ export type Alert =
           createdAt: n.createdAt,
           postId: n.postId ?? null,
           role: undefined, 
+          imageUrl: n.menuImageUrl ?? null,
         };
-
       }
 
       default:

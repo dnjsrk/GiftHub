@@ -60,7 +60,7 @@ export async function fetchAIRecommend(
   gifticonId: number,
 ): Promise<AIRecommendyWire> {
   const res = await spring.get<ApiRes<AIRecommendyWire>>(
-    'api/menus/recommend-price',
+    '/api/menus/recommend-price',
     {
       params: { gifticonId },
     },

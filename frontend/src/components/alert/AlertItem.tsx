@@ -7,6 +7,9 @@ const fmt = (n: number) => new Intl.NumberFormat('ko-KR').format(n);
 
 const AlertItem: React.FC<{ alert: Alert; imageSrc?: string }> = ({ alert, imageSrc }) => {
   const [busy, setBusy] = useState<'accept' | 'reject' | null>(null);
+  const [imgSrc, setImgSrc] = useState<string | undefined>(
+    (alert as any).imageUrl ?? undefined    // ★ Alert 공통 필드 사용
+  );
   const dim = alert.isRead ? 'opacity-60' : '';
 
   let onAccept: (() => Promise<void>) | undefined;
@@ -35,9 +38,9 @@ const AlertItem: React.FC<{ alert: Alert; imageSrc?: string }> = ({ alert, image
   return (
     <section className={`flex flex-col w-full p-l gap-2 ${dim}`}>
       <div className="flex gap-2">
-        <div className="h-[70px] w-[70px] rounded-full bg-amber-500 flex items-center justify-center">
+        <div className="h-[70px] w-[70px] rounded-full flex items-center justify-center">
           <img
-            src={imageSrc}
+            src={imgSrc}
             alt="상품이미지"
             className="h-[54px] w-[54px] object-contain"
           />
