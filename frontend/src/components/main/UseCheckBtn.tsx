@@ -16,7 +16,7 @@ const UseCheckBtn: React.FC<Props> = ({
     >
       <div className="flex items-center">
         <img src={usedIcon} alt="" />
-        <span className="fs-md font-semibold">사용완료</span>
+        <span className="fs-md font-semibold">사용하기</span>
       </div>
     </button>
   );
