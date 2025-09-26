@@ -129,10 +129,22 @@ self.addEventListener("push", (event) => {
   let raw = {};
   try {
     raw = event?.data?.json?.() || {};
-  } catch (e) {}
+  } catch (e) {
+    console.warn("[SW] push: JSON parse failed:", e);
+  }
 
-  // 👇 핵심: data 래핑/비래핑 모두 대응
   const d = raw.data ?? raw;
+
+  //  디버그 로그
+  try {
+    console.log("[SW] RAW =", raw);                 // 서버가 보낸 원본 구조
+    console.log("[SW] D KEYS =", Object.keys(d));   // 실제 사용하는 객체의 키들
+    console.log("[SW] TYPES =", {                   // 타입/값 확인
+      type: typeof d.type, offerPrice: typeof d.offerPrice,
+      itemName: typeof d.itemName, url: typeof d.url,
+      _offerPriceValue: d.offerPrice,
+    });
+  } catch (e) {}
 
   const type = d.type || "PRICE_OFFER_IN";
 
