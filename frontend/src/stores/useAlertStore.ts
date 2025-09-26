@@ -1,4 +1,3 @@
-// src/stores/useNotificationStore.ts
 import { create } from 'zustand';
 import { fetchUnreadCount, markNotificationRead } from '@/api/alert';
 
@@ -17,7 +16,7 @@ export const useAlertStore = create<AlertState>((set, get) => ({
   _reqId: 0,
 
   setUnread: (n) => set({ unread: n }),
-
+  
   refresh: async (userId) => {
     if (!Number.isFinite(userId)) return; // 안전 가드
     const my = get()._reqId + 1;
@@ -30,7 +29,7 @@ export const useAlertStore = create<AlertState>((set, get) => ({
     if (!Number.isFinite(userId)) return false;
   
     // 낙관적 감소
-    set((s) => ({ unread: Math.max(0, s.unread - 1) }));
+    set(s => ({ unread: Math.max(0, s.unread - 1) }));
 
     try {
       await markNotificationRead(notificationId, userId);
@@ -38,20 +37,29 @@ export const useAlertStore = create<AlertState>((set, get) => ({
       // 2) 서버 지연 흡수용 재시도 (150ms, 300ms, 600ms)
       const my = get()._reqId + 1;
       set({ _reqId: my });
+      
       const delays = [150, 300, 600];
-      let last = get().unread;
-      for (let i = 0; i < delays.length; i++) {
-        await sleep(delays[i]);
+      let chosen = get().unread;  // 현재 낙관값을 기준선으로
+
+      for (const d of delays) {
+        await sleep(d);
         const n = await fetchUnreadCount(userId);
-        if (get()._reqId !== my) return true;          // 더 최신 요청이 있으면 중단
-        last = n;
-        // 목표는 "최소 1 줄어든 값" 확보 (낙관값과 동기화)
-        // 서버가 바로 맞춰주면 즉시 탈출
-        if (n <= get().unread) break;
+        if (get()._reqId !== my) return true; // 최신 요청 우선
+
+        // 서버 값이 현재보다 크면(뒤늦게 반영) 무시하고 계속 대기
+        if (n > get().unread) continue;
+
+        chosen = n;           // 서버 값이 같거나 더 작아졌으면 채택
+        break;              // 조기 종료
       }
-      if (get()._reqId === my) set({ unread: last });
-      return true;
-    } catch (e) {
+
+      // if (get()._reqId === my) set({ unread: last });
+      if (get()._reqId === my) {
+        set(s => ({ unread: Math.min(s.unread, chosen) }));
+      }
+
+      return true; 
+    } catch {
       // 실패시 롤백
       set(s => ({ unread: s.unread + 1 }));
       return false;

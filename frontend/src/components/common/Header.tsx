@@ -38,6 +38,10 @@ export default function Header({ className }: Props) {
   // 보관함에서 CirclePlus 클릭 시 모달 관련 로직
   const open = useOverlayStore((s) => s.openWalletRegist);
 
+    useEffect(() => {
+      console.log('[Header] useAlertStore.getState ===', useAlertStore.getState);
+    }, []);
+
   // 보관함에서 CirclePlus 클릭 시 모달 관련 로직 끝
 
   // 알림 뱃지

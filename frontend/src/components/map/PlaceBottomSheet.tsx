@@ -20,8 +20,6 @@ type Props = {
   dismissible?: boolean; // ← (옵션) 바깥 클릭/ESC로 닫기 허용
 };
 
-const CLOSE_DRAG_PX = 60; // 백드롭에서 닫히는 한계점
-
 const PlaceBottomSheet: React.FC<Props> = ({
   open,
   setOpen,
