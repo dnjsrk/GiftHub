@@ -259,9 +259,9 @@ const WalletMainPage = () => {
   return (
     <section className="p-2 px-8">
       {/* 상단 상태 요약 */}
-      <p className="body-1 text-2 mb-4 bg-[var(--green-50)] text-[var(--primary)] radius-m px-4 py-2 text-center">
+      <p className="body-1 text-2 mb-4 bg-[var(--green-50)] text-[var(--primary)] radius-m px-4 py-2 text-center truncate">
         사용 가능한 기프티콘{' '}
-        <span className="text-[var(--primary)] fw-bold text-lg">{canUse}</span>
+        <span className="text-[var(--primary)] fw-bold text-lg truncate">{canUse}</span>
         개
       </p>
 

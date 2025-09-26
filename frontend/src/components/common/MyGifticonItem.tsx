@@ -52,10 +52,11 @@ const MyGifticonItem = ({
         display: 'grid',
         gridTemplateRows: 'auto auto 1fr auto', // 이미지 / 브랜드 / (제목+부가) / 버튼
         rowGap: '0.5rem',
-        minHeight: '230px', // 너무 작아지는 것 방지 (원하면 조절)
+        // minHeight: '230px', // 너무 작아지는 것 방지 (원하면 조절)
       }}
     >
-    <div className="relative">
+    <div className="relative w-full">
+    {/* <div className="relative w-full overflow-hidden radius-s" style={{ aspectRatio: '16 / 9' }}> */}
     {/* <div className="flex flex-col items-start p-s gap-s bg-3 radius-s w-full relative min-h-[230px]"> */}
       {/* 이미지 */}
       <img
@@ -70,21 +71,21 @@ const MyGifticonItem = ({
       )}
       </div>
       {/* 브랜드명 */}
-      <div className="label-s text-1">{brand}</div>
+      <div className="label-s text-1 truncate">{brand}</div>
 
       {/* 상품명 */}
       <div className="label-m text-1 fw-700 w-full truncate">{title}</div>
 
       {/* 유효기간 / 제안가 */}
       {offer_price !== undefined ? (
-        <div className="label-s text-1">
+        <div className="label-s text-1  truncate">
           제안가{' '}
           <span className="ml-1 text-green-600">
             {offer_price.toLocaleString()}원
           </span>
         </div>
       ) : (
-        <div className="label-s text-1">
+        <div className="label-s text-1  truncate">
           유효기간{' '}
           <span className="ml-1 text-3 fs-xs">{formatDate(expires_at)}</span>
         </div>
@@ -95,7 +96,7 @@ const MyGifticonItem = ({
           <Button
           variant="primary"
           size="s"
-          className="w-[150px] font-light"
+          className="w-full font-light"
           onClick={onClick}
           >
             {actionType ? buttonLabelMap[actionType] : '상세보기'}
