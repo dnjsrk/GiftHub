@@ -171,15 +171,15 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
         <div className="px-l py-l flex flex-col gap-m">
           {isAmount && (
             <>
-              <div className="body-1 text-2">
-                잔액: <span className="fw-700">{KRW(currentRemain!)}원</span>
+              <div className="body-1 text-2 text-center">
+                잔액: <span className="fw-600"> {KRW(currentRemain!)}원</span>
               </div>
 
-              <div className="flex items-center gap-s">
+              <div className="flex items-center gap-4 py-4">
                 <input
                   type="tel"
                   inputMode="numeric"
-                  className="flex-1 radius-s border border-[var(--divider-2)] px-m py-s body-2"
+                  className="flex-1 radius-m border border-[var(--divider-2)] p-1 body-2"
                   placeholder="사용 금액"
                   value={amountText}
                   onChange={(e) => {
@@ -193,20 +193,21 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                   }}
                 />
                 <Button
-                  variant="tertiary"
-                  size="s"
+                  variant="primary"
+                  size="m"
+                  className=""
                   onClick={() => setAmountText('')}
                 >
                   초기화
                 </Button>
               </div>
 
-              <div className="grid grid-cols-4 gap-s">
+              <div className="grid grid-cols-4 gap-2">
                 {[1000, 3000, 5000, 10000].map((v) => (
                   <button
                     key={v}
                     type="button"
-                    className="label-s text-2 radius-s border border-[var(--divider-2)] py-s"
+                    className="label-s text-2 radius-m border border-[var(--divider-2)] p-1"
                     onClick={() => {
                       const next = parseIntAmount(amountText) + v;
                       setAmountText(KRW(next));
@@ -226,6 +227,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
             {isAmount ? (
               <>
                 <Button
+                  variant="tertiary"
                   size="l"
                   className="w-[280px]"
                   onClick={submitPartialUse}
