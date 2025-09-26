@@ -65,6 +65,7 @@ export async function fetchAIRecommend(
       params: { gifticonId },
     },
   );
+
   if (res.data.status !== 'OK') throw new Error(res.data.message);
   return res.data.data;
 }
