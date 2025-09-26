@@ -8,7 +8,7 @@ const WalletStatus: React.FC<Props> = ({ children, selected, onClick }) => {
       type="button"
       onClick={onClick}
       aria-pressed={!!selected}
-      className="cursor-pointer w-[120px]"
+      className="cursor-pointer w-[120px] truncate"
     >
       <div
         className={[

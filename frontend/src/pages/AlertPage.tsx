@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AlertItem from '@/components/alert/AlertItem';
-import { fetchNotifications, markNotificationRead, fetchUnreadCount, type Alert } from '@/api/alert';
+import { fetchNotifications, type Alert } from '@/api/alert';
 import { useUserStore } from '@/stores/useUserStore';
 import { useAlertStore } from '@/stores/useAlertStore';
 import PleaseLogin from '@/components/auth/PleaseLogin';
 import { isLoggedIn } from '@/lib/auth';
-
+import type { AlertState } from '@/stores/useAlertStore';
 
 const AlertPage = () => {
   const loggedIn = isLoggedIn();
@@ -15,14 +15,18 @@ const AlertPage = () => {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const unread = useAlertStore(s => s.unread);
-  const refreshUnread = useAlertStore(s => s.refresh);
-  const markReadAndDec = useAlertStore(s => s.markReadAndDec);
+const unread = useAlertStore((s: AlertState) => s.unread);
+const refreshUnread = useAlertStore((s: AlertState) => s.refresh);
+  const markReadAndDec = useAlertStore((s: AlertState) => s.markReadAndDec);
   // 로컬 읽음/중복가드
   const [readLocal, setReadLocal] = useState<Set<number>>(new Set());
   const readInflightRef = useRef<Set<number>>(new Set());
 
   const ensureMe = useUserStore(s => s.ensureMe);
+
+  useEffect(() => {
+    console.log('[AlertPage] useAlertStore.getState ===', useAlertStore.getState);
+  }, []);
 
   const load = async (first = false) => {
     if (loading) return;
@@ -71,25 +75,38 @@ const AlertPage = () => {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
+  useEffect(() => {
+    (window as any).__dec = () => useAlertStore.setState(s => ({ unread: Math.max(0, s.unread - 1) }));
+  }, []);
+  
   const onItemClick = async (a: Alert) => {
   // 이미 읽음이거나(in UI), 로컬로 처리했거나, in-flight면 무시
-  if (a.isRead || readLocal.has(a.id) || readInflightRef.current.has(a.id)) return;
 
-  readInflightRef.current.add(a.id);
+    console.log('[click] item', a.id, 'isRead?', a.isRead, 'local?', readLocal.has(a.id), 'inflight?', readInflightRef.current.has(a.id));
+    if (a.isRead || readLocal.has(a.id) || readInflightRef.current.has(a.id)) {
+      console.log('[click] blocked by guard');
+      return;
+    }
+    console.log('[click] proceed, call markReadAndDec');
+
+    readInflightRef.current.add(a.id);
 
     setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: true } as Alert : it));
-    setReadLocal(prev => {
-      const s = new Set(prev);
-      s.add(a.id);
-      return s;
-    });
-    
+    // setReadLocal(prev => {
+    //   const s = new Set(prev);
+    //   s.add(a.id);
+    //   return s;
+    // });
+    setReadLocal(prev => new Set(prev).add(a.id));
+
     try {
       const me = await ensureMe();
       const ok = await markReadAndDec(a.id, me.user_id);
       if (ok) {
-        await load(true);
+        await Promise.all([
+          load(true),                 // 목록 재로드
+          refreshUnread(me.user_id),  // 배지 서버값 동기화
+        ]);
       }
     } catch {
       setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: false } as Alert : it));
@@ -154,12 +171,6 @@ const AlertPage = () => {
       </div>
 
       {err && <div className="text-red-500">{err}</div>}
-
-      {/* {items.map((a) => (
-        <div key={a.id} onClick={() => onItemClick(a)}>
-          <AlertItem alert={wrapWithReload(a)} />
-        </div>
-      ))} */}
       {items.map((a) => {
         const read = a.isRead === true || readLocal.has(a.id);
 

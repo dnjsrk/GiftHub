@@ -47,15 +47,30 @@ export async function obtainFcmToken(): Promise<string | null> {
     return null;
   }
 
+  // (1) 권한
+  if (Notification.permission !== 'granted') {
+    const perm = await Notification.requestPermission();
+    console.log('[FCM] permission after request =', perm);
+    if (perm !== 'granted') return null;
+  }
+
+  // (2) VAPID 키 점검
+  const vapid = import.meta.env.VITE_FB_VAPID_PUBLIC_KEY;
+  if (!vapid || typeof vapid !== 'string' || vapid.length < 20) {
+    console.error('[FCM] VAPID key seems invalid:', vapid);
+    return null;
+  }
+  
   try {
+    // (3) 등록된 SW 보장
     console.log("[FCM] waiting for serviceWorker.ready…");
     const swReg = await navigator.serviceWorker.ready;
     console.log("[FCM] serviceWorker.ready:", swReg.active?.scriptURL);
+    console.log("[FCM] controller:", navigator.serviceWorker.controller);
 
-    console.log("[FCM] vapidKey =", import.meta.env.VITE_FB_VAPID_PUBLIC_KEY);
-
+    // (4) 토큰 발급
     const token = await getToken(msg, {
-      vapidKey: import.meta.env.VITE_FB_VAPID_PUBLIC_KEY,
+      vapidKey: vapid,
       serviceWorkerRegistration: swReg,
     });
 
@@ -65,6 +80,25 @@ export async function obtainFcmToken(): Promise<string | null> {
     console.error("[FCM] getToken error:", e?.name, e?.message || e);
     return null;
   }
+
+  // try {
+  //   console.log("[FCM] waiting for serviceWorker.ready…");
+  //   const swReg = await navigator.serviceWorker.ready;
+  //   console.log("[FCM] serviceWorker.ready:", swReg.active?.scriptURL);
+
+  //   console.log("[FCM] vapidKey =", import.meta.env.VITE_FB_VAPID_PUBLIC_KEY);
+
+  //   const token = await getToken(msg, {
+  //     vapidKey: import.meta.env.VITE_FB_VAPID_PUBLIC_KEY,
+  //     serviceWorkerRegistration: swReg,
+  //   });
+
+  //   console.log("[FCM] getToken result:", token);
+  //   return token ?? null;
+  // } catch (e: any) {
+  //   console.error("[FCM] getToken error:", e?.name, e?.message || e);
+  //   return null;
+  // }
 }
 
 export async function issueFcmToken(): Promise<string | null> {

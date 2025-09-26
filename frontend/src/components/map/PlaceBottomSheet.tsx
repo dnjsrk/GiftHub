@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigation, Phone } from 'lucide-react';
 import GifticonHorizontalList, {
   type Gifticon,
@@ -19,8 +19,6 @@ type Props = {
   onGifticonClick?: (g: Gifticon) => void;
   dismissible?: boolean; // ← (옵션) 바깥 클릭/ESC로 닫기 허용
 };
-
-const CLOSE_DRAG_PX = 60; // 백드롭에서 닫히는 한계점
 
 const PlaceBottomSheet: React.FC<Props> = ({
   open,
