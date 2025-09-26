@@ -101,6 +101,9 @@ function bodyOf(type, d) {
 
 // ====== FCM 백그라운드 푸시 수신 ======
 self.addEventListener("push", (event) => {
+  
+  console.log("event 수신", event);
+
   let raw = {};
   try {
     raw = event?.data?.json?.() || {};
@@ -126,7 +129,7 @@ self.addEventListener("push", (event) => {
 // ====== 알림 클릭 시 라우팅 ======
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || "/alerts";
+  const targetUrl = event.notification?.data?.url || "/alert";
 
   event.waitUntil(
     (async () => {
