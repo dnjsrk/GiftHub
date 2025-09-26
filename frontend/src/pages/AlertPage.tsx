@@ -6,7 +6,6 @@ import { useAlertStore } from '@/stores/useAlertStore';
 import PleaseLogin from '@/components/auth/PleaseLogin';
 import { isLoggedIn } from '@/lib/auth';
 
-
 const AlertPage = () => {
   const loggedIn = isLoggedIn();
   const [items, setItems] = useState<Alert[]>([]);
@@ -23,6 +22,10 @@ const AlertPage = () => {
   const readInflightRef = useRef<Set<number>>(new Set());
 
   const ensureMe = useUserStore(s => s.ensureMe);
+
+  useEffect(() => {
+    console.log('[AlertPage] useAlertStore.getState ===', useAlertStore.getState);
+  }, []);
 
   const load = async (first = false) => {
     if (loading) return;
@@ -76,15 +79,16 @@ const AlertPage = () => {
   // 이미 읽음이거나(in UI), 로컬로 처리했거나, in-flight면 무시
   if (a.isRead || readLocal.has(a.id) || readInflightRef.current.has(a.id)) return;
 
-  readInflightRef.current.add(a.id);
+    readInflightRef.current.add(a.id);
 
     setItems(prev => prev.map(it => it.id === a.id ? { ...it, isRead: true } as Alert : it));
-    setReadLocal(prev => {
-      const s = new Set(prev);
-      s.add(a.id);
-      return s;
-    });
-    
+    // setReadLocal(prev => {
+    //   const s = new Set(prev);
+    //   s.add(a.id);
+    //   return s;
+    // });
+    setReadLocal(prev => new Set(prev).add(a.id));
+
     try {
       const me = await ensureMe();
       const ok = await markReadAndDec(a.id, me.user_id);
