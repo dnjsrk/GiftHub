@@ -4,7 +4,7 @@ import { useOverlayStore } from '@/stores/useOverlayStore';
 import { useAlertStore } from '@/stores/useAlertStore';
 import { useEffect } from 'react';
 import { useUserStore } from '@/stores/useUserStore';
-
+import type { AlertState } from '@/stores/useAlertStore';
 
 const TITLES: Record<string, string> = {
   '/': '내 지갑',
@@ -21,8 +21,8 @@ type Props = React.HTMLAttributes<HTMLElement>;
 export default function Header({ className }: Props) {
   const nav = useNavigate();
   const { pathname } = useLocation();
-  const unread = useAlertStore(s => s.unread);
-  const refreshUnread = useAlertStore(s => s.refresh);
+  const unread = useAlertStore((s: AlertState) => s.unread);
+  const refreshUnread = useAlertStore((s: AlertState) => s.refresh);
 
   const ensureMe = useUserStore(s => s.ensureMe);
 
@@ -62,7 +62,7 @@ export default function Header({ className }: Props) {
         // 무시(비로그인 등)
       }
     })();
-  }, [isQuick, ensureMe, refreshUnread]);
+  }, [isQuick]);
 
   return (
     <header
@@ -92,7 +92,7 @@ export default function Header({ className }: Props) {
       )}
 
       {/* 중앙 (동적으로 변경된 제목) */}
-      <div className="text-m font-semibold text-zinc-700">{title}</div>
+      <div className="text-m font-semibold text-zinc-700 truncate">{title}</div>
 
       {/* 오른쪽 */}
       {isWallet ? (
