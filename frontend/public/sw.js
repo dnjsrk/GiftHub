@@ -100,15 +100,40 @@ function bodyOf(type, d) {
 }
 
 // ====== FCM 백그라운드 푸시 수신 ======
-self.addEventListener("push", (event) => {
+// self.addEventListener("push", (event) => {
   
-  console.log("event 수신", event);
+//   console.log("event 수신", event);
 
+//   let raw = {};
+//   try {
+//     raw = event?.data?.json?.() || {};
+//   } catch (e) {}
+//   const d = raw.data || {};
+//   const type = d.type || "PRICE_OFFER_IN";
+
+//   const title = TITLE[type] || "알림";
+//   const body = bodyOf(type, d);
+
+//   const options = {
+//     body,
+//     icon: "/icon-192.png",
+//     badge: "/icon-192.png",
+//     data: d, // 클릭 시 열 URL 포함 가능
+//     tag: `${type}:${d.orderId || d.postId || ""}`,
+//     renotify: true,
+//   };
+
+//   event.waitUntil(self.registration.showNotification(title, options));
+// });
+self.addEventListener("push", (event) => {
   let raw = {};
   try {
     raw = event?.data?.json?.() || {};
   } catch (e) {}
-  const d = raw.data || {};
+
+  // 👇 핵심: data 래핑/비래핑 모두 대응
+  const d = raw.data ?? raw;
+
   const type = d.type || "PRICE_OFFER_IN";
 
   const title = TITLE[type] || "알림";
@@ -118,7 +143,7 @@ self.addEventListener("push", (event) => {
     body,
     icon: "/icon-192.png",
     badge: "/icon-192.png",
-    data: d, // 클릭 시 열 URL 포함 가능
+    data: d,
     tag: `${type}:${d.orderId || d.postId || ""}`,
     renotify: true,
   };

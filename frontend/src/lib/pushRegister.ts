@@ -4,19 +4,11 @@ import { loadToken } from "@/lib/token";
 const API_BASE = import.meta.env.VITE_SERVER_BASE_URL ?? '';
 const KEY = "fcm_token";
 
-// function authHeaders(extra?: Record<string, string>) {
-//   const jwt = loadToken();  
-//   return {
-//     ...(extra || {}),
-//     ...(jwt ? { Authorization: jwt } : {}),  
-//   };
-// }
-
 function authHeaders(extra?: Record<string, string>) {
-  const jwt = loadToken();
+  const jwt = loadToken();  
   return {
     ...(extra || {}),
-    ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
+    ...(jwt ? { Authorization: jwt } : {}),  
   };
 }
 
