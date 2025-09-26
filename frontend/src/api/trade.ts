@@ -156,35 +156,47 @@ export async function fetchPostsByBrand(
   };
 }
 
-// Trade/추천순 — GET /api/recommendations?{brandId}&limit=10
+type RecommendationItemRes = {
+  post_id: number;
+  menu_id: number;
+  menu_name: string;
+  menu_description: string;
+  brand_name: string;
+  image_url: string;
+  original_price: number;
+  actual_price: number;
+  discount_rate: number;
+  expires_at: string;
+  seller_name: string;
+};
+
+// Trade/추천순 — GET /api/recommendations?brandId=1&limit=10
 export async function fetchRecommendationsByBrand(
   brandId: number,
-  limit = 20,
+  limit = 10,
 ): Promise<{ items: PostListItem[] }> {
-  const res = await spring.get<ApiRes<PostListRes<PostBrandListItemRes>>>(
-    `/api/recommendations/${brandId}`,
-    { params: { limit } },
-  );
+  const res = await spring.get<
+    ApiRes<{ cursor: string | null; items: RecommendationItemRes[] }>
+  >(`/api/recommendations`, { params: { brandId, limit } });
   if (res.data.status === 'ERROR') {
     throw new Error(res.data.message || '추천순 조회 실패');
   }
 
-  const { items: _items, item: _item } = res.data.data ?? {};
-  const items = (_items ?? _item ?? []) as PostBrandListItemRes[];
+  const items = res.data.data?.items ?? [];
 
   return {
-    items: items.map(
-      (it): PostListItem => ({
+    items: items.map((it): PostListItem => {
+      return {
         postId: it.post_id,
-        menuImageUrl: it.menu_image_url,
+        menuImageUrl: it.image_url,
         menuName: it.menu_name,
         brandName: it.brand_name,
-        menuPrice: it.menu_price,
-        postPrice: it.post_price,
-        sellerUserId: it.seller_user_id,
+        menuPrice: it.original_price,
+        postPrice: it.actual_price,
+        sellerUserId: 0,
         expiresAt: it.expires_at,
-      }),
-    ),
+      };
+    }),
   };
 }
 

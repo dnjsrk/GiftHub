@@ -93,9 +93,11 @@ function TradeGifticonItem({
 }
 
 /* ---------- utils ---------- */
-function formatWon(n: number) {
+function formatWon(n?: number) {
+  if (typeof n !== 'number' || isNaN(n)) return '-';
   return `${n.toLocaleString()}원`;
 }
+
 function formatDate(s: string) {
   const d = new Date(s);
   if (!isNaN(d.getTime())) {
