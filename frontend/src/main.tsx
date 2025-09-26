@@ -5,8 +5,11 @@ import App from './App.tsx';
 import { BrowserRouter } from 'react-router-dom';
 
 // ==== Firebase ====
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps /* ✅ 추가 */ } from 'firebase/app'; // ✅
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
+
+// ✅ 서버 등록 함수 임포트 (이미 있다면 위치만 맞추면 됨)
+import { registerFcmToken } from '@/lib/pushRegister'; // ✅ 추가
 
 // ===== env 변수 읽기 =====
 const firebaseConfig = {
@@ -21,10 +24,17 @@ const firebaseConfig = {
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_FB_VAPID_PUBLIC_KEY;
 
-const app = initializeApp(firebaseConfig);
+// 이중 초기화 방지: 이미 앱 있으면 재사용
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig); 
 
 async function setupFCMWithSW() {
   if (!('serviceWorker' in navigator) || !('Notification' in window)) return null;
+
+  // VAPID 키 최소 검증 (없거나 짧으면 중단)
+  if (!VAPID_PUBLIC_KEY || typeof VAPID_PUBLIC_KEY !== 'string' || VAPID_PUBLIC_KEY.length < 20) { 
+    console.error('[FCM] Invalid VAPID key. Check VITE_FB_VAPID_PUBLIC_KEY');  
+    return null;
+  }
 
   // 알림 권한 요청
   const permission = await Notification.requestPermission();
@@ -33,18 +43,20 @@ async function setupFCMWithSW() {
   // 하나의 서비스워커(sw.js)만 사용
   const reg = await navigator.serviceWorker.register('/sw.js');
 
+  // SW 활성 보장 후 진행(안정성↑)
+  const swReady = await navigator.serviceWorker.ready;                 // 추가
   const messaging = getMessaging(app);
 
   // 반드시 serviceWorkerRegistration 전달
   const token = await getToken(messaging, {
     vapidKey: VAPID_PUBLIC_KEY,
-    serviceWorkerRegistration: reg,
+    serviceWorkerRegistration: swReady, // reg 대신 ready 사용 (이미 active 보장)
   });
 
   if (token) {
     console.log('[FCM] token:', token);
-    // TODO: 서버에 토큰 전송 필요 시 호출
-    // await registerFcmToken(token);
+    // 서버에 즉시 등록 (이 줄이 핵심!)
+    await registerFcmToken(token);
   }
 
   // 포그라운드 메시지 수신
