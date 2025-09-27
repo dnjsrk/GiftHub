@@ -1,5 +1,5 @@
 // ===== 버전 태깅(업데이트 강제 반영용) =====
-const SW_VERSION = "v3";
+const SW_VERSION = "v5"; // ← 새 버전으로 변경
 
 // ===== 설치 / 활성화 =====
 self.addEventListener("install", () => self.skipWaiting());
@@ -77,168 +77,193 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// ====== 타입별 제목/본문 템플릿 ======
-const TITLE = {
-  EXPIRE_7D: "유효기간 D-7",
-  EXPIRE_1D: "유효기간 D-1",
-  PRICE_OFFER_IN: "가격 제안 도착",
-  PRICE_OFFER_ACCEPTED: "제안이 수락됐어요",
-  PRICE_OFFER_REJECTED: "제안이 거절됐어요",
-  SALE_COMPLETED_SELLER: "판매 완료",
+// ====== 백엔드 NotificationType에 맞춘 타입별 제목/본문 템플릿 ======
+const NOTIFICATION_CONFIG = {
+  fork_created: {
+    title: "새로운 찔러보기",
+    getBody: (data) => `새로운 가격 제안이 도착했습니다.`,
+    getUrl: (data) => data.post_id ? `/posts/${data.post_id}` : "/alert"
+  },
+  fork_accepted: {
+    title: "찔러보기 수락",
+    getBody: (data) => `찔러보기 제안이 수락되었습니다!`,
+    getUrl: (data) => "/orders"
+  },
+  fork_rejected: {
+    title: "찔러보기 거절",
+    getBody: (data) => `찔러보기 제안이 거절되었습니다.`,
+    getUrl: (data) => "/orders"
+  },
+  gifticon_expire_soon: {
+    title: "기프티콘 만료 임박",
+    getBody: (data) => `기프티콘 사용기한이 임박했습니다.`,
+    getUrl: (data) => data.gifticon_id ? `/gifticons/${data.gifticon_id}` : "/wallet"
+  },
+  order_completed: {
+    title: "거래 완료",
+    getBody: (data) => `거래가 성공적으로 완료되었습니다.`,
+    getUrl: (data) => data.post_id ? `/posts/${data.post_id}` : "/orders"
+  },
+  default: {
+    title: "새 알림",
+    getBody: (data) => "새로운 알림이 도착했습니다.",
+    getUrl: (data) => "/alert"
+  }
 };
 
-function bodyOf(type, d) {
+// ====== Push 이벤트 처리 (콘솔 + 서비스 템플릿 하이브리드) ======
+self.addEventListener("push", (event) => {
+  let rawData = {};
+  
+  try {
+    rawData = event?.data?.json?.() || {};
+  } catch (e) {
+    console.warn("[SW] Push event JSON parse failed:", e);
+  }
+
+  const notif = rawData.notification ?? {};
+  const fcmData = rawData.data || rawData;
+
+  // 우선순위: 콘솔(notification) → 백엔드 data → 서비스 템플릿
+  const notificationType = fcmData.type || "default";
+  const config = NOTIFICATION_CONFIG[notificationType] || NOTIFICATION_CONFIG.default;
+
+  const title = notif.title || fcmData.title || config.title;
+  const body = notif.body || fcmData.body || config.getBody(fcmData);
+  const targetUrl =
+    fcmData.url ||
+    rawData.fcmOptions?.link ||
+    rawData.fcm_options?.link ||
+    notif.click_action ||
+    config.getUrl(fcmData);
+
+  const notificationOptions = {
+    body,
+    icon: notif.icon || "/icon-192.png",
+    badge: "/icon-192.png",
+    image: notif.image,
+    data: {
+      ...fcmData,
+      url: targetUrl,
+      __fcm: { notif, fcmOptions: rawData.fcmOptions || rawData.fcm_options || null },
+      timestamp: Date.now()
+    },
+    tag: `${notificationType}:${fcmData.post_id || fcmData.fork_id || fcmData.gifticon_id || "unknown"}`,
+    renotify: true,
+    requireInteraction: false,
+    actions: getNotificationActions(notificationType, fcmData)
+  };
+
+  event.waitUntil(self.registration.showNotification(title, notificationOptions));
+});
+
+// ====== 알림 타입별 액션 버튼 정의 ======
+function getNotificationActions(type, data) {
   switch (type) {
-    case "EXPIRE_7D": return `${d.itemName ?? ""} 사용기한이 7일 남았어요.`;
-    case "EXPIRE_1D": return `${d.itemName ?? ""} 내일 만료돼요.`;
-    case "PRICE_OFFER_IN": return `새 제안가 ${d.offerPrice ?? ""}원이 도착했어요.`;
-    case "PRICE_OFFER_ACCEPTED": return `${d.itemName ?? ""} 제안(${d.offerPrice ?? ""}원)이 수락됐어요.`;
-    case "PRICE_OFFER_REJECTED": return `${d.itemName ?? ""} 제안이 거절됐어요.`;
-    case "SALE_COMPLETED_SELLER": return `${d.itemName ?? ""} 판매가 완료됐어요.`;
-    default: return "알림이 도착했어요.";
+    case "fork_created":
+      return [
+        { action: "view", title: "자세히 보기" },
+        { action: "dismiss", title: "나중에" }
+      ];
+    case "fork_accepted":
+    case "fork_rejected":
+      return [{ action: "view", title: "확인하기" }];
+    case "gifticon_expire_soon":
+      return [
+        { action: "view", title: "기프티콘 보기" },
+        { action: "dismiss", title: "나중에" }
+      ];
+    case "order_completed":
+      return [{ action: "view", title: "주문 확인" }];
+    default:
+      return [{ action: "view", title: "확인" }];
   }
 }
 
-// ====== FCM 백그라운드 푸시 수신 ======
-// self.addEventListener("push", (event) => {
-  
-//   console.log("event 수신", event);
-
-//   let raw = {};
-//   try {
-//     raw = event?.data?.json?.() || {};
-//   } catch (e) {}
-//   const d = raw.data || {};
-//   const type = d.type || "PRICE_OFFER_IN";
-
-//   const title = TITLE[type] || "알림";
-//   const body = bodyOf(type, d);
-
-//   const options = {
-//     body,
-//     icon: "/icon-192.png",
-//     badge: "/icon-192.png",
-//     data: d, // 클릭 시 열 URL 포함 가능
-//     tag: `${type}:${d.orderId || d.postId || ""}`,
-//     renotify: true,
-//   };
-
-//   event.waitUntil(self.registration.showNotification(title, options));
-// });
-self.addEventListener("push", (event) => {
-  let raw = {};
-  try {
-    raw = event?.data?.json?.() || {};
-  } catch (e) {
-    console.warn("[SW] push: JSON parse failed:", e);
-  }
-
-  const d = raw.data ?? raw;
-
-  //  디버그 로그
-  try {
-    console.log("[SW] RAW =", raw);                 // 서버가 보낸 원본 구조
-    console.log("[SW] D KEYS =", Object.keys(d));   // 실제 사용하는 객체의 키들
-    console.log("[SW] TYPES =", {                   // 타입/값 확인
-      type: typeof d.type, offerPrice: typeof d.offerPrice,
-      itemName: typeof d.itemName, url: typeof d.url,
-      _offerPriceValue: d.offerPrice,
-    });
-  } catch (e) {}
-
-  const type = d.type || "PRICE_OFFER_IN";
-
-  const title = TITLE[type] || "알림";
-  const body = bodyOf(type, d);
-
-  const options = {
-    body,
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
-    data: d,
-    tag: `${type}:${d.orderId || d.postId || ""}`,
-    renotify: true,
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
-});
-
-// ====== 알림 클릭 시 라우팅 ======
+// ====== 알림 클릭 이벤트 처리 ======
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const targetUrl = event.notification?.data?.url || "/alert";
-
-  event.waitUntil(
-    (async () => {
-      const allClients = await clients.matchAll({ type: "window", includeUncontrolled: true });
-      const hit = allClients.find((c) => c.url.includes(self.location.origin));
-      if (hit) {
-        await hit.focus();
-        hit.postMessage({ type: "NAVIGATE", url: targetUrl }); // SPA 라우팅 갱신용
-        return;
-      }
-      await clients.openWindow(targetUrl);
-    })()
-  );
+  const notification = event.notification;
+  const data = notification.data || {};
+  const action = event.action;
+  
+  notification.close();
+  
+  if (action === "dismiss") return;
+  
+  const targetUrl =
+    data.url ||
+    data.__fcm?.fcmOptions?.link ||
+    data.__fcm?.notif?.click_action ||
+    "/alert";
+  
+  event.waitUntil(handleNotificationClick(targetUrl, data));
 });
 
-// // public/sw.js
-// self.addEventListener('install', () => self.skipWaiting());
-// self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+// ====== 알림 클릭 시 페이지 네비게이션 처리 ======
+async function handleNotificationClick(targetUrl, notificationData) {
+  try {
+    const allClients = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    const matchingClient = allClients.find(client => 
+      client.url && new URL(client.url).origin === self.location.origin
+    );
+    
+    if (matchingClient) {
+      await matchingClient.focus();
+      matchingClient.postMessage({
+        type: "NOTIFICATION_CLICK",
+        url: targetUrl,
+        data: notificationData
+      });
+    } else {
+      await clients.openWindow(targetUrl);
+    }
+  } catch (error) {
+    console.error("[SW] Navigation failed:", error);
+    try {
+      await clients.openWindow(targetUrl);
+    } catch (fallbackError) {
+      console.error("[SW] Fallback navigation failed:", fallbackError);
+    }
+  }
+}
 
-// self.addEventListener('fetch', (event) => {
-//   const url = new URL(event.request.url);
+// ====== 알림 닫기 이벤트 처리 ======
+self.addEventListener("notificationclose", (event) => {
+  const data = event.notification.data || {};
+  console.log("[SW] Notification closed:", {
+    tag: event.notification.tag,
+    data
+  });
+});
 
-//   // 1) Web Share Target 수신
-//   if (url.pathname === '/share-target' && event.request.method === 'POST') {
-//     event.respondWith((async () => {
-//       const form = await event.request.formData();
+// ====== 메시지 이벤트 처리 (웹앱과의 통신) ======
+self.addEventListener("message", (event) => {
+  const { type, data } = event.data || {};
+  switch (type) {
+    case "SKIP_WAITING":
+      self.skipWaiting();
+      break;
+    case "GET_VERSION":
+      event.ports[0]?.postMessage({ version: SW_VERSION });
+      break;
+    case "CLEAR_NOTIFICATIONS":
+      if (data?.tag) {
+        self.registration.getNotifications({ tag: data.tag })
+          .then(notifications => notifications.forEach(n => n.close()));
+      }
+      break;
+    default:
+      console.log("[SW] Received message:", event.data);
+  }
+});
 
-//       // 파일 찾기: 'image'가 아닐 수도 있으므로 첫 번째 File을 스캔
-//       let imageFile = form.get('image');
-//       if (!(imageFile instanceof File)) {
-//         for (const [, val] of form.entries()) {
-//           if (val instanceof File) { imageFile = val; break; }
-//         }
-//       }
+// ====== 에러 처리 ======
+self.addEventListener("error", (event) => {
+  console.error("[SW] Service Worker error:", event.error);
+});
+self.addEventListener("unhandledrejection", (event) => {
+  console.error("[SW] Unhandled promise rejection:", event.reason);
+  event.preventDefault();
+});
 
-//       // 텍스트 합치기 (Android는 url이 text에 들어오는 경우 多)
-//       const title = (form.get('title') || '').toString();
-//       const text  = (form.get('text')  || '').toString();
-//       const link  = (form.get('url')   || '').toString();
-//       const mergedText = [title, text, link].filter(Boolean).join('\n');
-
-//       // 이미지 캐시에 임시 보관
-//       let imageId = '';
-//       if (imageFile instanceof File) {
-//         imageId = `${Date.now()}_${Math.random().toString(16).slice(2)}`;
-//         const cache = await caches.open('shared-media-v1');
-//         await cache.put(`/__shared__/image/${imageId}`, new Response(imageFile, {
-//           headers: { 'content-type': imageFile.type || 'application/octet-stream' },
-//         }));
-//       }
-
-//       // /wallet로 리다이렉트(절대 URL)
-//       const qs = new URLSearchParams({
-//         open: 'regist',
-//         imageId,
-//         title,
-//         text: mergedText,
-//       }).toString();
-
-//       const target = new URL(`/wallet?${qs}`, self.location.origin).toString();
-//       return Response.redirect(target, 303);
-//     })());
-//     return;
-//   }
-
-//   // 2) 캐시에 넣어둔 공유 이미지 서빙
-//   if (event.request.method === 'GET' && url.pathname.startsWith('/__shared__/image/')) {
-//     event.respondWith((async () => {
-//       const cache = await caches.open('shared-media-v1');
-//       const hit = await cache.match(url.pathname);
-//       return hit || new Response('Not Found', { status: 404 });
-//     })());
-//     return;
-//   }
-// });
+console.log(`[SW] Service Worker v${SW_VERSION} loaded`);
