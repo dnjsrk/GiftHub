@@ -84,7 +84,6 @@ public class WeatherService {
         if (condition == null) return "sunny";
 
         return switch (condition.toLowerCase()) {
-            case "clear" -> "sunny";
             case "rain", "drizzle", "thunderstorm" -> "rainy";
             case "clouds" -> "cloudy";
             case "snow" -> "snowy";
