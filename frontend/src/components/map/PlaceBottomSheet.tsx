@@ -77,8 +77,8 @@ const PlaceBottomSheet: React.FC<Props> = ({
       <div
         className="bg-white rounded-t-3xl px-5 pt-3 pb-6 shadow-2xl"
         style={{
-          height: '66vh',
-          maxHeight: '70vh',
+          height: '70vh',
+          maxHeight: '76vh',
           touchAction: 'none',
         }}
         onTouchStart={handleTouchStart}
