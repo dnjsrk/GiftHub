@@ -24,9 +24,14 @@ public class DynamicWeightService {
     private String context;
 
     public Map<String, Double> calculatePersonalizedWeights(Long userId, String context) {
+        log.info("=== 개인화 가중치 계산 시작 ===");
+        log.info("User ID: {}, Context: {}", userId, context);
+
         Map<String, Double> baseWeights = getBaseContextWeights(context);
+        log.info("기본 컨텍스트 가중치 개수: {}", baseWeights.size());
 
         if (userId == null) {
+            log.info("User ID가 null이므로 기본 가중치 반환");
             return baseWeights;
         }
 
@@ -35,20 +40,25 @@ public class DynamicWeightService {
         Map<String, Double> cachedWeights = (Map<String, Double>) redisTemplate.opsForValue().get(cacheKey);
 
         if (cachedWeights != null) {
-            log.debug("Using cached personalized weights for user: {}", userId);
+            log.info("캐시된 개인화 가중치 사용 - User: {}, 가중치 개수: {}", userId, cachedWeights.size());
             return cachedWeights;
         }
 
         UserRecommendationProfile profile = userProfileService.getUserProfile(userId);
         if (profile == null) {
+            log.info("사용자 프로필이 없음 - User: {}, 기본 가중치 반환", userId);
             return baseWeights;
         }
 
+        log.info("사용자 프로필 발견 - User: {}, 개인화 적용 시작", userId);
         Map<String, Double> personalizedWeights = applyPersonalization(baseWeights, profile, context);
 
         redisTemplate.opsForValue().set(cacheKey, personalizedWeights, Duration.ofMinutes(30));
 
-        log.info("Generated personalized weights for user: {}, context: {}", userId, context);
+        log.info("개인화 가중치 생성 완료 - User: {}, 기본: {}개 → 개인화: {}개",
+                userId, baseWeights.size(), personalizedWeights.size());
+        log.info("=== 개인화 가중치 계산 완료 ===");
+
         return personalizedWeights;
     }
 
@@ -230,7 +240,8 @@ public class DynamicWeightService {
                     reinforceHighCTRWeights();
                 }
 
-                log.info("Global CTR: {:.2%}", ctr);
+                log.info("Global CTR: {}",
+                        String.format("%.2f", ctr));
             }
         }
     }

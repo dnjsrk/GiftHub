@@ -50,14 +50,30 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
 
         String sessionId = generateSessionId(request.getUserId());
 
+        log.info("=== 개인화 추천 시작 ===");
+        log.info("User ID: {}, Context: {}", request.getUserId(), buildContext(request));
 
         String context = buildContext(request);
         Map<String, Double> personalizedWeights = dynamicWeightService
                 .calculatePersonalizedWeights(request.getUserId(), context);
 
+        log.info("개인화 가중치 개수: {}", personalizedWeights.size());
+        if (!personalizedWeights.isEmpty()) {
+            Map<String, Double> top5Weights = personalizedWeights.entrySet().stream()
+                    .sorted((e1, e2) -> Double.compare(e2.getValue(), e1.getValue()))
+                    .limit(5)
+                    .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (e1, e2) -> e1,
+                        java.util.LinkedHashMap::new));
+            log.info("개인화 가중치 상위 5개: {}", top5Weights);
+        }
+
         SliceResponseDto<MenuRecommendationDto> recommendations =
                 getRecommendationsWithPersonalizedWeights(request, cursor, limit, personalizedWeights);
 
+        log.info("=== 개인화 추천 완료 ===");
         publishRecommendationEvent(request.getUserId(), sessionId, recommendations);
 
         return recommendations;
@@ -101,9 +117,17 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
 
         double finalScore = originalScore * personalizationBoost;
 
+        log.debug("개인화 적용 - 메뉴: {}, 원점수: {}, 부스트: {}, 최종점수: {}",
+                recommendation.getMenuName(),
+                String.format("%.6f", originalScore),
+                String.format("%.6f", personalizationBoost),
+                String.format("%.6f", finalScore));
+
         String enhancedReason = recommendation.getReason();
         if (personalizationBoost > 1.1) {
             enhancedReason += " 개인화 추천";
+            log.info("개인화 부스트 적용됨 - 메뉴: {}, 부스트 배수: {}",
+                    recommendation.getMenuName(), String.format("%.2f", personalizationBoost));
         }
 
         return MenuRecommendationDto.builder()
@@ -126,18 +150,37 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
     private double calculatePersonalizationBoost(MenuRecommendationDto recommendation,
                                                Map<String, Double> personalizedWeights) {
         double boost = 1.0;
+        int matchCount = 0;
 
         String menuText = (recommendation.getMenuName() + " " +
                           recommendation.getMenuDescription() + " " +
                           recommendation.getBrandName()).toLowerCase();
 
+        log.debug("키워드 매칭 분석 - 메뉴: {}, 메뉴텍스트: '{}'",
+                recommendation.getMenuName(), menuText);
+
         for (Map.Entry<String, Double> entry : personalizedWeights.entrySet()) {
             if (menuText.contains(entry.getKey().toLowerCase())) {
-                boost += entry.getValue() * 0.1;
+                double weightContribution = entry.getValue() * 0.1;
+                boost += weightContribution;
+                matchCount++;
+
+                log.debug("키워드 매칭됨 - 키워드: '{}', 가중치: {}, 기여도: {}, 누적부스트: {}",
+                        entry.getKey(),
+                        String.format("%.3f", entry.getValue()),
+                        String.format("%.3f", weightContribution),
+                        String.format("%.3f", boost));
             }
         }
 
-        return Math.min(boost, 2.0);
+        double finalBoost = Math.min(boost, 2.0);
+
+        log.debug("부스트 계산 완료 - 메뉴: {}, 매칭개수: {}, 계산부스트: {}, 최종부스트: {}",
+                recommendation.getMenuName(), matchCount,
+                String.format("%.3f", boost),
+                String.format("%.3f", finalBoost));
+
+        return finalBoost;
     }
 
 
