@@ -9,6 +9,7 @@ import com.ssafy.fintech.gifthub.recommendation.service.RecommendationService;
 import com.ssafy.fintech.gifthub.recommendation.service.RecommendationServiceImpl;
 import com.ssafy.fintech.gifthub.tracking.event.RecommendationViewEvent;
 import com.ssafy.fintech.gifthub.user.repository.UserRepository;
+import com.ssafy.fintech.gifthub.weather.service.WeatherService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Primary;
@@ -27,15 +28,18 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
 
     private final DynamicWeightService dynamicWeightService;
     private final ApplicationEventPublisher eventPublisher;
+    private final WeatherService weatherService;
 
     public PersonalizedRecommendationService(PostRepository postRepository,
                                            ContextAnalysisService contextAnalysisService,
                                            UserRepository userRepository,
                                            DynamicWeightService dynamicWeightService,
-                                           ApplicationEventPublisher eventPublisher) {
+                                           ApplicationEventPublisher eventPublisher,
+                                           WeatherService weatherService) {
         super(postRepository, contextAnalysisService, userRepository);
         this.dynamicWeightService = dynamicWeightService;
         this.eventPublisher = eventPublisher;
+        this.weatherService = weatherService;
     }
 
     @Override
@@ -61,8 +65,20 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
             RecommendationRequestDto request, String cursor, int limit,
             Map<String, Double> personalizedWeights) {
 
+        // 날씨 정보를 포함한 새로운 요청 DTO 생성
+        String weather = weatherService.getCurrentWeather(request.getLocation());
+        RecommendationRequestDto enhancedRequest = RecommendationRequestDto.builder()
+                .userId(request.getUserId())
+                .location(request.getLocation())
+                .hour(request.getHour())
+                .weather(weather)
+                .brandId(request.getBrandId())
+                .gender(request.getGender())
+                .limit(request.getLimit())
+                .build();
+
         SliceResponseDto<MenuRecommendationDto> baseRecommendations =
-                super.getContextualRecommendations(request, cursor, limit);
+                super.getContextualRecommendations(enhancedRequest, cursor, limit);
 
         if (personalizedWeights.isEmpty() || request.getUserId() == null) {
             return baseRecommendations;
@@ -126,9 +142,10 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
     private String buildContext(RecommendationRequestDto request) {
         StringBuilder context = new StringBuilder();
 
-        if (request.getWeather() != null) {
-            context.append("weather:").append(request.getWeather()).append(",");
-        }
+        // 날씨 정보를 자동으로 조회
+        String weather = weatherService.getCurrentWeather(request.getLocation());
+        context.append("weather:").append(weather).append(",");
+
         if (request.getGender() != null) {
             context.append("gender:").append(request.getGender()).append(",");
         }
