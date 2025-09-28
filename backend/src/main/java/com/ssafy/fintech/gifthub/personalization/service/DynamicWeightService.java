@@ -36,8 +36,14 @@ public class DynamicWeightService {
         }
 
         String cacheKey = "personalized_weights:" + userId + ":" + context;
-        @SuppressWarnings("unchecked")
-        Map<String, Double> cachedWeights = (Map<String, Double>) redisTemplate.opsForValue().get(cacheKey);
+        Map<String, Double> cachedWeights = null;
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Double> cached = (Map<String, Double>) redisTemplate.opsForValue().get(cacheKey);
+            cachedWeights = cached;
+        } catch (Exception e) {
+            log.warn("Failed to retrieve cached weights for user {}: {}", userId, e.getMessage());
+        }
 
         if (cachedWeights != null) {
             log.info("캐시된 개인화 가중치 사용 - User: {}, 가중치 개수: {}", userId, cachedWeights.size());
@@ -194,7 +200,9 @@ public class DynamicWeightService {
 
             log.info("Global weight update completed");
         } catch (Exception e) {
-            log.error("Error updating global weights: {}", e.getMessage());
+            log.error("Error updating global weights: {}", e.getMessage(), e);
+            // Redis 데이터 문제 시 기본 가중치로 초기화
+            initializeDefaultWeights();
         }
     }
 
@@ -221,64 +229,79 @@ public class DynamicWeightService {
     }
 
     private void analyzeGlobalCTR() {
-        String ctrKey = "ctr:" + LocalDateTime.now().toLocalDate();
-        Map<Object, Object> ctrData = redisTemplate.opsForHash().entries(ctrKey);
+        try {
+            String ctrKey = "ctr:" + LocalDateTime.now().toLocalDate();
+            Map<Object, Object> ctrData = redisTemplate.opsForHash().entries(ctrKey);
 
-        if (!ctrData.isEmpty()) {
-            Object clicksObj = ctrData.get("clicks");
-            Object viewsObj = ctrData.get("views");
+            if (!ctrData.isEmpty()) {
+                Object clicksObj = ctrData.get("clicks");
+                Object viewsObj = ctrData.get("views");
 
-            if (clicksObj != null && viewsObj != null) {
-                double clicks = Double.parseDouble(clicksObj.toString());
-                double views = Double.parseDouble(viewsObj.toString());
-                double ctr = views > 0 ? clicks / views : 0.0;
+                if (clicksObj != null && viewsObj != null) {
+                    double clicks = Double.parseDouble(clicksObj.toString());
+                    double views = Double.parseDouble(viewsObj.toString());
+                    double ctr = views > 0 ? clicks / views : 0.0;
 
-                // CTR이 낮으면 추천 알고리즘 조정
-                if (ctr < 0.05) { // 5% 미만
-                    adjustLowCTRWeights();
-                } else if (ctr > 0.15) { // 15% 이상
-                    reinforceHighCTRWeights();
+                    // CTR이 낮으면 추천 알고리즘 조정
+                    if (ctr < 0.05) { // 5% 미만
+                        adjustLowCTRWeights();
+                    } else if (ctr > 0.15) { // 15% 이상
+                        reinforceHighCTRWeights();
+                    }
+
+                    log.info("Global CTR: {}", String.format("%.2f", ctr));
                 }
-
-                log.info("Global CTR: {}",
-                        String.format("%.2f", ctr));
             }
+        } catch (Exception e) {
+            log.warn("Failed to analyze global CTR: {}", e.getMessage());
         }
     }
 
     private void analyzeCategoryPerformance() {
-        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(7);
-        String analyticsKey = "category_performance:" + cutoffDate.toLocalDate();
+        try {
+            LocalDateTime cutoffDate = LocalDateTime.now().minusDays(7);
+            String analyticsKey = "category_performance:" + cutoffDate.toLocalDate();
 
-        Map<Object, Object> categoryData = redisTemplate.opsForHash().entries(analyticsKey);
+            Map<Object, Object> categoryData = redisTemplate.opsForHash().entries(analyticsKey);
 
-        for (Map.Entry<Object, Object> entry : categoryData.entrySet()) {
-            String category = entry.getKey().toString();
-            double performance = Double.parseDouble(entry.getValue().toString());
+            for (Map.Entry<Object, Object> entry : categoryData.entrySet()) {
+                try {
+                    String category = entry.getKey().toString();
+                    double performance = Double.parseDouble(entry.getValue().toString());
 
-            // 성과가 좋은 카테고리는 가중치 증가
-            if (performance > 0.1) {
-                increaseCategoryWeight(category, 0.1);
-            } else if (performance < 0.02) {
-                decreaseCategoryWeight(category, 0.05);
+                    // 성과가 좋은 카테고리는 가중치 증가
+                    if (performance > 0.1) {
+                        increaseCategoryWeight(category, 0.1);
+                    } else if (performance < 0.02) {
+                        decreaseCategoryWeight(category, 0.05);
+                    }
+                } catch (NumberFormatException e) {
+                    log.warn("Invalid category performance data: {} -> {}", entry.getKey(), entry.getValue());
+                }
             }
+        } catch (Exception e) {
+            log.warn("Failed to analyze category performance: {}", e.getMessage());
         }
     }
 
     private void analyzeTimeBasedTrends() {
-        String timeKey = "time_trends:" + LocalDateTime.now().toLocalDate();
-        Map<Object, Object> timeData = redisTemplate.opsForHash().entries(timeKey);
+        try {
+            String timeKey = "time_trends:" + LocalDateTime.now().toLocalDate();
+            Map<Object, Object> timeData = redisTemplate.opsForHash().entries(timeKey);
 
-        // 시간대별 참여도 분석 및 가중치 조정
-        for (Map.Entry<Object, Object> entry : timeData.entrySet()) {
-            try {
-                int hour = Integer.parseInt(entry.getKey().toString());
-                double engagement = Double.parseDouble(entry.getValue().toString());
+            // 시간대별 참여도 분석 및 가중치 조정
+            for (Map.Entry<Object, Object> entry : timeData.entrySet()) {
+                try {
+                    int hour = Integer.parseInt(entry.getKey().toString());
+                    double engagement = Double.parseDouble(entry.getValue().toString());
 
-                adjustTimeBasedWeights(hour, engagement);
-            } catch (NumberFormatException e) {
-                log.warn("Invalid time data format: {}", entry.getKey());
+                    adjustTimeBasedWeights(hour, engagement);
+                } catch (NumberFormatException e) {
+                    log.warn("Invalid time data format: {} -> {}", entry.getKey(), entry.getValue());
+                }
             }
+        } catch (Exception e) {
+            log.warn("Failed to analyze time-based trends: {}", e.getMessage());
         }
     }
 
@@ -343,26 +366,72 @@ public class DynamicWeightService {
     private Map<String, Double> gatherContextPerformance() {
         Map<String, Double> performance = new HashMap<>();
 
-        // 날씨별 성과
-        String[] weathers = {"sunny", "rainy", "cloudy", "snowy"};
-        for (String weather : weathers) {
-            String perfKey = "context_performance:weather:" + weather;
-            Object perfObj = redisTemplate.opsForValue().get(perfKey);
-            if (perfObj != null) {
-                performance.put("weather:" + weather, Double.parseDouble(perfObj.toString()));
+        try {
+            // 날씨별 성과
+            String[] weathers = {"sunny", "rainy", "cloudy", "snowy"};
+            for (String weather : weathers) {
+                try {
+                    String perfKey = "context_performance:weather:" + weather;
+                    Object perfObj = redisTemplate.opsForValue().get(perfKey);
+                    if (perfObj != null) {
+                        performance.put("weather:" + weather, Double.parseDouble(perfObj.toString()));
+                    }
+                } catch (Exception e) {
+                    log.warn("Failed to get weather performance for {}: {}", weather, e.getMessage());
+                }
             }
-        }
 
-        // 성별 성과
-        String[] genders = {"male", "female"};
-        for (String gender : genders) {
-            String perfKey = "context_performance:gender:" + gender;
-            Object perfObj = redisTemplate.opsForValue().get(perfKey);
-            if (perfObj != null) {
-                performance.put("gender:" + gender, Double.parseDouble(perfObj.toString()));
+            // 성별 성과
+            String[] genders = {"male", "female"};
+            for (String gender : genders) {
+                try {
+                    String perfKey = "context_performance:gender:" + gender;
+                    Object perfObj = redisTemplate.opsForValue().get(perfKey);
+                    if (perfObj != null) {
+                        performance.put("gender:" + gender, Double.parseDouble(perfObj.toString()));
+                    }
+                } catch (Exception e) {
+                    log.warn("Failed to get gender performance for {}: {}", gender, e.getMessage());
+                }
             }
+        } catch (Exception e) {
+            log.warn("Failed to gather context performance: {}", e.getMessage());
         }
 
         return performance;
+    }
+
+    private void initializeDefaultWeights() {
+        try {
+            log.info("Initializing default weights due to Redis data issues...");
+
+            // 기본 카테고리 가중치 설정
+            Map<String, Double> defaultCategoryWeights = Map.of(
+                    "커피", 1.2,
+                    "디저트", 1.1,
+                    "치킨", 1.3,
+                    "피자", 1.2,
+                    "한식", 1.1
+            );
+
+            for (Map.Entry<String, Double> entry : defaultCategoryWeights.entrySet()) {
+                String weightKey = "category_weights:" + entry.getKey();
+                redisTemplate.opsForHash().put(weightKey, "weight", entry.getValue().toString());
+                redisTemplate.expire(weightKey, java.time.Duration.ofDays(7));
+            }
+
+            // 기본 시간대 가중치 설정
+            for (int hour = 0; hour < 24; hour++) {
+                String timeWeightKey = "time_weights:" + hour;
+                double baseBoost = hour >= 6 && hour <= 22 ? 1.0 : 0.8; // 활동 시간대 기본 부스트
+                redisTemplate.opsForHash().put(timeWeightKey, "boost", String.valueOf(baseBoost));
+                redisTemplate.expire(timeWeightKey, java.time.Duration.ofDays(7));
+            }
+
+            log.info("Default weights initialization completed");
+
+        } catch (Exception e) {
+            log.error("Failed to initialize default weights: {}", e.getMessage(), e);
+        }
     }
 }
