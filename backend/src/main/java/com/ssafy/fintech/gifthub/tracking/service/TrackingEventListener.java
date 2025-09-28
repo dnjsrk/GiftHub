@@ -29,10 +29,12 @@ public class TrackingEventListener {
         Map<String, Object> contextData = new HashMap<>();
         contextData.put("context", event.getContext());
         contextData.put("timestamp", event.getEventTime().toString());
-        contextData.put("count", event.getCount());
+        contextData.put("count", String.valueOf(event.getCount()));
 
         if (event.getAdditionalData() != null) {
-            contextData.putAll(event.getAdditionalData());
+            // AdditionalData의 모든 값을 String으로 변환하여 추가
+            event.getAdditionalData().forEach((key, value) ->
+                contextData.put(key, value != null ? String.valueOf(value) : null));
         }
 
         userActionService.trackRecommendationView(
@@ -54,7 +56,9 @@ public class TrackingEventListener {
         contextData.put("sessionId", event.getSessionId());
 
         if (event.getAdditionalData() != null) {
-            contextData.putAll(event.getAdditionalData());
+            // AdditionalData의 모든 값을 String으로 변환하여 추가
+            event.getAdditionalData().forEach((key, value) ->
+                contextData.put(key, value != null ? String.valueOf(value) : null));
         }
 
         userActionService.trackClick(event.getUserId(), event.getPostId(), contextData);
@@ -81,12 +85,12 @@ public class TrackingEventListener {
 
             // 실시간 메트릭 수집
             Map<String, Object> metricsData = new HashMap<>();
-            metricsData.put("orderId", event.getOrderId());
-            metricsData.put("buyerId", event.getBuyerUserId());
-            metricsData.put("sellerId", event.getSellerUserId());
-            metricsData.put("postId", event.getPostId());
-            metricsData.put("forkId", event.getForkId());
-            metricsData.put("amount", amount);
+            metricsData.put("orderId", String.valueOf(event.getOrderId()));
+            metricsData.put("buyerId", String.valueOf(event.getBuyerUserId()));
+            metricsData.put("sellerId", String.valueOf(event.getSellerUserId()));
+            metricsData.put("postId", String.valueOf(event.getPostId()));
+            metricsData.put("forkId", String.valueOf(event.getForkId()));
+            metricsData.put("amount", String.valueOf(amount));
             metricsData.put("timestamp", java.time.LocalDateTime.now().toString());
 
             userActionService.trackRealTimeMetrics("purchase_completed", metricsData);
