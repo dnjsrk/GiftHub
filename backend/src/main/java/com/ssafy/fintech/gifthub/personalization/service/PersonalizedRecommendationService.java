@@ -214,8 +214,8 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
                                           SliceResponseDto<MenuRecommendationDto> recommendations) {
         if (userId != null) {
             Map<String, Object> additionalData = new HashMap<>();
-            additionalData.put("recommendationCount", recommendations.items().size());
-            additionalData.put("hasNext", recommendations.cursor() != null);
+            additionalData.put("recommendationCount", String.valueOf(recommendations.items().size()));
+            additionalData.put("hasNext", String.valueOf(recommendations.cursor() != null));
 
             RecommendationViewEvent event = new RecommendationViewEvent(
                     this,
@@ -236,34 +236,34 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
                                          Map<String, Double> personalizedWeights) {
         try {
             Map<String, Object> metricsData = new HashMap<>();
-            metricsData.put("userId", request.getUserId());
+            metricsData.put("userId", String.valueOf(request.getUserId()));
             metricsData.put("context", buildContext(request));
-            metricsData.put("recommendationCount", recommendations.items().size());
-            metricsData.put("hasPersonalization", !personalizedWeights.isEmpty());
-            metricsData.put("personalizedWeightCount", personalizedWeights.size());
+            metricsData.put("recommendationCount", String.valueOf(recommendations.items().size()));
+            metricsData.put("hasPersonalization", String.valueOf(!personalizedWeights.isEmpty()));
+            metricsData.put("personalizedWeightCount", String.valueOf(personalizedWeights.size()));
 
             // 개인화 적용된 추천 개수 계산
             long personalizedCount = recommendations.items().stream()
                     .mapToLong(rec -> rec.getReason().contains("개인화 추천") ? 1 : 0)
                     .sum();
 
-            metricsData.put("personalizedRecommendationCount", personalizedCount);
-            metricsData.put("personalizationRate",
+            metricsData.put("personalizedRecommendationCount", String.valueOf(personalizedCount));
+            metricsData.put("personalizationRate", String.valueOf(
                     !recommendations.items().isEmpty() ?
-                            (double) personalizedCount / recommendations.items().size() : 0.0);
+                            (double) personalizedCount / recommendations.items().size() : 0.0));
 
             // 평균 점수 계산
             double avgScore = recommendations.items().stream()
                     .mapToDouble(MenuRecommendationDto::getScore)
                     .average()
                     .orElse(0.0);
-            metricsData.put("averageScore", avgScore);
+            metricsData.put("averageScore", String.valueOf(avgScore));
 
             // 상위 3개 브랜드
-            List<String> topBrands = recommendations.items().stream()
+            String topBrands = recommendations.items().stream()
                     .limit(3)
                     .map(MenuRecommendationDto::getBrandName)
-                    .collect(Collectors.toList());
+                    .collect(Collectors.joining(","));
             metricsData.put("topBrands", topBrands);
 
             // 실시간 메트릭 수집

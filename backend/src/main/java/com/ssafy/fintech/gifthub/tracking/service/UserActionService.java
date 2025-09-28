@@ -45,7 +45,7 @@ public class UserActionService {
                 Map<String, Object> behaviorData = Map.of(
                         "action", "recommendation_view",
                         "timestamp", LocalDateTime.now().toString(),
-                        "count", count,
+                        "count", String.valueOf(count),
                         "sessionId", sessionId
                 );
 
@@ -93,9 +93,9 @@ public class UserActionService {
                 Map<String, Object> behaviorData = Map.of(
                         "action", "post_click",
                         "timestamp", LocalDateTime.now().toString(),
-                        "postId", postId,
-                        "menuId", post.getGifticon().getMenu().getId(),
-                        "categoryId", post.getGifticon().getMenu().getBrand().getId(),
+                        "postId", String.valueOf(postId),
+                        "menuId", String.valueOf(post.getGifticon().getMenu().getId()),
+                        "categoryId", String.valueOf(post.getGifticon().getMenu().getBrand().getId()),
                         "sessionId", sessionId
                 );
 
@@ -146,8 +146,8 @@ public class UserActionService {
                 Map<String, Object> behaviorData = Map.of(
                         "action", "purchase",
                         "timestamp", LocalDateTime.now().toString(),
-                        "postId", postId,
-                        "amount", amount,
+                        "postId", String.valueOf(postId),
+                        "amount", String.valueOf(amount),
                         "sessionId", sessionId
                 );
 
