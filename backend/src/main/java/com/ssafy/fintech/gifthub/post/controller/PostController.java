@@ -9,13 +9,18 @@ import com.ssafy.fintech.gifthub.post.dto.request.UpdatePostRequestDto;
 import com.ssafy.fintech.gifthub.post.dto.response.PostDetailResponseDto;
 import com.ssafy.fintech.gifthub.post.dto.response.SimplePostResponseDto;
 import com.ssafy.fintech.gifthub.post.service.PostService;
+import com.ssafy.fintech.gifthub.tracking.event.PostClickEvent;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Slf4j(topic = "PostController")
 @RestController
@@ -25,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 public class PostController {
 
     private final PostService postService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Operation(
         summary = "거래글 등록",
@@ -68,8 +74,39 @@ public class PostController {
     public ResponseEntity<ApiResponse<PostDetailResponseDto>> getPostDetail(
             @Parameter(hidden = true) @UserId(required = false) Long userId,
             @Parameter(description = "거래글 ID", required = true) @PathVariable Long postId) {
+
         PostDetailResponseDto postDetail = postService.getPostDetail(userId, postId);
+
+        // 자동 클릭 추적 (사용자가 거래글 상세를 조회할 때)
+        if (userId != null) {
+            trackPostClick(userId, postId);
+        }
+
         return ResponseEntity.ok(ApiResponse.ok(postDetail));
+    }
+
+    private void trackPostClick(Long userId, Long postId) {
+        try {
+            String sessionId = "session_" + userId + "_" + System.currentTimeMillis();
+
+            Map<String, Object> additionalData = new HashMap<>();
+            additionalData.put("timestamp", System.currentTimeMillis());
+            additionalData.put("autoTracked", true);
+
+            PostClickEvent event = new PostClickEvent(
+                    this,
+                    sessionId,
+                    userId,
+                    postId,
+                    "auto",
+                    additionalData
+            );
+
+            eventPublisher.publishEvent(event);
+            log.debug("Auto-tracked post click - userId: {}, postId: {}, source: {}", userId, postId, "auto");
+        } catch (Exception e) {
+            log.warn("Failed to track post click - userId: {}, postId: {}, error: {}", userId, postId, e.getMessage());
+        }
     }
 
     @Operation(summary = "거래글 수정", description = "거래글의 가격을 수정합니다.")

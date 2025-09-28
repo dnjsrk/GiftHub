@@ -15,6 +15,7 @@ import com.ssafy.fintech.gifthub.payments.entity.Payment;
 import com.ssafy.fintech.gifthub.payments.repository.PaymentRepository;
 import com.ssafy.fintech.gifthub.post.entity.Post;
 import com.ssafy.fintech.gifthub.post.repository.PostRepository;
+import com.ssafy.fintech.gifthub.tracking.service.UserActionService;
 import com.ssafy.fintech.gifthub.user.entity.User;
 import com.ssafy.fintech.gifthub.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final ForkRepository forkRepository;
     private final ForkService forkService;
     private final ApplicationEventPublisher eventPublisher; //  이벤트 발행을 위한 의존성 추가
+    private final UserActionService userActionService; // 사용자 행동 추적
     private final com.ssafy.fintech.gifthub.global.service.RedisService redisService;
 
     @Transactional
@@ -88,6 +90,9 @@ public class PaymentServiceImpl implements PaymentService {
                 post.getGifticon().getMenu().getName(),
                 post.getPrice()
             );
+
+            // 자동 구매 추적
+            userActionService.trackPurchase(buyerUserId, postId, post.getPrice());
 
             //  즉시구매 완료 이벤트 발행 (판매자, 구매자 모두에게 알림)
             eventPublisher.publishEvent(new OrderCompletedEvent(
