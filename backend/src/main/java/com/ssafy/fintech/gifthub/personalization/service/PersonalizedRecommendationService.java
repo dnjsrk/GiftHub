@@ -10,6 +10,7 @@ import com.ssafy.fintech.gifthub.recommendation.service.RecommendationServiceImp
 import com.ssafy.fintech.gifthub.tracking.event.RecommendationViewEvent;
 import com.ssafy.fintech.gifthub.user.repository.UserRepository;
 import com.ssafy.fintech.gifthub.weather.service.WeatherService;
+import com.ssafy.fintech.gifthub.s3.service.S3Service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Primary;
@@ -33,10 +34,11 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
     public PersonalizedRecommendationService(PostRepository postRepository,
                                            ContextAnalysisService contextAnalysisService,
                                            UserRepository userRepository,
+                                           S3Service s3Service,
                                            DynamicWeightService dynamicWeightService,
                                            ApplicationEventPublisher eventPublisher,
                                            WeatherService weatherService) {
-        super(postRepository, contextAnalysisService, userRepository);
+        super(postRepository, contextAnalysisService, userRepository, s3Service);
         this.dynamicWeightService = dynamicWeightService;
         this.eventPublisher = eventPublisher;
         this.weatherService = weatherService;
