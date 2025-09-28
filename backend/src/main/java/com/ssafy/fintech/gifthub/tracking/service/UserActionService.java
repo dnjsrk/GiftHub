@@ -173,22 +173,22 @@ public class UserActionService {
 
     private void updateCTRMetrics(Long userId, Long postId) {
         String dailyKey = "ctr:" + LocalDateTime.now().toLocalDate();
-        redisTemplate.opsForHash().increment(dailyKey, "clicks", 1);
+        safeIncrement(dailyKey, "clicks", 1);
         redisTemplate.expire(dailyKey, 30, TimeUnit.DAYS);
 
         String userKey = "user_ctr:" + userId;
-        redisTemplate.opsForHash().increment(userKey, "clicks", 1);
+        safeIncrement(userKey, "clicks", 1);
         redisTemplate.expire(userKey, 30, TimeUnit.DAYS);
     }
 
     private void updateConversionMetrics(Long userId, Long postId, Integer amount) {
         String dailyKey = "conversion:" + LocalDateTime.now().toLocalDate();
-        redisTemplate.opsForHash().increment(dailyKey, "purchases", 1);
-        redisTemplate.opsForHash().increment(dailyKey, "revenue", amount);
+        safeIncrement(dailyKey, "purchases", 1);
+        safeIncrement(dailyKey, "revenue", amount);
         redisTemplate.expire(dailyKey, 30, TimeUnit.DAYS);
 
         String userKey = "user_conversion:" + userId;
-        redisTemplate.opsForHash().increment(userKey, "purchases", 1);
+        safeIncrement(userKey, "purchases", 1);
         redisTemplate.expire(userKey, 30, TimeUnit.DAYS);
     }
 
@@ -198,18 +198,18 @@ public class UserActionService {
 
     private void updateRecommendationMetrics() {
         String dailyKey = "recommendation_metrics:" + LocalDateTime.now().toLocalDate();
-        redisTemplate.opsForHash().increment(dailyKey, "views", 1);
+        safeIncrement(dailyKey, "views", 1);
         redisTemplate.expire(dailyKey, 30, TimeUnit.DAYS);
 
         // 전역 추천 조회 수 업데이트
         String globalKey = "global_metrics:recommendations";
-        redisTemplate.opsForHash().increment(globalKey, "total_views", 1);
+        safeIncrement(globalKey, "total_views", 1);
         redisTemplate.expire(globalKey, 90, TimeUnit.DAYS);
     }
 
     private void updateCTRViews() {
         String dailyKey = "ctr:" + LocalDateTime.now().toLocalDate();
-        redisTemplate.opsForHash().increment(dailyKey, "views", 1);
+        safeIncrement(dailyKey, "views", 1);
         redisTemplate.expire(dailyKey, 30, TimeUnit.DAYS);
     }
 
@@ -220,12 +220,12 @@ public class UserActionService {
 
             String categoryKey = "category_performance:" + LocalDateTime.now().toLocalDate();
             String fieldName = safeCategory + "_" + actionType;
-            redisTemplate.opsForHash().increment(categoryKey, fieldName, 1);
+            safeIncrement(categoryKey, fieldName, 1);
             redisTemplate.expire(categoryKey, 7, TimeUnit.DAYS);
 
             // 주간 카테고리 성과 추적
             String weeklyKey = "category_performance_weekly:" + getWeekKey();
-            redisTemplate.opsForHash().increment(weeklyKey, fieldName, 1);
+            safeIncrement(weeklyKey, fieldName, 1);
             redisTemplate.expire(weeklyKey, 14, TimeUnit.DAYS);
 
             log.debug("Updated category performance: {} -> {} for action: {}", categoryName, safeCategory, actionType);
@@ -259,13 +259,13 @@ public class UserActionService {
         String analyticsKey = "recommendation_analytics:" + LocalDateTime.now().toLocalDate();
 
         // 기본 액션 카운트
-        redisTemplate.opsForHash().increment(analyticsKey, type + "_" + action, 1);
+        safeIncrement(analyticsKey, type + "_" + action, 1);
 
         // 시간대별 분석
         int hour = LocalDateTime.now().getHour();
         String timeKey = "time_trends:" + LocalDateTime.now().toLocalDate();
         String hourField = "hour_" + String.format("%02d", hour); // hour_00, hour_01, ... hour_23
-        redisTemplate.opsForHash().increment(timeKey, hourField, 1);
+        safeIncrement(timeKey, hourField, 1);
         redisTemplate.expire(timeKey, 7, TimeUnit.DAYS);
 
         // 컨텍스트별 분석 (날씨, 성별 등)
@@ -290,7 +290,7 @@ public class UserActionService {
     private void updateContextMetrics(String context, String actionType) {
         if (context != null && !context.isEmpty()) {
             String contextKey = "context_metrics:" + context + ":" + LocalDateTime.now().toLocalDate();
-            redisTemplate.opsForHash().increment(contextKey, actionType, 1);
+            safeIncrement(contextKey, actionType, 1);
             redisTemplate.expire(contextKey, 30, TimeUnit.DAYS);
         }
     }
@@ -306,8 +306,8 @@ public class UserActionService {
             default -> 0.0;
         };
 
-        redisTemplate.opsForHash().increment(userEngagementKey, "total_score", score);
-        redisTemplate.opsForHash().increment(userEngagementKey, "action_count", 1);
+        safeDoubleIncrement(userEngagementKey, "total_score", score);
+        safeIncrement(userEngagementKey, "action_count", 1);
         redisTemplate.expire(userEngagementKey, 30, TimeUnit.DAYS);
 
         // 사용자 활동도 등급 업데이트
@@ -361,7 +361,7 @@ public class UserActionService {
         String realtimeKey = "realtime_metrics:" + LocalDateTime.now().format(
                 java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd:HH"));
 
-        redisTemplate.opsForHash().increment(realtimeKey, eventType, 1);
+        safeIncrement(realtimeKey, eventType, 1);
         redisTemplate.expire(realtimeKey, 24, TimeUnit.HOURS);
 
         // 추가 컨텍스트 데이터가 있으면 저장
@@ -369,6 +369,38 @@ public class UserActionService {
             String contextKey = realtimeKey + ":context";
             redisTemplate.opsForHash().putAll(contextKey, data);
             redisTemplate.expire(contextKey, 24, TimeUnit.HOURS);
+        }
+    }
+
+    /**
+     * 안전한 정수 증가 연산 - 기존 값이 잘못된 형태일 경우 0부터 시작
+     */
+    private void safeIncrement(String key, String field, long delta) {
+        try {
+            redisTemplate.opsForHash().increment(key, field, delta);
+        } catch (Exception e) {
+            log.warn("Failed to increment {}.{}, resetting to 0 and trying again: {}", key, field, e.getMessage());
+            try {
+                redisTemplate.opsForHash().put(key, field, String.valueOf(delta));
+            } catch (Exception e2) {
+                log.error("Failed to reset and set {}.{}: {}", key, field, e2.getMessage());
+            }
+        }
+    }
+
+    /**
+     * 안전한 실수 증가 연산 - 기존 값이 잘못된 형태일 경우 0부터 시작
+     */
+    private void safeDoubleIncrement(String key, String field, double delta) {
+        try {
+            redisTemplate.opsForHash().increment(key, field, delta);
+        } catch (Exception e) {
+            log.warn("Failed to increment double {}.{}, resetting to 0 and trying again: {}", key, field, e.getMessage());
+            try {
+                redisTemplate.opsForHash().put(key, field, String.valueOf(delta));
+            } catch (Exception e2) {
+                log.error("Failed to reset and set double {}.{}: {}", key, field, e2.getMessage());
+            }
         }
     }
 
