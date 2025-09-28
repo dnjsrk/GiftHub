@@ -1,12 +1,16 @@
 package com.ssafy.fintech.gifthub.personalization.dto;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.Map;
 
 @Getter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class UserRecommendationProfile {
 
     private Long userId;
@@ -29,6 +33,8 @@ public class UserRecommendationProfile {
 
     @Getter
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class PriceSensitivity {
         private Double averageDiscountSeekingRate;
         private String priceRange;
