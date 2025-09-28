@@ -17,22 +17,38 @@ public class ContextAnalysisService {
         }
 
         if (hour >= 6 && hour < 10) {
+            // 아침시간 - 모닝커피 & 가벼운 디저트
+            weights.put("아메리카노", 1.8);
+            weights.put("카페라떼", 1.6);
             weights.put("커피", 1.5);
-            weights.put("베이커리", 1.3);
-            weights.put("샌드위치", 1.2);
+            weights.put("베이글", 1.4);
+            weights.put("케이크", 1.2);
         } else if (hour >= 11 && hour < 15) {
-            weights.put("한식", 1.4);
-            weights.put("중식", 1.3);
-            weights.put("양식", 1.3);
-            weights.put("일식", 1.2);
-        } else if (hour >= 15 && hour < 18) {
+            // 점심시간 - 브런치 & 세트메뉴
+            weights.put("세트", 1.5);
+            weights.put("아메리카노", 1.4);
+            weights.put("베이글", 1.3);
+            weights.put("편의점", 1.2);
             weights.put("커피", 1.3);
+        } else if (hour >= 15 && hour < 18) {
+            // 오후시간 - 디저트 타임
+            weights.put("프라푸치노", 1.6);
+            weights.put("케이크", 1.5);
             weights.put("디저트", 1.4);
-            weights.put("음료", 1.2);
+            weights.put("라떼", 1.3);
+            weights.put("아이스크림", 1.4);
+        } else if (hour >= 18 && hour < 21) {
+            // 저녁시간 - 가벼운 음료
+            weights.put("아이스", 1.4);
+            weights.put("음료", 1.3);
+            weights.put("편의점", 1.3);
+            weights.put("세트", 1.2);
         } else {
-            weights.put("치킨", 1.4);
-            weights.put("피자", 1.3);
-            weights.put("야식", 1.5);
+            // 밤/야식시간 - 시원한 음료
+            weights.put("아이스", 1.5);
+            weights.put("아이스크림", 1.6);
+            weights.put("편의점", 1.4);
+            weights.put("초콜릿", 1.3);
         }
 
         return weights;
@@ -46,21 +62,36 @@ public class ContextAnalysisService {
         switch (weather.toLowerCase()) {
             case "rain":
             case "비":
-                weights.put("따뜻한", 1.3);
-                weights.put("커피", 1.2);
-                weights.put("차", 1.4);
+                // 비오는 날 - 따뜻한 음료
+                weights.put("핫", 1.5);
+                weights.put("따뜻한", 1.4);
+                weights.put("아메리카노", 1.3);
+                weights.put("라떼", 1.4);
+                weights.put("초콜릿", 1.3);
                 break;
             case "hot":
             case "더위":
-                weights.put("차가운", 1.4);
+            case "sunny":
+                // 더운 날 - 시원한 음료/디저트
+                weights.put("아이스", 1.6);
+                weights.put("프라푸치노", 1.5);
                 weights.put("아이스크림", 1.5);
-                weights.put("음료", 1.3);
+                weights.put("피지오", 1.4);
+                weights.put("블랙", 1.3);
                 break;
             case "cold":
             case "추위":
+                // 추운 날 - 따뜻한 음료
+                weights.put("핫", 1.5);
                 weights.put("따뜻한", 1.4);
-                weights.put("국물", 1.3);
-                weights.put("찌개", 1.2);
+                weights.put("초콜릿", 1.4);
+                weights.put("카페라떼", 1.3);
+                weights.put("말차", 1.2);
+                break;
+            default:
+                // 일반적인 날씨 - 균형잡힌 추천
+                weights.put("아메리카노", 1.2);
+                weights.put("케이크", 1.1);
                 break;
         }
 
@@ -73,13 +104,21 @@ public class ContextAnalysisService {
         if (gender == null) return weights;
 
         if ("female".equalsIgnoreCase(gender) || "여성".equals(gender)) {
+            // 여성 - 달콤한 음료/디저트 선호
+            weights.put("케이크", 1.4);
+            weights.put("딸기", 1.3);
+            weights.put("프라푸치노", 1.3);
+            weights.put("라떼", 1.2);
             weights.put("디저트", 1.2);
-            weights.put("샐러드", 1.3);
-            weights.put("음료", 1.2);
+            weights.put("말차", 1.2);
+            weights.put("아이스크림", 1.2);
         } else if ("male".equalsIgnoreCase(gender) || "남성".equals(gender)) {
-            weights.put("치킨", 1.2);
-            weights.put("피자", 1.2);
-            weights.put("고기", 1.3);
+            // 남성 - 단순한 커피/편의점 선호
+            weights.put("아메리카노", 1.3);
+            weights.put("커피", 1.2);
+            weights.put("편의점", 1.3);
+            weights.put("세트", 1.2);
+            weights.put("베이글", 1.1);
         }
 
         return weights;
