@@ -179,7 +179,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                 <input
                   type="tel"
                   inputMode="numeric"
-                  className="radius-m border border-[var(--divider-2)] p-1 body-2 pl-4"
+                  className="radius-m border border-[var(--divider-2)] p-1 body-2 pl-4 w-[70%]"
                   placeholder="사용 금액"
                   value={amountText}
                   onChange={(e) => {
@@ -195,7 +195,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                 <Button
                   variant="primary"
                   size="m"
-                  className=""
+                  className="w=[30%]"
                   onClick={() => setAmountText('')}
                 >
                   초기화
