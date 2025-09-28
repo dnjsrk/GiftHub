@@ -56,6 +56,15 @@ public class UserActionService {
                 // 추천 조회 메트릭 업데이트
                 updateRecommendationMetrics();
 
+                // CTR 계산을 위한 views 카운트 증가
+                updateCTRViews();
+
+                // 일일 분석 데이터 업데이트
+                updateDailyAnalytics("recommendation", "view", context);
+
+                // 사용자 참여도 점수 업데이트
+                updateEngagementScore(userId, "view");
+
                 log.info("Tracked recommendation view for user: {}, count: {}", userId, count);
             }
         }
@@ -94,6 +103,16 @@ public class UserActionService {
                 redisTemplate.expire(redisKey + ":" + System.currentTimeMillis(), 7, TimeUnit.DAYS);
 
                 updateCTRMetrics(userId, postId);
+
+                // 카테고리별 클릭 분석 데이터 업데이트
+                String categoryName = post.getGifticon().getMenu().getBrand().getName();
+                updateCategoryPerformance(categoryName, "click");
+
+                // 일일 분석 데이터 업데이트
+                updateDailyAnalytics("post", "click", context);
+
+                // 사용자 참여도 점수 업데이트
+                updateEngagementScore(userId, "click");
 
                 log.info("Tracked click for user: {}, post: {}", userId, postId);
             }
@@ -137,6 +156,16 @@ public class UserActionService {
 
                 updateConversionMetrics(userId, postId, amount);
 
+                // 카테고리별 구매 분석 데이터 업데이트
+                String categoryName = post.getGifticon().getMenu().getBrand().getName();
+                updateCategoryPerformance(categoryName, "purchase");
+
+                // 일일 분석 데이터 업데이트
+                updateDailyAnalytics("post", "purchase", context);
+
+                // 사용자 참여도 점수 업데이트
+                updateEngagementScore(userId, "purchase");
+
                 log.info("Tracked purchase for user: {}, post: {}, amount: {}", userId, postId, amount);
             }
         }
@@ -176,6 +205,54 @@ public class UserActionService {
         String globalKey = "global_metrics:recommendations";
         redisTemplate.opsForHash().increment(globalKey, "total_views", 1);
         redisTemplate.expire(globalKey, 90, TimeUnit.DAYS);
+    }
+
+    private void updateCTRViews() {
+        String dailyKey = "ctr:" + LocalDateTime.now().toLocalDate();
+        redisTemplate.opsForHash().increment(dailyKey, "views", 1);
+        redisTemplate.expire(dailyKey, 30, TimeUnit.DAYS);
+    }
+
+    private void updateCategoryPerformance(String categoryName, String actionType) {
+        String categoryKey = "category_performance:" + LocalDateTime.now().toLocalDate();
+        redisTemplate.opsForHash().increment(categoryKey, categoryName + "_" + actionType, 1);
+        redisTemplate.expire(categoryKey, 7, TimeUnit.DAYS);
+
+        // 주간 카테고리 성과 추적
+        String weeklyKey = "category_performance_weekly:" + getWeekKey();
+        redisTemplate.opsForHash().increment(weeklyKey, categoryName + "_" + actionType, 1);
+        redisTemplate.expire(weeklyKey, 14, TimeUnit.DAYS);
+    }
+
+    private void updateDailyAnalytics(String type, String action, Map<String, Object> context) {
+        String analyticsKey = "recommendation_analytics:" + LocalDateTime.now().toLocalDate();
+
+        // 기본 액션 카운트
+        redisTemplate.opsForHash().increment(analyticsKey, type + "_" + action, 1);
+
+        // 시간대별 분석
+        int hour = LocalDateTime.now().getHour();
+        String timeKey = "time_trends:" + LocalDateTime.now().toLocalDate();
+        redisTemplate.opsForHash().increment(timeKey, String.valueOf(hour), 1);
+        redisTemplate.expire(timeKey, 7, TimeUnit.DAYS);
+
+        // 컨텍스트별 분석 (날씨, 성별 등)
+        if (context != null) {
+            context.forEach((key, value) -> {
+                if (key.equals("context") && value != null) {
+                    updateContextMetrics(value.toString(), action);
+                }
+            });
+        }
+
+        redisTemplate.expire(analyticsKey, 7, TimeUnit.DAYS);
+    }
+
+    private String getWeekKey() {
+        // ISO 주차 계산 (년도-주차 형태로 반환)
+        return LocalDateTime.now().format(
+            java.time.format.DateTimeFormatter.ofPattern("YYYY-'W'ww")
+        );
     }
 
     private void updateContextMetrics(String context, String actionType) {
