@@ -292,10 +292,13 @@ public class DynamicWeightService {
             // 시간대별 참여도 분석 및 가중치 조정
             for (Map.Entry<Object, Object> entry : timeData.entrySet()) {
                 try {
-                    int hour = Integer.parseInt(entry.getKey().toString());
-                    double engagement = Double.parseDouble(entry.getValue().toString());
-
-                    adjustTimeBasedWeights(hour, engagement);
+                    String keyStr = entry.getKey().toString();
+                    // hour_XX 형식에서 XX 추출
+                    if (keyStr.startsWith("hour_")) {
+                        int hour = Integer.parseInt(keyStr.substring(5)); // "hour_" 이후 숫자 추출
+                        double engagement = Double.parseDouble(entry.getValue().toString());
+                        adjustTimeBasedWeights(hour, engagement);
+                    }
                 } catch (NumberFormatException e) {
                     log.warn("Invalid time data format: {} -> {}", entry.getKey(), entry.getValue());
                 }
@@ -427,6 +430,14 @@ public class DynamicWeightService {
                 redisTemplate.opsForHash().put(timeWeightKey, "boost", String.valueOf(baseBoost));
                 redisTemplate.expire(timeWeightKey, java.time.Duration.ofDays(7));
             }
+
+            // 시간대별 트렌드 기본 데이터 초기화
+            String todayTimeTrends = "time_trends:" + LocalDateTime.now().toLocalDate();
+            for (int hour = 0; hour < 24; hour++) {
+                String hourField = "hour_" + String.format("%02d", hour);
+                redisTemplate.opsForHash().put(todayTimeTrends, hourField, "0");
+            }
+            redisTemplate.expire(todayTimeTrends, java.time.Duration.ofDays(7));
 
             log.info("Default weights initialization completed");
 

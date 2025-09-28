@@ -214,14 +214,45 @@ public class UserActionService {
     }
 
     private void updateCategoryPerformance(String categoryName, String actionType) {
-        String categoryKey = "category_performance:" + LocalDateTime.now().toLocalDate();
-        redisTemplate.opsForHash().increment(categoryKey, categoryName + "_" + actionType, 1);
-        redisTemplate.expire(categoryKey, 7, TimeUnit.DAYS);
+        try {
+            // 카테고리 이름을 안전한 영어로 변환
+            String safeCategory = convertToSafeKey(categoryName);
 
-        // 주간 카테고리 성과 추적
-        String weeklyKey = "category_performance_weekly:" + getWeekKey();
-        redisTemplate.opsForHash().increment(weeklyKey, categoryName + "_" + actionType, 1);
-        redisTemplate.expire(weeklyKey, 14, TimeUnit.DAYS);
+            String categoryKey = "category_performance:" + LocalDateTime.now().toLocalDate();
+            String fieldName = safeCategory + "_" + actionType;
+            redisTemplate.opsForHash().increment(categoryKey, fieldName, 1);
+            redisTemplate.expire(categoryKey, 7, TimeUnit.DAYS);
+
+            // 주간 카테고리 성과 추적
+            String weeklyKey = "category_performance_weekly:" + getWeekKey();
+            redisTemplate.opsForHash().increment(weeklyKey, fieldName, 1);
+            redisTemplate.expire(weeklyKey, 14, TimeUnit.DAYS);
+
+            log.debug("Updated category performance: {} -> {} for action: {}", categoryName, safeCategory, actionType);
+        } catch (Exception e) {
+            log.warn("Failed to update category performance for {}: {}", categoryName, e.getMessage());
+        }
+    }
+
+    private String convertToSafeKey(String input) {
+        if (input == null) return "unknown";
+
+        // 한글 브랜드명을 안전한 영어 키로 변환
+        return input.toLowerCase()
+                .replace("스타벅스", "starbucks")
+                .replace("이디야", "ediya")
+                .replace("투썸플레이스", "twosome")
+                .replace("커피빈", "coffeebean")
+                .replace("맥도날드", "mcdonalds")
+                .replace("버거킹", "burgerking")
+                .replace("kfc", "kfc")
+                .replace("롯데리아", "lotteria")
+                .replace("피자헛", "pizzahut")
+                .replace("도미노피자", "dominos")
+                .replace("파파존스", "papajohns")
+                .replaceAll("[^a-zA-Z0-9_]", "_") // 특수문자를 _로 변환
+                .replaceAll("_{2,}", "_") // 연속된 _를 하나로
+                .replaceAll("^_|_$", ""); // 앞뒤 _제거
     }
 
     private void updateDailyAnalytics(String type, String action, Map<String, Object> context) {
@@ -233,7 +264,8 @@ public class UserActionService {
         // 시간대별 분석
         int hour = LocalDateTime.now().getHour();
         String timeKey = "time_trends:" + LocalDateTime.now().toLocalDate();
-        redisTemplate.opsForHash().increment(timeKey, String.valueOf(hour), 1);
+        String hourField = "hour_" + String.format("%02d", hour); // hour_00, hour_01, ... hour_23
+        redisTemplate.opsForHash().increment(timeKey, hourField, 1);
         redisTemplate.expire(timeKey, 7, TimeUnit.DAYS);
 
         // 컨텍스트별 분석 (날씨, 성별 등)
@@ -337,6 +369,37 @@ public class UserActionService {
             String contextKey = realtimeKey + ":context";
             redisTemplate.opsForHash().putAll(contextKey, data);
             redisTemplate.expire(contextKey, 24, TimeUnit.HOURS);
+        }
+    }
+
+    // Redis 키 정리를 위한 유틸리티 메서드
+    public void cleanupCorruptedTimeData() {
+        try {
+            String timeKey = "time_trends:" + LocalDateTime.now().toLocalDate();
+            Map<Object, Object> timeData = redisTemplate.opsForHash().entries(timeKey);
+
+            // 깨진 키 찾기 및 삭제
+            for (Object key : timeData.keySet()) {
+                String keyStr = key.toString();
+                if (!keyStr.startsWith("hour_") || keyStr.contains("��")) {
+                    log.warn("Removing corrupted time data key: {}", keyStr);
+                    redisTemplate.opsForHash().delete(timeKey, key);
+                }
+            }
+
+            // 올바른 형식으로 다시 초기화
+            for (int hour = 0; hour < 24; hour++) {
+                String hourField = "hour_" + String.format("%02d", hour);
+                if (!redisTemplate.opsForHash().hasKey(timeKey, hourField)) {
+                    redisTemplate.opsForHash().put(timeKey, hourField, "0");
+                }
+            }
+
+            redisTemplate.expire(timeKey, 7, TimeUnit.DAYS);
+            log.info("Cleaned up corrupted time data for key: {}", timeKey);
+
+        } catch (Exception e) {
+            log.error("Failed to cleanup corrupted time data: {}", e.getMessage(), e);
         }
     }
 }
