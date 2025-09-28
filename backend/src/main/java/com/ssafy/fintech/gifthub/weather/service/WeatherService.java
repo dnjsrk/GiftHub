@@ -18,13 +18,13 @@ public class WeatherService {
     private final WebClient.Builder webClientBuilder;
     private final RedisTemplate<String, Object> redisTemplate;
 
-    @Value("${weather.api.key:default}")
+    @Value("${weather.api.key}")
     private String apiKey;
 
-    @Value("${weather.api.url:http://api.openweathermap.org/data/2.5}")
+    @Value("${weather.api.url}")
     private String apiUrl;
 
-    @Value("${weather.default.location:Seoul}")
+    @Value("${weather.default.location}")
     private String defaultLocation;
 
     public String getCurrentWeather(String location) {
