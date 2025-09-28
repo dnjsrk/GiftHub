@@ -21,9 +21,4 @@ public class WebClientConfig {
                 .defaultHeader("Authorization", "Bearer " + openaiApiKey)
                 .build();
     }
-
-    @Bean
-    public WebClient.Builder webClientBuilder() {
-        return WebClient.builder();
-    }
 }
