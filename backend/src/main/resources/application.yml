@@ -100,3 +100,10 @@ springdoc:
 firebase:
   key:
     b64: ${FIREBASE_KEY_B64}
+
+weather:
+  api:
+    key: ${WEATHER_API_KEY}
+    url: https://api.openweathermap.org/data/2.5
+  default:
+    location: Seoul
