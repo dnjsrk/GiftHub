@@ -242,14 +242,17 @@ public class DynamicWeightService {
                     double views = Double.parseDouble(viewsObj.toString());
                     double ctr = views > 0 ? clicks / views : 0.0;
 
+                    log.info("Global CTR Analysis - Clicks: {}, Views: {}, CTR: {}%",
+                            clicks, views, String.format("%.2f", ctr * 100));
+
                     // CTR이 낮으면 추천 알고리즘 조정
                     if (ctr < 0.05) { // 5% 미만
-                        adjustLowCTRWeights();
+                        adjustLowCTRWeights(ctr);
                     } else if (ctr > 0.15) { // 15% 이상
-                        reinforceHighCTRWeights();
+                        reinforceHighCTRWeights(ctr);
+                    } else {
+                        log.info("CTR is in normal range ({}%), no adjustment needed", String.format("%.2f", ctr * 100));
                     }
-
-                    log.info("Global CTR: {}", String.format("%.2f", ctr));
                 }
             }
         } catch (Exception e) {
@@ -328,18 +331,36 @@ public class DynamicWeightService {
                 });
     }
 
-    private void adjustLowCTRWeights() {
-        // CTR이 낮을 때 추천 다양성 증가
+    private void adjustLowCTRWeights(double currentCtr) {
+        // 이전 값 조회
         String adjustmentKey = "weight_adjustments:diversity";
-        redisTemplate.opsForValue().set(adjustmentKey, "1.2", java.time.Duration.ofHours(6));
-        log.info("Applied diversity boost due to low CTR");
+        String previousValue = (String) redisTemplate.opsForValue().get(adjustmentKey);
+        double previousBoost = previousValue != null ? Double.parseDouble(previousValue) : 1.0;
+
+        // CTR이 낮을 때 추천 다양성 증가
+        double newBoost = 1.2;
+        redisTemplate.opsForValue().set(adjustmentKey, String.valueOf(newBoost), java.time.Duration.ofHours(6));
+
+        log.info("🔽 Low CTR Adjustment - CTR: {}% → Applied diversity boost: {} → {}",
+                String.format("%.2f", currentCtr * 100),
+                String.format("%.2f", previousBoost),
+                String.format("%.2f", newBoost));
     }
 
-    private void reinforceHighCTRWeights() {
-        // CTR이 높을 때 현재 전략 강화
+    private void reinforceHighCTRWeights(double currentCtr) {
+        // 이전 값 조회
         String adjustmentKey = "weight_adjustments:reinforcement";
-        redisTemplate.opsForValue().set(adjustmentKey, "1.1", java.time.Duration.ofHours(6));
-        log.info("Applied strategy reinforcement due to high CTR");
+        String previousValue = (String) redisTemplate.opsForValue().get(adjustmentKey);
+        double previousBoost = previousValue != null ? Double.parseDouble(previousValue) : 1.0;
+
+        // CTR이 높을 때 현재 전략 강화
+        double newBoost = 1.1;
+        redisTemplate.opsForValue().set(adjustmentKey, String.valueOf(newBoost), java.time.Duration.ofHours(6));
+
+        log.info("🔼 High CTR Reinforcement - CTR: {}% → Applied strategy reinforcement: {} → {}",
+                String.format("%.2f", currentCtr * 100),
+                String.format("%.2f", previousBoost),
+                String.format("%.2f", newBoost));
     }
 
     private void increaseCategoryWeight(String category, double increment) {
