@@ -2,6 +2,8 @@ package com.ssafy.fintech.gifthub.tracking.service;
 
 import com.ssafy.fintech.gifthub.tracking.event.PostClickEvent;
 import com.ssafy.fintech.gifthub.tracking.event.RecommendationViewEvent;
+import com.ssafy.fintech.gifthub.notification.event.OrderCompletedEvent;
+import com.ssafy.fintech.gifthub.post.repository.PostRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -17,6 +19,7 @@ import java.util.Map;
 public class TrackingEventListener {
 
     private final UserActionService userActionService;
+    private final PostRepository postRepository;
 
     @EventListener
     @Async
@@ -55,5 +58,44 @@ public class TrackingEventListener {
         }
 
         userActionService.trackClick(event.getUserId(), event.getPostId(), contextData);
+    }
+
+    @EventListener
+    @Async
+    public void handleOrderCompleted(OrderCompletedEvent event) {
+        log.info("Processing OrderCompletedEvent for buyer: {}, post: {}, order: {}",
+                event.getBuyerUserId(), event.getPostId(), event.getOrderId());
+
+        try {
+            // Post에서 실제 거래 금액 조회
+            Integer amount = postRepository.findById(event.getPostId())
+                    .map(com.ssafy.fintech.gifthub.post.entity.Post::getPrice)
+                    .orElse(0);
+
+            // 구매 추적
+            userActionService.trackPurchase(
+                    event.getBuyerUserId(),
+                    event.getPostId(),
+                    amount
+            );
+
+            // 실시간 메트릭 수집
+            Map<String, Object> metricsData = new HashMap<>();
+            metricsData.put("orderId", event.getOrderId());
+            metricsData.put("buyerId", event.getBuyerUserId());
+            metricsData.put("sellerId", event.getSellerUserId());
+            metricsData.put("postId", event.getPostId());
+            metricsData.put("forkId", event.getForkId());
+            metricsData.put("amount", amount);
+            metricsData.put("timestamp", java.time.LocalDateTime.now().toString());
+
+            userActionService.trackRealTimeMetrics("purchase_completed", metricsData);
+
+            log.info("Purchase tracking completed for buyer: {}, amount: {}", event.getBuyerUserId(), amount);
+
+        } catch (Exception e) {
+            log.error("Failed to process OrderCompletedEvent for buyer: {}, post: {}",
+                    event.getBuyerUserId(), event.getPostId(), e);
+        }
     }
 }

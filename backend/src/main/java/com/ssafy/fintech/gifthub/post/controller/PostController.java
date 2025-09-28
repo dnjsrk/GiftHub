@@ -9,6 +9,8 @@ import com.ssafy.fintech.gifthub.post.dto.request.UpdatePostRequestDto;
 import com.ssafy.fintech.gifthub.post.dto.response.PostDetailResponseDto;
 import com.ssafy.fintech.gifthub.post.dto.response.SimplePostResponseDto;
 import com.ssafy.fintech.gifthub.post.service.PostService;
+import com.ssafy.fintech.gifthub.tracking.event.PostClickEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.*;
 public class PostController {
 
     private final PostService postService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Operation(
         summary = "거래글 등록",
@@ -67,8 +70,33 @@ public class PostController {
     @GetMapping("/{postId}")
     public ResponseEntity<ApiResponse<PostDetailResponseDto>> getPostDetail(
             @Parameter(hidden = true) @UserId(required = false) Long userId,
-            @Parameter(description = "거래글 ID", required = true) @PathVariable Long postId) {
+            @Parameter(description = "거래글 ID", required = true) @PathVariable Long postId,
+            @Parameter(description = "클릭 소스 (추천 등)") @RequestParam(name = "source", required = false, defaultValue = "direct") String source) {
+
         PostDetailResponseDto postDetail = postService.getPostDetail(userId, postId);
+
+        // 클릭 이벤트 발행 (로그인된 사용자만)
+        if (userId != null) {
+            String sessionId = "session_" + userId + "_" + System.currentTimeMillis();
+
+            PostClickEvent clickEvent = new PostClickEvent(
+                    this,
+                    sessionId,
+                    userId,
+                    postId,
+                    source,
+                    java.util.Map.of(
+                            "timestamp", java.time.LocalDateTime.now().toString(),
+                            "menuName", postDetail.menuName(),
+                            "menuDescription", postDetail.menuDescription(),
+                            "sellerName", postDetail.sellerName()
+                    )
+            );
+
+            eventPublisher.publishEvent(clickEvent);
+            log.debug("Published PostClickEvent for user: {}, post: {}, source: {}", userId, postId, source);
+        }
+
         return ResponseEntity.ok(ApiResponse.ok(postDetail));
     }
 

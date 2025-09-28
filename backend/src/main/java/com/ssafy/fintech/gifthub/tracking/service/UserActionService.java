@@ -284,23 +284,44 @@ public class UserActionService {
 
     private void updateUserActivityLevel(Long userId) {
         String userEngagementKey = "user_engagement:" + userId;
-        Object totalScoreObj = redisTemplate.opsForHash().get(userEngagementKey, "total_score");
-        Object actionCountObj = redisTemplate.opsForHash().get(userEngagementKey, "action_count");
 
-        if (totalScoreObj != null && actionCountObj != null) {
-            double totalScore = Double.parseDouble(totalScoreObj.toString());
-            int actionCount = Integer.parseInt(actionCountObj.toString());
+        try {
+            Object totalScoreObj = redisTemplate.opsForHash().get(userEngagementKey, "total_score");
+            Object actionCountObj = redisTemplate.opsForHash().get(userEngagementKey, "action_count");
 
-            String activityLevel;
-            if (totalScore >= 50 && actionCount >= 20) {
-                activityLevel = "HIGH";
-            } else if (totalScore >= 15 && actionCount >= 10) {
-                activityLevel = "MEDIUM";
-            } else {
-                activityLevel = "LOW";
+            if (totalScoreObj != null && actionCountObj != null) {
+                double totalScore = Double.parseDouble(totalScoreObj.toString());
+                int actionCount = Integer.parseInt(actionCountObj.toString());
+
+                String activityLevel;
+                if (totalScore >= 50 && actionCount >= 20) {
+                    activityLevel = "HIGH";
+                } else if (totalScore >= 15 && actionCount >= 10) {
+                    activityLevel = "MEDIUM";
+                } else {
+                    activityLevel = "LOW";
+                }
+
+                redisTemplate.opsForHash().put(userEngagementKey, "activity_level", activityLevel);
+                log.debug("Updated user activity level - User: {}, Level: {}, Score: {}, Count: {}",
+                        userId, activityLevel, totalScore, actionCount);
             }
+        } catch (Exception e) {
+            log.error("Failed to update user activity level for user: {}", userId, e);
+            // Redis 데이터 초기화
+            resetUserEngagementData(userId);
+        }
+    }
 
-            redisTemplate.opsForHash().put(userEngagementKey, "activity_level", activityLevel);
+    private void resetUserEngagementData(Long userId) {
+        try {
+            String userEngagementKey = "user_engagement:" + userId;
+            redisTemplate.opsForHash().put(userEngagementKey, "total_score", "0.0");
+            redisTemplate.opsForHash().put(userEngagementKey, "action_count", "0");
+            redisTemplate.opsForHash().put(userEngagementKey, "activity_level", "LOW");
+            log.info("Reset engagement data for user: {}", userId);
+        } catch (Exception e) {
+            log.error("Failed to reset engagement data for user: {}", userId, e);
         }
     }
 

@@ -8,6 +8,7 @@ import com.ssafy.fintech.gifthub.recommendation.service.ContextAnalysisService;
 import com.ssafy.fintech.gifthub.recommendation.service.RecommendationService;
 import com.ssafy.fintech.gifthub.recommendation.service.RecommendationServiceImpl;
 import com.ssafy.fintech.gifthub.tracking.event.RecommendationViewEvent;
+import com.ssafy.fintech.gifthub.tracking.service.UserActionService;
 import com.ssafy.fintech.gifthub.user.repository.UserRepository;
 import com.ssafy.fintech.gifthub.weather.service.WeatherService;
 import com.ssafy.fintech.gifthub.s3.service.S3Service;
@@ -30,6 +31,7 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
     private final DynamicWeightService dynamicWeightService;
     private final ApplicationEventPublisher eventPublisher;
     private final WeatherService weatherService;
+    private final UserActionService userActionService;
 
     public PersonalizedRecommendationService(PostRepository postRepository,
                                            ContextAnalysisService contextAnalysisService,
@@ -37,11 +39,13 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
                                            S3Service s3Service,
                                            DynamicWeightService dynamicWeightService,
                                            ApplicationEventPublisher eventPublisher,
-                                           WeatherService weatherService) {
+                                           WeatherService weatherService,
+                                           UserActionService userActionService) {
         super(postRepository, contextAnalysisService, userRepository, s3Service);
         this.dynamicWeightService = dynamicWeightService;
         this.eventPublisher = eventPublisher;
         this.weatherService = weatherService;
+        this.userActionService = userActionService;
     }
 
     @Override
@@ -72,6 +76,9 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
 
         SliceResponseDto<MenuRecommendationDto> recommendations =
                 getRecommendationsWithPersonalizedWeights(request, cursor, limit, personalizedWeights);
+
+        // 실시간 메트릭 수집
+        collectRecommendationMetrics(request, recommendations, personalizedWeights);
 
         log.info("=== 개인화 추천 완료 ===");
         publishRecommendationEvent(request.getUserId(), sessionId, recommendations);
@@ -221,6 +228,52 @@ public class PersonalizedRecommendationService extends RecommendationServiceImpl
 
             eventPublisher.publishEvent(event);
             log.debug("Published recommendation view event for user: {}", userId);
+        }
+    }
+
+    private void collectRecommendationMetrics(RecommendationRequestDto request,
+                                         SliceResponseDto<MenuRecommendationDto> recommendations,
+                                         Map<String, Double> personalizedWeights) {
+        try {
+            Map<String, Object> metricsData = new HashMap<>();
+            metricsData.put("userId", request.getUserId());
+            metricsData.put("context", buildContext(request));
+            metricsData.put("recommendationCount", recommendations.items().size());
+            metricsData.put("hasPersonalization", !personalizedWeights.isEmpty());
+            metricsData.put("personalizedWeightCount", personalizedWeights.size());
+
+            // 개인화 적용된 추천 개수 계산
+            long personalizedCount = recommendations.items().stream()
+                    .mapToLong(rec -> rec.getReason().contains("개인화 추천") ? 1 : 0)
+                    .sum();
+
+            metricsData.put("personalizedRecommendationCount", personalizedCount);
+            metricsData.put("personalizationRate",
+                    !recommendations.items().isEmpty() ?
+                            (double) personalizedCount / recommendations.items().size() : 0.0);
+
+            // 평균 점수 계산
+            double avgScore = recommendations.items().stream()
+                    .mapToDouble(MenuRecommendationDto::getScore)
+                    .average()
+                    .orElse(0.0);
+            metricsData.put("averageScore", avgScore);
+
+            // 상위 3개 브랜드
+            List<String> topBrands = recommendations.items().stream()
+                    .limit(3)
+                    .map(MenuRecommendationDto::getBrandName)
+                    .collect(Collectors.toList());
+            metricsData.put("topBrands", topBrands);
+
+            // 실시간 메트릭 수집
+            userActionService.trackRealTimeMetrics("recommendation_served", metricsData);
+
+            log.debug("Collected recommendation metrics for user: {} with {} items",
+                    request.getUserId(), recommendations.items().size());
+
+        } catch (Exception e) {
+            log.error("Failed to collect recommendation metrics for user: {}", request.getUserId(), e);
         }
     }
 
