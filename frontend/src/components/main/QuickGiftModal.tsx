@@ -175,11 +175,11 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                 잔액: <span className="fw-600"> {KRW(currentRemain!)}원</span>
               </div>
 
-              <div className="flex items-center gap-4 py-4">
+              <div className="flex justify-between gap-4 py-4">
                 <input
                   type="tel"
                   inputMode="numeric"
-                  className="flex-4 radius-m border border-[var(--divider-2)] p-1 body-2 pl-4"
+                  className="radius-m border border-[var(--divider-2)] p-1 body-2 pl-4"
                   placeholder="사용 금액"
                   value={amountText}
                   onChange={(e) => {
@@ -195,7 +195,7 @@ const QuickGiftModal: React.FC<QuickGiftModalProps> = ({
                 <Button
                   variant="primary"
                   size="m"
-                  className="flex-1"
+                  className=""
                   onClick={() => setAmountText('')}
                 >
                   초기화
